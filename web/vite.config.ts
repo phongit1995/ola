@@ -6,6 +6,7 @@ import { viteStaticCopy } from 'vite-plugin-static-copy'
 import fs from 'node:fs'
 import path from 'node:path'
 import { ROUTES, STATIC_PAGES } from './src/shared/constants/routes'
+import { olaCopyrightPlugin } from '../packages/shared/build/olaCopyrightPlugin'
 
 // Nguồn gốc duy nhất cho VIP icons, dùng chung cho web/admin/game (xem packages/shared/assets).
 const sharedVipIcons = normalizePath(path.resolve(__dirname, '../packages/shared/assets/vip-icons/*'))
@@ -176,6 +177,7 @@ export default defineConfig({
     viteStaticCopy({ targets: [{ src: sharedVipIcons, dest: 'vip-icons', rename: { stripBase: true } }] }),
     homeStaticPlugin,
     seoPagesPlugin,
+    olaCopyrightPlugin(),
   ],
   resolve: {
     dedupe: ['react', 'react-dom'],

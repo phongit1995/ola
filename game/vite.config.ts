@@ -2,6 +2,7 @@ import { resolve } from 'path';
 import { defineConfig, normalizePath } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
+import { olaCopyrightPlugin } from '../packages/shared/build/olaCopyrightPlugin';
 
 // Nguồn gốc duy nhất cho asset dùng chung (xem packages/shared/assets).
 const sharedAssets = resolve(__dirname, '../packages/shared/assets');
@@ -15,7 +16,11 @@ export default defineConfig({
         { src: normalizePath(`${sharedAssets}/ola_smiley_online.png`), dest: '.', rename: { stripBase: true } },
       ],
     }),
+    olaCopyrightPlugin(),
   ],
+  worker: {
+    plugins: () => [olaCopyrightPlugin({ emitLicenseFile: false })],
+  },
   resolve: {
     alias: {
       '@ola/shared': resolve(__dirname, '../packages/shared/src'),
