@@ -51,6 +51,6 @@ func (s *Sender) SendFriendContent(recipientID string, in FriendContentPush) {
 	}
 	content.Seq = time.Now().UnixNano()
 	s.enqueue(func() {
-		s.process(recipientID, constants.PushSourceFriendContent, in.ContentID, false, content)
+		s.process(recipientID, constants.PushSourceFriendContent, in.ContentID, friendContentGate(in.Kind), content)
 	})
 }

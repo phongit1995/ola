@@ -19,6 +19,8 @@ export interface UserSettings {
   showInterested: boolean;
   notifMessage: boolean;
   notifSound: boolean;
+  notifMe: boolean;
+  notifMoment: boolean;
   soundGame: boolean;
   soundKen: boolean;
   fontSize: FontSize;

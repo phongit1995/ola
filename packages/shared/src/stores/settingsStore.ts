@@ -13,7 +13,7 @@ export const useSettingsStore = create<SettingsState>()(
       hydrate: async () => {
         try {
           const settings = await SettingsService.get();
-          set({ settings, loaded: true });
+          set({ settings: { ...DEFAULT_USER_SETTINGS, ...settings }, loaded: true });
         } catch {
           set({ loaded: true });
         }
@@ -23,7 +23,7 @@ export const useSettingsStore = create<SettingsState>()(
         set({ settings: { ...previous, ...patch } });
         try {
           const saved = await SettingsService.update(patch);
-          set({ settings: saved });
+          set({ settings: { ...DEFAULT_USER_SETTINGS, ...saved } });
           return true;
         } catch {
           set({ settings: previous });

@@ -8,6 +8,8 @@ type UserSettingsResponse struct {
 	ShowInterested          bool   `json:"showInterested" example:"true"`
 	NotifMessage            bool   `json:"notifMessage" example:"true"`
 	NotifSound              bool   `json:"notifSound" example:"true"`
+	NotifMe                 bool   `json:"notifMe" example:"true"`
+	NotifMoment             bool   `json:"notifMoment" example:"true"`
 	SoundGame               bool   `json:"soundGame" example:"true"`
 	SoundKen                bool   `json:"soundKen" example:"true"`
 	FontSize                string `json:"fontSize" example:"medium"`
@@ -25,6 +27,8 @@ type UpdateSettingsRequest struct {
 	ShowInterested  *bool   `json:"showInterested,omitempty" example:"true"`
 	NotifMessage    *bool   `json:"notifMessage,omitempty" example:"true"`
 	NotifSound      *bool   `json:"notifSound,omitempty" example:"true"`
+	NotifMe         *bool   `json:"notifMe,omitempty" example:"true"`
+	NotifMoment     *bool   `json:"notifMoment,omitempty" example:"true"`
 	SoundGame       *bool   `json:"soundGame,omitempty" example:"true"`
 	SoundKen        *bool   `json:"soundKen,omitempty" example:"true"`
 	FontSize        *string `json:"fontSize,omitempty" binding:"omitempty,oneof=small medium large" example:"medium"`

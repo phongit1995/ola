@@ -46,7 +46,7 @@ func (r *Repository) UpsertSettings(settings *models.UserSetting) error {
 		DoUpdates: clause.AssignmentColumns([]string{
 			"message_privacy", "me_visibility", "comment_privacy",
 			"show_birthday", "show_interested",
-			"notif_message", "notif_sound", "sound_game", "sound_ken",
+			"notif_message", "notif_sound", "notif_me", "notif_moment", "sound_game", "sound_ken",
 			"font_size", "wallpaper_url", "gift_wall_privacy", "updated_at",
 		}),
 	}).Create(settings).Error

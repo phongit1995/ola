@@ -65,7 +65,7 @@ func (h *EventHandler) OnPublished(ctx context.Context, message []byte) error {
 		h.logger.Infow("Friend content no longer visible, skipping", "kind", event.Kind, "content_id", contentID)
 		return nil
 	}
-	friends, err := h.repo.FriendIDs(ctx, authorID)
+	friends, err := h.repo.FriendIDs(ctx, authorID, event.Kind)
 	if err != nil {
 		return err
 	}

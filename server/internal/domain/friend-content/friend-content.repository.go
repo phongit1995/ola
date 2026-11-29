@@ -20,16 +20,26 @@ func NewRepository(db *gorm.DB) *Repository {
 }
 
 const friendIDsQuery = `
-SELECT CASE WHEN requester_id = @author THEN addressee_id ELSE requester_id END AS id
-FROM relationships
-WHERE deleted_at IS NULL AND status = @accepted
-	AND (requester_id = @author OR addressee_id = @author)`
+SELECT f.id FROM (
+	SELECT CASE WHEN requester_id = @author THEN addressee_id ELSE requester_id END AS id
+	FROM relationships
+	WHERE deleted_at IS NULL AND status = @accepted
+		AND (requester_id = @author OR addressee_id = @author)
+) f
+WHERE NOT EXISTS (
+	SELECT 1 FROM user_settings s
+	WHERE s.user_id = f.id
+		AND ((@kind = @kindPost AND NOT s.notif_me) OR (@kind = @kindMoment AND NOT s.notif_moment))
+)`
 
-func (r *Repository) FriendIDs(ctx context.Context, authorID uuid.UUID) ([]uuid.UUID, error) {
+func (r *Repository) FriendIDs(ctx context.Context, authorID uuid.UUID, kind string) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	err := r.db.WithContext(ctx).Raw(friendIDsQuery, map[string]interface{}{
-		"author":   authorID,
-		"accepted": models.RelationshipStatusAccepted,
+		"author":     authorID,
+		"accepted":   models.RelationshipStatusAccepted,
+		"kind":       kind,
+		"kindPost":   constants.FriendContentPost,
+		"kindMoment": constants.FriendContentMoment,
 	}).Scan(&ids).Error
 	return ids, err
 }

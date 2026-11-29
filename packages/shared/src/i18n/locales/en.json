@@ -266,6 +266,8 @@
     "showInterested": "Show interested people",
     "notifMessage": "Message notifications",
     "notifSound": "Message sound",
+    "notifMe": "Me notifications",
+    "notifMoment": "Moment notifications",
     "soundGame": "Game sound",
     "soundKen": "Ken sound",
     "fontSize": "Font size",

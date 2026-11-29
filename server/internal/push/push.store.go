@@ -50,17 +50,17 @@ func (s *gormStore) PushEnabled() bool {
 	return enabled
 }
 
-func (s *gormStore) NotifMessageEnabled(userID string) bool {
+func (s *gormStore) NotifSettings(userID string) NotifSettings {
 	uid, err := uuid.Parse(userID)
 	if err != nil {
-		return true
+		return DefaultNotifSettings()
 	}
 	var setting models.UserSetting
 	if err := s.db.Where("user_id = ?", uid).First(&setting).Error; err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			s.logger.Warnw("Failed to load user setting for push gate", "user_id", userID, "error", err.Error())
 		}
-		return true
+		return DefaultNotifSettings()
 	}
-	return setting.NotifMessage
+	return NotifSettings{Message: setting.NotifMessage, Me: setting.NotifMe, Moment: setting.NotifMoment}
 }
