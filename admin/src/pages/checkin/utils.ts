@@ -2,6 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import type { CheckinBox, CheckinGift, CheckinGiftOption, CheckinMonth, CheckinRewardItem, CheckinSlot } from '@/types'
 import {
+  CHECKIN_BOX_LABEL,
   CHECKIN_MIN_WEIGHT,
   CHECKIN_TASK_META,
   CHECKIN_MONTH_FORMAT,
@@ -135,6 +136,15 @@ export function swapSlots(slots: CheckinSlot[], from: number, to: number): Check
     { ...structuredClone(target), slot: from },
     { ...structuredClone(source), slot: to },
   ]
+}
+
+export function copySlot(source: CheckinSlot, target: CheckinSlot): CheckinSlot {
+  return { ...structuredClone(source), slot: target.slot, updatedAt: target.updatedAt }
+}
+
+export function slotSummary(slot: CheckinSlot): string {
+  const box = slotBox(slot)
+  return box === 'none' ? CHECKIN_BOX_LABEL.none : `${CHECKIN_BOX_LABEL[box]} · ${slot.gifts.length} quà`
 }
 
 function itemToForm(item: CheckinRewardItem): CheckinItemFormValue {
