@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Alert, App, Button, Card, Form, InputNumber, Modal, Select, Slider, Space, Switch, Tabs, Tag, Tooltip, Typography, theme } from 'antd'
-import { DeleteOutlined, ExclamationCircleFilled, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
+import { CopyOutlined, DeleteOutlined, ExclamationCircleFilled, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { RewardItemRow } from '@/components/RewardItemRow'
 import { ApiError, errorMessage } from '@/lib/apiError'
 import type { CheckinMonthDetail } from '@/types'
@@ -72,9 +72,10 @@ interface CheckinSlotModalProps {
   readOnly: boolean
   lockHint?: string
   onClose: () => void
+  onCopy?: () => void
 }
 
-export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose }: CheckinSlotModalProps) {
+export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose, onCopy }: CheckinSlotModalProps) {
   const { message } = App.useApp()
   const { token } = theme.useToken()
   const [form] = Form.useForm<CheckinSlotFormValues>()
@@ -396,6 +397,23 @@ export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose }: 
       okText="Lưu"
       cancelText={readOnly ? 'Đóng' : 'Huỷ'}
       okButtonProps={{ style: readOnly ? { display: 'none' } : undefined }}
+      footer={(_, { OkBtn, CancelBtn }) => (
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+          {onCopy ? (
+            <Tooltip title={readOnly ? undefined : 'Chép bản đã lưu, thay đổi chưa bấm Lưu sẽ không được chép'}>
+              <Button icon={<CopyOutlined />} onClick={onCopy}>
+                Chép sang ô khác
+              </Button>
+            </Tooltip>
+          ) : (
+            <span />
+          )}
+          <Space>
+            <CancelBtn />
+            <OkBtn />
+          </Space>
+        </div>
+      )}
       confirmLoading={saveSlots.isPending}
       destroyOnHidden
       styles={{ body: { maxHeight: '72vh', overflowY: 'auto', paddingRight: 8 } }}

@@ -97,6 +97,8 @@ type fakeStore struct {
 	tokensErr    error
 	deleted      []string
 	notifMessage bool
+	meOff        bool
+	momentOff    bool
 	pushDisabled bool
 }
 
@@ -111,7 +113,9 @@ func (f *fakeStore) DeleteToken(token string) error {
 	return nil
 }
 
-func (f *fakeStore) NotifMessageEnabled(string) bool { return f.notifMessage }
+func (f *fakeStore) NotifSettings(string) NotifSettings {
+	return NotifSettings{Message: f.notifMessage, Me: !f.meOff, Moment: !f.momentOff}
+}
 
 type fakeFCM struct {
 	resp   *messaging.BatchResponse
@@ -185,7 +189,7 @@ func oneToken() []models.DeviceToken {
 func TestProcessSkipsWhenOnlineForeground(t *testing.T) {
 	fcm := &fakeFCM{}
 	s := newTestSender(fcm, newFakeCache(), &fakeConns{count: 1}, &fakeStore{tokens: oneToken(), notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(fcm.sent) != 0 {
 		t.Fatalf("expected no send, got %d", len(fcm.sent))
 	}
@@ -196,7 +200,7 @@ func TestProcessSendsWhenOnlineButBackground(t *testing.T) {
 	cache := newFakeCache()
 	cache.values[fmt.Sprintf(websocket.CacheKeyPresenceBackground, "u1")] = "1"
 	s := newTestSender(fcm, cache, &fakeConns{count: 1}, &fakeStore{tokens: oneToken(), notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(fcm.sent) != 1 {
 		t.Fatalf("expected 1 send, got %d", len(fcm.sent))
 	}
@@ -205,7 +209,7 @@ func TestProcessSendsWhenOnlineButBackground(t *testing.T) {
 func TestProcessSendsWhenOffline(t *testing.T) {
 	fcm := &fakeFCM{}
 	s := newTestSender(fcm, newFakeCache(), &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(fcm.sent) != 1 {
 		t.Fatalf("expected 1 send, got %d", len(fcm.sent))
 	}
@@ -216,14 +220,14 @@ func TestProcessNotifMessageGateBlocksDMOnly(t *testing.T) {
 	store := &fakeStore{tokens: oneToken(), notifMessage: false}
 	s := newTestSender(fcm, newFakeCache(), &fakeConns{}, store)
 
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(fcm.sent) != 0 {
 		t.Fatalf("expected DM blocked by setting, got %d sends", len(fcm.sent))
 	}
 
-	s.process("u1", constants.PushSourceMeNotif, "n1", false, buildMeNotifContent("n1", "Hoa", models.MeNotificationLike, "", 1, 0))
+	s.process("u1", constants.PushSourceMeNotif, "n1", gateMe, buildMeNotifContent("n1", "Hoa", models.MeNotificationLike, "", 1, 0))
 	if len(fcm.sent) != 1 {
-		t.Fatalf("expected me notification to bypass setting gate, got %d sends", len(fcm.sent))
+		t.Fatalf("expected me notification to ignore the message setting, got %d sends", len(fcm.sent))
 	}
 }
 
@@ -231,7 +235,7 @@ func TestProcessNoTokensDoesNotConsumeThrottle(t *testing.T) {
 	fcm := &fakeFCM{}
 	cache := newFakeCache()
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(cache.values) != 0 {
 		t.Fatalf("expected no cache keys written, got %v", cache.values)
 	}
@@ -265,8 +269,8 @@ func TestProcessThrottleSuppressesSecondSend(t *testing.T) {
 	cache := newFakeCache()
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
 	content := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"})
-	s.process("u1", "dm:c1", "m1", true, content)
-	s.process("u1", "dm:c1", "m2", true, content)
+	s.process("u1", "dm:c1", "m1", gateMessage, content)
+	s.process("u1", "dm:c1", "m2", gateMessage, content)
 	if len(fcm.sent) != 1 {
 		t.Fatalf("expected second send throttled, got %d", len(fcm.sent))
 	}
@@ -279,9 +283,9 @@ func TestProcessTrailingSendsLatestPendingAfterWindow(t *testing.T) {
 	first := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct", SenderName: "An", Preview: "1", UnreadCount: 1})
 	second := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct", SenderName: "An", Preview: "2", UnreadCount: 2})
 	third := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct", SenderName: "An", Preview: "3", UnreadCount: 3})
-	s.process("u1", "dm:c1", "m1", true, first)
-	s.process("u1", "dm:c1", "m2", true, second)
-	s.process("u1", "dm:c1", "m3", true, third)
+	s.process("u1", "dm:c1", "m1", gateMessage, first)
+	s.process("u1", "dm:c1", "m2", gateMessage, second)
+	s.process("u1", "dm:c1", "m3", gateMessage, third)
 	if len(fcm.sent) != 1 || len(testScheduled) != 1 {
 		t.Fatalf("expected one send and one scheduled flush, got %d sends %d scheduled", len(fcm.sent), len(testScheduled))
 	}
@@ -313,10 +317,10 @@ func TestProcessFreshSendSupersedesOlderPending(t *testing.T) {
 	mk := func(body string, unread int) Content {
 		return buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct", SenderName: "An", Preview: body, UnreadCount: unread})
 	}
-	s.process("u1", "dm:c1", "m1", true, mk("1", 1))
-	s.process("u1", "dm:c1", "m2", true, mk("2", 2))
+	s.process("u1", "dm:c1", "m1", gateMessage, mk("1", 1))
+	s.process("u1", "dm:c1", "m2", gateMessage, mk("2", 2))
 	delete(cache.values, fmt.Sprintf(CacheKeyPushThrottle, "u1", "dm:c1"))
-	s.process("u1", "dm:c1", "m3", true, mk("3", 3))
+	s.process("u1", "dm:c1", "m3", gateMessage, mk("3", 3))
 	if len(fcm.sent) != 2 {
 		t.Fatalf("expected m1 and m3 sent, got %d", len(fcm.sent))
 	}
@@ -336,8 +340,8 @@ func TestProcessPendingStoredDuringInFlightSendSurvives(t *testing.T) {
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
 	first := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct", SenderName: "An", Preview: "1", UnreadCount: 1})
 	second := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct", SenderName: "An", Preview: "2", UnreadCount: 2})
-	fcm.onSend = func() { s.process("u1", "dm:c1", "m2", true, second) }
-	s.process("u1", "dm:c1", "m1", true, first)
+	fcm.onSend = func() { s.process("u1", "dm:c1", "m2", gateMessage, second) }
+	s.process("u1", "dm:c1", "m1", gateMessage, first)
 	if len(fcm.sent) != 1 {
 		t.Fatalf("expected only m1 sent, got %d", len(fcm.sent))
 	}
@@ -357,9 +361,9 @@ func TestStorePendingKeepsNewerSeq(t *testing.T) {
 		c.Seq = seq
 		return c
 	}
-	s.process("u1", "dm:c1", "m1", true, mk("1", 1))
-	s.process("u1", "dm:c1", "m3", true, mk("3", 3))
-	s.process("u1", "dm:c1", "m2", true, mk("2", 2))
+	s.process("u1", "dm:c1", "m1", gateMessage, mk("1", 1))
+	s.process("u1", "dm:c1", "m3", gateMessage, mk("3", 3))
+	s.process("u1", "dm:c1", "m2", gateMessage, mk("2", 2))
 	delete(cache.values, fmt.Sprintf(CacheKeyPushThrottle, "u1", "dm:c1"))
 	runScheduled(s)
 	if len(fcm.sent) != 2 || fcm.sent[1][0].Data["body"] != "3" {
@@ -398,9 +402,9 @@ func TestProcessEventDedupe(t *testing.T) {
 	cache := newFakeCache()
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
 	content := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"})
-	s.process("u1", "dm:c1", "m1", true, content)
+	s.process("u1", "dm:c1", "m1", gateMessage, content)
 	delete(cache.values, fmt.Sprintf(CacheKeyPushThrottle, "u1", "dm:c1"))
-	s.process("u1", "dm:c1", "m1", true, content)
+	s.process("u1", "dm:c1", "m1", gateMessage, content)
 	if len(fcm.sent) != 1 {
 		t.Fatalf("expected duplicate event suppressed, got %d", len(fcm.sent))
 	}
@@ -410,7 +414,7 @@ func TestProcessTotalFailureRollsBackThrottle(t *testing.T) {
 	fcm := &fakeFCM{err: errors.New("unavailable")}
 	cache := newFakeCache()
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if _, ok := cache.values[fmt.Sprintf(CacheKeyPushThrottle, "u1", "dm:c1")]; ok {
 		t.Fatal("expected throttle rolled back after total failure")
 	}
@@ -424,7 +428,7 @@ func TestProcessAllResponsesFailedRollsBackThrottle(t *testing.T) {
 	}}
 	cache := newFakeCache()
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if _, ok := cache.values[fmt.Sprintf(CacheKeyPushThrottle, "u1", "dm:c1")]; ok {
 		t.Fatal("expected throttle rolled back when no delivery succeeded")
 	}
@@ -451,7 +455,7 @@ func TestProcessDeletesOnlyUnregisteredTokens(t *testing.T) {
 		notifMessage: true,
 	}
 	s := newTestSender(fcm, newFakeCache(), &fakeConns{}, store)
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(store.deleted) != 1 || store.deleted[0] != "tok-dead" {
 		t.Fatalf("expected only tok-dead deleted, got %v", store.deleted)
 	}
@@ -462,7 +466,7 @@ func TestProcessRedisFailureFailsOpen(t *testing.T) {
 	cache := newFakeCache()
 	cache.failed = true
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(fcm.sent) != 1 {
 		t.Fatalf("expected fail-open send on redis failure, got %d", len(fcm.sent))
 	}
@@ -474,13 +478,13 @@ func TestProcessTotalFailureAllowsEventRetry(t *testing.T) {
 	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
 	content := buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"})
 
-	s.process("u1", "dm:c1", "m1", true, content)
+	s.process("u1", "dm:c1", "m1", gateMessage, content)
 	if len(cache.values) != 0 {
 		t.Fatalf("expected event and throttle keys rolled back, got %v", cache.values)
 	}
 
 	fcm.err = nil
-	s.process("u1", "dm:c1", "m1", true, content)
+	s.process("u1", "dm:c1", "m1", gateMessage, content)
 	if len(fcm.sent) != 2 {
 		t.Fatalf("expected retry of same event to send, got %d attempts", len(fcm.sent))
 	}
@@ -491,7 +495,7 @@ func TestProcessKillSwitchBeforeSendRollsBack(t *testing.T) {
 	cache := newFakeCache()
 	store := &fakeStore{tokens: oneToken(), notifMessage: true, pushDisabled: true}
 	s := newTestSender(fcm, cache, &fakeConns{}, store)
-	s.process("u1", "dm:c1", "m1", true, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
+	s.process("u1", "dm:c1", "m1", gateMessage, buildDMContent(DMPush{ConversationID: "c1", ConversationType: "direct"}))
 	if len(fcm.sent) != 0 {
 		t.Fatal("expected no send when push disabled at send time")
 	}
@@ -776,5 +780,41 @@ func TestParseNotifFields(t *testing.T) {
 	id, ntype, actor, preview = parseNotifFields(map[string]interface{}{})
 	if id != "" || ntype != "" || actor != "" || preview != "" {
 		t.Fatal("expected empty fields for empty notification")
+	}
+}
+
+func TestMeAndMomentSettingsGateTheirOwnNotifications(t *testing.T) {
+	fcm := &fakeFCM{}
+	store := &fakeStore{tokens: oneToken(), notifMessage: true, meOff: true}
+	s := newTestSender(fcm, newFakeCache(), &fakeConns{}, store)
+
+	s.process("u1", constants.PushSourceMeNotif, "n1", meNotifGate(models.MeNotificationComment), buildMeNotifContent("n1", "Hoa", models.MeNotificationComment, "", 1, 0))
+	s.process("u1", constants.PushSourceFriendContent, "p1", friendContentGate(constants.FriendContentPost), Content{})
+	if len(fcm.sent) != 0 {
+		t.Fatalf("expected me notifications blocked, got %d sends", len(fcm.sent))
+	}
+
+	s.process("u1", "moment-source", "n2", meNotifGate(models.MeNotificationMomentReaction), buildMeNotifContent("n2", "Hoa", models.MeNotificationMomentReaction, "", 1, 0))
+	if len(fcm.sent) != 1 {
+		t.Fatalf("expected moment notification to pass while only Me is off, got %d sends", len(fcm.sent))
+	}
+
+	store.meOff, store.momentOff = false, true
+	s.process("u1", "moment-source-2", "n3", friendContentGate(constants.FriendContentMoment), Content{})
+	if len(fcm.sent) != 1 {
+		t.Fatalf("expected friend moment blocked by moment setting, got %d sends", len(fcm.sent))
+	}
+}
+
+func TestCachedSettingsWinOverStore(t *testing.T) {
+	fcm := &fakeFCM{}
+	cache := newFakeCache()
+	if err := cache.Set(fmt.Sprintf(constants.CacheKeyUserSettings, "u1"), map[string]bool{"notifMessage": true, "notifMe": false, "notifMoment": true}, 0); err != nil {
+		t.Fatal(err)
+	}
+	s := newTestSender(fcm, cache, &fakeConns{}, &fakeStore{tokens: oneToken(), notifMessage: true})
+	s.process("u1", constants.PushSourceMeNotif, "n1", gateMe, buildMeNotifContent("n1", "Hoa", models.MeNotificationLike, "", 1, 0))
+	if len(fcm.sent) != 0 {
+		t.Fatalf("expected cached notifMe=false to block, got %d sends", len(fcm.sent))
 	}
 }

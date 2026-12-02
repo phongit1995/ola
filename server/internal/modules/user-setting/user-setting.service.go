@@ -43,6 +43,8 @@ func defaultUserSettings(userID uuid.UUID) *models.UserSetting {
 		ShowInterested: true,
 		NotifMessage:   true,
 		NotifSound:     true,
+		NotifMe:        true,
+		NotifMoment:    true,
 		SoundGame:      true,
 		SoundKen:       true,
 		FontSize:       models.SettingFontSizeMedium,
@@ -59,6 +61,8 @@ func toUserSettingsResponse(setting *models.UserSetting) *UserSettingsResponse {
 		ShowInterested:          setting.ShowInterested,
 		NotifMessage:            setting.NotifMessage,
 		NotifSound:              setting.NotifSound,
+		NotifMe:                 setting.NotifMe,
+		NotifMoment:             setting.NotifMoment,
 		SoundGame:               setting.SoundGame,
 		SoundKen:                setting.SoundKen,
 		FontSize:                setting.FontSize,
@@ -129,6 +133,12 @@ func (s *Service) UpdateSettings(userID uuid.UUID, req *UpdateSettingsRequest) (
 	}
 	if req.NotifSound != nil {
 		setting.NotifSound = *req.NotifSound
+	}
+	if req.NotifMe != nil {
+		setting.NotifMe = *req.NotifMe
+	}
+	if req.NotifMoment != nil {
+		setting.NotifMoment = *req.NotifMoment
 	}
 	if req.SoundGame != nil {
 		setting.SoundGame = *req.SoundGame

@@ -57,6 +57,7 @@ const MENU_ITEMS = [
       { key: '/users', icon: <TeamOutlined />, label: 'Danh sách' },
       { key: '/users/relationships', icon: <UsergroupAddOutlined />, label: 'Quan hệ' },
       { key: '/users/topups', icon: <DollarOutlined />, label: 'KEN' },
+      { key: '/checkin', icon: <CalendarOutlined />, label: 'Điểm danh' },
       { key: '/users/settings', icon: <SettingOutlined />, label: 'Cài đặt' },
     ],
   },
@@ -80,7 +81,6 @@ const MENU_ITEMS = [
       { key: '/megaphones', icon: <SoundOutlined />, label: 'Loa' },
       { key: '/avatar-frames', icon: <SkinOutlined />, label: 'Khung avatar' },
       { key: '/gift-codes', icon: <TagsOutlined />, label: 'Mã quà tặng' },
-      { key: '/checkin', icon: <CalendarOutlined />, label: 'Điểm danh' },
     ],
   },
   {
@@ -127,7 +127,7 @@ const LEAF_KEYS = MENU_ITEMS.flatMap((item) => {
   return children ? children.map((child) => child.key) : [item.key]
 })
 
-const SHOP_KEYS = ['/vip-packages', '/gifts', '/megaphones', '/avatar-frames', '/gift-codes', '/checkin']
+const SHOP_KEYS = ['/vip-packages', '/gifts', '/megaphones', '/avatar-frames', '/gift-codes']
 
 const MENU_PATH_ALIASES: Record<string, string> = {
   '/users/marriages': '/users/relationships',
@@ -231,7 +231,7 @@ export function AdminLayout() {
     )[0] ?? '/'
 
   const openKeys = [
-    ...(selectedKey.startsWith('/users') ? ['users'] : []),
+    ...(selectedKey.startsWith('/users') || selectedKey === '/checkin' ? ['users'] : []),
     ...(selectedKey.startsWith('/rooms') ? ['rooms'] : []),
     ...(SHOP_KEYS.includes(selectedKey) ? ['shop'] : []),
     ...(selectedKey.startsWith('/games') ? ['games'] : []),

@@ -7,6 +7,7 @@ import { errorMessage } from '@/lib/apiError'
 import { ShopSectionNav } from '@/pages/shop/ShopSectionNav'
 import { CHECKIN_SECTION_LINKS } from '@/pages/shop/sections'
 import type { CheckinMonthDetail } from '@/types'
+import { CheckinCopySlotModal } from './CheckinCopySlotModal'
 import { CheckinCreateMonthModal } from './CheckinCreateMonthModal'
 import { CheckinLoadError } from './CheckinLoadError'
 import { CheckinSlotCard, CheckinSlotCardView } from './CheckinSlotCard'
@@ -74,6 +75,7 @@ export function CheckinCalendarPage() {
   const nextMonth = monthKey(today.add(1, 'month'))
   const [selected, setSelected] = useState(currentMonth)
   const [editingSlot, setEditingSlot] = useState<number | null>(null)
+  const [copyingSlot, setCopyingSlot] = useState<number | null>(null)
   const [creatingMonth, setCreatingMonth] = useState<string | null>(null)
   const [draggingSlot, setDraggingSlot] = useState<number | null>(null)
   const months = useCheckinMonths()
@@ -94,6 +96,8 @@ export function CheckinCalendarPage() {
   const lockHint = isPast
     ? 'Tháng đã qua chỉ xem'
     : `Tính tới hôm nay ${today.format('DD/MM')}, người điểm danh đủ ngày đã có thể nhận tới ô ${lockedThrough}. Ô đã khoá không sửa, không kéo thả được.`
+  const openSlots = detail.data ? detail.data.slotCount - lockedThrough : 0
+  const canCopy = !isPast && openSlots - (editingSlot != null && editingSlot > lockedThrough ? 1 : 0) > 0
   const draggingData = draggingSlot != null ? detail.data?.slots[draggingSlot - 1] : undefined
 
   function openCreate(month: string) {
@@ -183,6 +187,7 @@ export function CheckinCalendarPage() {
             onChange={(value) => {
               setSelected(value)
               setEditingSlot(null)
+              setCopyingSlot(null)
             }}
             options={options.map((option) => ({
               value: option.month,
@@ -313,7 +318,7 @@ export function CheckinCalendarPage() {
           <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginTop: 12, marginBottom: 0 }}>
             Ô là lần điểm danh thứ mấy trong tháng, người dùng nhận lần lượt từ ô 1, nghỉ ngày nào không mất ô nào. Người dùng chỉ thấy hộp quà,
             mở rồi mới biết bên trong. Ô có quà luôn có nhiệm vụ, hiện sau khi điểm danh.{' '}
-            {isPast ? 'Bấm vào ô để xem.' : 'Bấm vào ô để sửa, kéo một ô thả lên ô khác để đổi chỗ hai ô.'}
+            {isPast ? 'Bấm vào ô để xem.' : 'Bấm vào ô để sửa hoặc chép sang ô khác, kéo một ô thả lên ô khác để đổi chỗ hai ô.'}
           </Typography.Paragraph>
         </>
       ) : null}
@@ -325,7 +330,18 @@ export function CheckinCalendarPage() {
           readOnly={isPast || editingSlot <= lockedThrough}
           lockHint={isPast ? undefined : lockHint}
           onClose={() => setEditingSlot(null)}
+          onCopy={
+            canCopy
+              ? () => {
+                  setCopyingSlot(editingSlot)
+                  setEditingSlot(null)
+                }
+              : undefined
+          }
         />
+      ) : null}
+      {detail.data && copyingSlot != null ? (
+        <CheckinCopySlotModal detail={detail.data} slot={copyingSlot} lockedThrough={lockedThrough} onClose={() => setCopyingSlot(null)} />
       ) : null}
       {creatingMonth ? (
         <CheckinCreateMonthModal

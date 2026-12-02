@@ -3,6 +3,8 @@ import { ARCADE_ATTENTION_REASON } from '@ola/shared/constants';
 import {
   bridge,
   createVoiceClient,
+  GameAuthenticationExpiredError,
+  GameAuthenticationRequiredError,
   joinGame,
   VOICE_IDLE,
   type GameSession,
@@ -39,7 +41,7 @@ import { errorText, roomClosedText } from '../helpers/errorText';
 import type { BotSetupItem } from '../helpers/practice';
 import { MIN_ROOM_SEATS, ROOM_SEATS } from '../helpers/room';
 import { createPracticeSession } from '../practice';
-import { VOICE_ISSUE_TEXT, VOICE_MIC_PRIMED_KEY, readVoiceFlag, writeVoiceFlag } from '../helpers/voice';
+import { bindVoiceClient, toggleVoiceMic } from '../../src/ui/voice';
 import { CHAT_BUBBLE_MS, receiveMatchChat, type SeatChatBubble } from './matchChat';
 
 export type Phase = 'connecting' | 'lobby' | 'room' | 'table';
@@ -123,6 +125,7 @@ interface ThirteenStore {
   reactions: SeatReaction[];
   awaySeats: Record<number, number>;
   selfDisconnected: boolean;
+  offline: boolean;
   result: MatchResult | null;
   notice: string | null;
   toast: string | null;
@@ -131,7 +134,6 @@ interface ThirteenStore {
   history: RecordList<MatchHistoryEntry>;
   leaderboard: LeaderboardView;
   voice: VoiceState;
-  micPrimerOpen: boolean;
   init(): void;
   dispose(): void;
   startPractice(bots: BotSetupItem[]): void;
@@ -167,11 +169,8 @@ interface ThirteenStore {
   setLeaderboardPeriod(period: LeaderboardPeriod): void;
   closeOverlay(): void;
   toggleMic(): void;
-  confirmMicPrimer(): void;
-  dismissMicPrimer(): void;
   toggleSpeaker(): void;
   togglePeerMuted(userId: string): void;
-  resumeVoiceAudio(): void;
   selectedCombo(): Combo | null;
   canPlaySelected(): boolean;
 }
@@ -186,6 +185,7 @@ const STEP_MS: Record<string, number> = {
 };
 
 const MATCH_OVER_SETTLE_MS = 600;
+const CONNECT_ERROR_NOTICE_AFTER = 5;
 const REVEAL_HANDS_MS = 2800;
 
 interface FinalSnapshot {
@@ -262,7 +262,7 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     matchRoomId: '',
     matchRoomVoice: false,
     voice: null as VoiceClient | null,
-    voiceKey: '',
+    connectErrors: 0,
     watchRequest: '',
     toastTimer: 0,
     historyTimer: 0 as ReturnType<typeof setTimeout> | 0,
@@ -345,30 +345,18 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     return { roomId: refs.matchRoomId, matchId: s.matchId, speak: true };
   };
 
-  const syncVoice = (): void => {
-    const voice = refs.voice;
-    if (!voice) return;
-    const target = voiceTarget(get());
-    const key = target ? [target.roomId ?? '', target.matchId ?? '', String(target.speak)].join('|') : '';
-    if (key === refs.voiceKey) return;
-    refs.voiceKey = key;
-    if (target) voice.join(target);
-    else voice.leave();
-  };
-
   const attachVoice = (session: GameSession<ServerState, ServerMove>): void => {
     const voice = createVoiceClient(session);
     refs.voice = voice;
-    refs.voiceKey = '';
     refs.unsubs.push(
-      voice.subscribe((state) => {
-        const previousIssue = get().voice.issue;
-        set({ voice: state });
-        if (state.issue && state.issue !== previousIssue) get().showToast(VOICE_ISSUE_TEXT[state.issue]);
+      bindVoiceClient(voice, {
+        target: () => voiceTarget(get()),
+        current: () => get().voice,
+        apply: (state) => set({ voice: state }),
+        notify: (text) => get().showToast(text),
+        watch: api.subscribe,
       }),
-      api.subscribe(syncVoice),
     );
-    syncVoice();
   };
 
   const stopPractice = (): void => {
@@ -944,7 +932,8 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
       }),
       ...bindMatch(session),
       session.onConnectionChange((connected) => {
-        set({ selfDisconnected: !connected && get().phase === 'table' && !get().practice });
+        set({ selfDisconnected: !connected && get().phase === 'table' && !get().practice, offline: !connected });
+        if (connected) refs.connectErrors = 0;
         if (!connected && get().watchPendingId) set({ watchPendingId: '' });
         if (connected && get().phase === 'connecting') session.listRooms();
         const s = get();
@@ -957,9 +946,16 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
           session.spectateJoin(s.matchId);
         }
       }),
-      session.onConnectionError(() => {
+      session.onConnectionError((error) => {
         if (get().practice) return;
-        set({ notice: 'Không thể kết nối máy chủ trò chơi. Hãy thử lại sau.' });
+        if (error instanceof GameAuthenticationExpiredError || error instanceof GameAuthenticationRequiredError) {
+          set({ notice: 'Phiên đăng nhập đã hết hạn. Hãy thoát ra rồi mở lại trò chơi.' });
+          return;
+        }
+        refs.connectErrors += 1;
+        if (refs.connectErrors === CONNECT_ERROR_NOTICE_AFTER) {
+          set({ notice: 'Không thể kết nối máy chủ trò chơi. Hãy thử lại sau.' });
+        }
       }),
     );
   };
@@ -1009,6 +1005,7 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     reactions: [],
     awaySeats: {},
     selfDisconnected: false,
+    offline: false,
     result: null,
     notice: null,
     toast: null,
@@ -1017,7 +1014,6 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     history: { items: [], loading: false, error: null },
     leaderboard: { period: 'day', from: 0, items: [], loading: false, error: null },
     voice: VOICE_IDLE,
-    micPrimerOpen: false,
 
     init() {
       refs.disposed = false;
@@ -1043,7 +1039,6 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
       refs.unsubs = [];
       refs.voice?.destroy();
       refs.voice = null;
-      refs.voiceKey = '';
       refs.practice?.disconnect();
       refs.practice = null;
       refs.session?.disconnect();
@@ -1128,34 +1123,13 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
       set({ selected: hints[(current + 1) % hints.length] });
     },
     toggleMic() {
-      const voice = get().voice;
-      if (refs.voice && voice.status === 'failed') {
-        refs.voice.retry();
-        return;
-      }
-      if (!refs.voice || !voice.canSpeak || voice.micBusy || voice.status !== 'connected') return;
-      if (!voice.micOn && !readVoiceFlag(VOICE_MIC_PRIMED_KEY)) {
-        set({ micPrimerOpen: true });
-        return;
-      }
-      void refs.voice.setMic(!voice.micOn);
-    },
-    confirmMicPrimer() {
-      writeVoiceFlag(VOICE_MIC_PRIMED_KEY, true);
-      set({ micPrimerOpen: false });
-      void refs.voice?.setMic(true);
-    },
-    dismissMicPrimer() {
-      set({ micPrimerOpen: false });
+      toggleVoiceMic(refs.voice, get().voice, get().showToast);
     },
     toggleSpeaker() {
       refs.voice?.setSpeaker(!get().voice.speakerOn);
     },
     togglePeerMuted(userId) {
       refs.voice?.setPeerMuted(userId, !get().voice.mutedIds.includes(userId));
-    },
-    resumeVoiceAudio() {
-      refs.voice?.resumeAudio();
     },
     selectedCombo() {
       const selected = get().selected;

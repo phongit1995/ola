@@ -20,6 +20,7 @@
 		9AB5BE6BAE4AFE32D2C53845 /* OlaPhotoSaver.mm in Sources */ = {isa = PBXBuildFile; fileRef = 9AB6F1476A722F9EE010C6DD /* OlaPhotoSaver.mm */; };
 		AA3CF0A85D62846AC2C532DA /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99B9A2E3E91888443F08999 /* AppDelegate.swift */; };
 		AC735E1A9144E492BAFFE990 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4CE9457450CC1CA1D1538592 /* PrivacyInfo.xcprivacy */; };
+		F9A3AFC4760609E8BF9DD4B0 /* LICENSE.txt in Resources */ = {isa = PBXBuildFile; fileRef = A1226DF475CC42F92543CF93 /* LICENSE.txt */; };
 		B08E4990669137E720227FF3 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AECF94CB21126E3EB9423C4B /* LaunchScreen.storyboard */; };
 		B89973B4672A4E2B8F18B37A /* DancingScript-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3F2D0B62EE654462AF35C231 /* DancingScript-Bold.ttf */; };
 		E4B898F53C57AE6C34CEE804 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F5A527893BF8E335BCA71FF9 /* UIKit.framework */; };
@@ -61,6 +62,7 @@
 		3FA5EF5A4642947D1C16EB03 /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = OlaMobile/Info.plist; sourceTree = "<group>"; };
 		45A01E6CE0B34F4F824E8487 /* Lobster-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Lobster-Regular.ttf"; path = "../src/assets/fonts/Lobster-Regular.ttf"; sourceTree = "<group>"; };
 		4CE9457450CC1CA1D1538592 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = OlaMobile/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A1226DF475CC42F92543CF93 /* LICENSE.txt */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; name = LICENSE.txt; path = OlaMobile/LICENSE.txt; sourceTree = "<group>"; };
 		56259E4CB348488EB0B5F516 /* DancingScript-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "DancingScript-Regular.ttf"; path = "../src/assets/fonts/DancingScript-Regular.ttf"; sourceTree = "<group>"; };
 		7926450E769E58D2BF99E50D /* Intents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Intents.framework; path = System/Library/Frameworks/Intents.framework; sourceTree = SDKROOT; };
 		824E8134D6A109586945EBE2 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -131,6 +133,7 @@
 				D41C7E2B9A5F38B06E1D4C97 /* OlaMobile.entitlements */,
 				AECF94CB21126E3EB9423C4B /* LaunchScreen.storyboard */,
 				4CE9457450CC1CA1D1538592 /* PrivacyInfo.xcprivacy */,
+				A1226DF475CC42F92543CF93 /* LICENSE.txt */,
 			);
 			name = OlaMobile;
 			sourceTree = "<group>";
@@ -294,6 +297,7 @@
 				B08E4990669137E720227FF3 /* LaunchScreen.storyboard in Resources */,
 				6BF852EACBEB40821E19BA82 /* Images.xcassets in Resources */,
 				AC735E1A9144E492BAFFE990 /* PrivacyInfo.xcprivacy in Resources */,
+				F9A3AFC4760609E8BF9DD4B0 /* LICENSE.txt in Resources */,
 				FB25023A6F19AD40C8CB1E98 /* GoogleService-Info.plist in Resources */,
 				16D6E8F02C9A4E199342B65A /* Baloo2-ExtraBold.ttf in Resources */,
 				3B242A4B2D8F4CF08D173274 /* Baloo2-Regular.ttf in Resources */,

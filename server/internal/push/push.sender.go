@@ -42,13 +42,14 @@ type cacheStore interface {
 }
 
 type pendingPush struct {
-	Content Content `json:"content"`
+	Content Content   `json:"content"`
+	Gate    notifGate `json:"gate,omitempty"`
 }
 
 type tokenStore interface {
 	ActiveTokens(userID string) ([]models.DeviceToken, error)
 	DeleteToken(token string) error
-	NotifMessageEnabled(userID string) bool
+	NotifSettings(userID string) NotifSettings
 	PushEnabled() bool
 }
 
@@ -175,7 +176,7 @@ func (s *Sender) SendDM(recipients []string, in DMPush) {
 		content := buildDMContent(perUser)
 		content.Seq = seq
 		s.enqueue(func() {
-			s.process(recipientID, source, in.MessageID, true, content)
+			s.process(recipientID, source, in.MessageID, gateMessage, content)
 		})
 	}
 }
@@ -188,7 +189,7 @@ func (s *Sender) SendMeNotification(recipientID string, notification map[string]
 	content := buildMeNotifContent(id, actorName, ntype, preview, notifActorCount(notification), unread)
 	content.Seq = time.Now().UnixNano()
 	s.enqueue(func() {
-		s.process(recipientID, constants.PushSourceMeNotif, id, false, content)
+		s.process(recipientID, constants.PushSourceMeNotif, id, meNotifGate(ntype), content)
 	})
 }
 
@@ -201,10 +202,10 @@ func (s *Sender) SendAppNotification(recipientID string, notification map[string
 	content.Seq = time.Now().UnixNano()
 	s.enqueue(func() {
 		if len(devices) > 0 {
-			s.deliver(recipientID, constants.PushSourceAppNotif, id, content, devices, false)
+			s.deliver(recipientID, constants.PushSourceAppNotif, id, gateNone, content, devices, false)
 			return
 		}
-		s.process(recipientID, constants.PushSourceAppNotif, id, false, content)
+		s.process(recipientID, constants.PushSourceAppNotif, id, gateNone, content)
 	})
 }
 
@@ -225,11 +226,11 @@ func parseNotifFields(notification map[string]interface{}) (id, ntype, actorName
 	return id, ntype, actorName, preview
 }
 
-func (s *Sender) process(recipientID, source, eventID string, dmGate bool, content Content) {
+func (s *Sender) process(recipientID, source, eventID string, gate notifGate, content Content) {
 	if s.conns.GetConnectionCount(recipientID) > 0 && !s.isBackground(recipientID) {
 		return
 	}
-	if dmGate && !s.notifMessageEnabled(recipientID) {
+	if !s.notifAllowed(recipientID, gate) {
 		return
 	}
 
@@ -241,10 +242,10 @@ func (s *Sender) process(recipientID, source, eventID string, dmGate bool, conte
 	if len(tokens) == 0 {
 		return
 	}
-	s.deliver(recipientID, source, eventID, content, tokens, true)
+	s.deliver(recipientID, source, eventID, gate, content, tokens, true)
 }
 
-func (s *Sender) deliver(recipientID, source, eventID string, content Content, tokens []models.DeviceToken, throttle bool) {
+func (s *Sender) deliver(recipientID, source, eventID string, gate notifGate, content Content, tokens []models.DeviceToken, throttle bool) {
 	owner := uuid.NewString()
 	var eventKey string
 	if eventID != "" {
@@ -261,7 +262,7 @@ func (s *Sender) deliver(recipientID, source, eventID string, content Content, t
 		throttleKey = fmt.Sprintf(CacheKeyPushThrottle, recipientID, source)
 		acquired, err := s.cache.SetNX(throttleKey, owner, time.Duration(PushThrottleTTLSeconds)*time.Second)
 		if err == nil && !acquired {
-			s.storePending(recipientID, source, pendingPush{Content: content})
+			s.storePending(recipientID, source, pendingPush{Content: content, Gate: gate})
 			return
 		}
 		if err != nil {
@@ -379,7 +380,11 @@ func (s *Sender) flushPending(recipientID, source string) {
 	if err := s.cache.GetDel(constants.PushPendingKey(recipientID, source), &p); err != nil {
 		return
 	}
-	s.process(recipientID, source, "", strings.HasPrefix(source, constants.PushSourceDMPrefix), p.Content)
+	gate := p.Gate
+	if gate == gateNone && strings.HasPrefix(source, constants.PushSourceDMPrefix) {
+		gate = gateMessage
+	}
+	s.process(recipientID, source, "", gate, p.Content)
 }
 
 func (s *Sender) sendInChunks(recipientID, source string, tokens []models.DeviceToken, msgs []*messaging.Message) (successCount, failureCount int, firstErr error) {
@@ -440,13 +445,16 @@ func (s *Sender) isBackground(userID string) bool {
 	return exists
 }
 
-func (s *Sender) notifMessageEnabled(userID string) bool {
-	var cached struct {
-		NotifMessage *bool `json:"notifMessage"`
+func (s *Sender) notifAllowed(userID string, gate notifGate) bool {
+	if gate == gateNone {
+		return true
 	}
+	var cached cachedNotifSettings
 	key := fmt.Sprintf(constants.CacheKeyUserSettings, userID)
-	if err := s.cache.Get(key, &cached); err == nil && cached.NotifMessage != nil {
-		return *cached.NotifMessage
+	if err := s.cache.Get(key, &cached); err == nil {
+		if enabled, ok := cached.allows(gate); ok {
+			return enabled
+		}
 	}
-	return s.store.NotifMessageEnabled(userID)
+	return s.store.NotifSettings(userID).Allows(gate)
 }

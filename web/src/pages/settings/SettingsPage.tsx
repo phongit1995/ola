@@ -414,6 +414,18 @@ export function SettingsPage({ onClose }: { onClose: () => void }) {
               onChange={() => setField('notifMessage', !draft.notifMessage)}
             />
           </SettingRow>
+          <SettingRow label={t('settings.notifMe')}>
+            <ToggleSwitch
+              on={draft.notifMe}
+              onChange={() => setField('notifMe', !draft.notifMe)}
+            />
+          </SettingRow>
+          <SettingRow label={t('settings.notifMoment')}>
+            <ToggleSwitch
+              on={draft.notifMoment}
+              onChange={() => setField('notifMoment', !draft.notifMoment)}
+            />
+          </SettingRow>
           <SettingRow label={t('settings.notifSound')}>
             <ToggleSwitch
               on={draft.notifSound}

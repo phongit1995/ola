@@ -3,6 +3,7 @@ import './platform/configureStorage';
 import { Platform } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
 import { configureDeviceInfo, configureEnv, configureSound } from '@ola/shared/platform';
+import { OLA_COPYRIGHT_NOTICE } from '@ola/shared/constants';
 import { useAnnouncementStore } from '@ola/shared/stores/announcementStore';
 import { registerOnLogout } from '@ola/shared/stores/auth/authStore';
 import { useKenTreasureStore } from '@ola/shared/stores/ken/kenTreasureStore';
@@ -23,6 +24,7 @@ import {
   playRoomTagSound,
 } from './lib/sound';
 
+Object.defineProperty(globalThis, '__OLA_COPYRIGHT__', { value: OLA_COPYRIGHT_NOTICE, configurable: true });
 configureEnv(mobileEnv);
 configureDeviceInfo({
   platform: Platform.OS,

@@ -8,6 +8,8 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   showInterested: true,
   notifMessage: true,
   notifSound: true,
+  notifMe: true,
+  notifMoment: true,
   soundGame: true,
   soundKen: true,
   fontSize: 'medium',

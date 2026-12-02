@@ -34,6 +34,8 @@ type UserSetting struct {
 	ShowInterested          bool      `gorm:"not null"`
 	NotifMessage            bool      `gorm:"not null"`
 	NotifSound              bool      `gorm:"not null"`
+	NotifMe                 bool      `gorm:"not null"`
+	NotifMoment             bool      `gorm:"not null"`
 	SoundGame               bool      `gorm:"not null"`
 	SoundKen                bool      `gorm:"not null"`
 	FontSize                string    `gorm:"type:varchar(20);not null"`

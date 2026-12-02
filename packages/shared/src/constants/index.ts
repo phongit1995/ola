@@ -36,3 +36,4 @@ export * from './vip';
 export * from './wheel';
 export * from './egg';
 export * from './dailyCheckin';
+export * from './legal';
