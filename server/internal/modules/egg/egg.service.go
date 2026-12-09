@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ola-chat-server/internal/models"
+	avatarframe "ola-chat-server/internal/modules/avatar-frame"
 	"ola-chat-server/internal/modules/megaphone"
 	"ola-chat-server/internal/modules/setting"
 	"ola-chat-server/internal/modules/user"
@@ -30,6 +31,7 @@ type DrawOutcome struct {
 	VipTypeID      *int16
 	KenAmount      *int
 	VipDays        *int
+	FrameID        *string
 	IsSuperLucky   bool
 	CategoryWeight float64
 	RewardWeight   float64
@@ -113,6 +115,10 @@ func giftIdentity(catType models.EggCategoryType, rw models.EggReward) string {
 		if rw.VipTypeID != nil {
 			return fmt.Sprintf("vip_icon:%d", *rw.VipTypeID)
 		}
+	case models.EggCategoryFrame:
+		if rw.FrameID != nil {
+			return fmt.Sprintf("avatar_frame:%s", *rw.FrameID)
+		}
 	}
 	return fmt.Sprintf("%s:%s", catType, rw.Label)
 }
@@ -190,6 +196,7 @@ func (s *Service) ListGifts(client setting.Client, packID uuid.UUID) (*GiftListR
 				VipTypeID:    rw.VipTypeID,
 				KenAmount:    rw.KenAmount,
 				VipDays:      rw.VipDays,
+				FrameID:      rw.FrameID,
 				IsSuperLucky: rw.IsSuperLucky,
 				Percent:      &percent,
 			})
@@ -243,6 +250,7 @@ func buildConfigModels(input []CategoryInput) ([]models.EggCategory, map[int][]m
 				VipTypeID:    rw.VipTypeID,
 				KenAmount:    rw.KenAmount,
 				VipDays:      rw.VipDays,
+				FrameID:      rewardFrameID(c.Type, rw.FrameID),
 				IsSuperLucky: rw.IsSuperLucky,
 				IsActive:     rw.IsActive,
 				SortOrder:    rw.SortOrder,
@@ -346,6 +354,9 @@ func validateConfig(cats []CategoryInput) error {
 			}
 			n++
 			rewardSum += r.Weight
+			if c.Type == models.EggCategoryFrame && (r.FrameID == nil || !avatarframe.IsCatalogFrameID(*r.FrameID)) {
+				return fmt.Errorf("phần thưởng \"%s\" trong nhóm \"%s\" cần chọn khung hợp lệ", r.Label, c.Label)
+			}
 		}
 		if n == 0 {
 			return fmt.Errorf("nhóm \"%s\" đang bật nhưng chưa có phần thưởng", c.Label)
@@ -438,6 +449,7 @@ func (s *Service) OpenPack(client setting.Client, userID, packID uuid.UUID, idem
 		VipTypeID:    draw.VipTypeID,
 		KenAmount:    draw.KenAmount,
 		VipDays:      draw.VipDays,
+		FrameID:      draw.FrameID,
 	}, nil
 }
 
@@ -514,6 +526,7 @@ func (s *Service) draw(cats []models.EggCategory, rewards []models.EggReward) (D
 	outcome.VipTypeID = reward.VipTypeID
 	outcome.KenAmount = reward.KenAmount
 	outcome.VipDays = reward.VipDays
+	outcome.FrameID = reward.FrameID
 	outcome.IsSuperLucky = reward.IsSuperLucky
 	outcome.RewardWeight = reward.Weight
 	return outcome, true
@@ -537,6 +550,7 @@ func (s *Service) ListHistory(userID uuid.UUID, outcome string, limit, offset in
 			VipTypeID:    d.VipTypeID,
 			KenAmount:    d.KenAmount,
 			VipDays:      d.VipDays,
+			FrameID:      d.FrameID,
 			IsSuperLucky: d.IsSuperLucky,
 			CreatedAt:    d.CreatedAt,
 		}
@@ -563,6 +577,7 @@ func (s *Service) ListAllDraws(filter AdminDrawFilter, limit, offset int) (*Admi
 				VipTypeID:    r.VipTypeID,
 				KenAmount:    r.KenAmount,
 				VipDays:      r.VipDays,
+				FrameID:      r.FrameID,
 				IsSuperLucky: r.IsSuperLucky,
 				CreatedAt:    r.CreatedAt,
 			},
@@ -655,6 +670,7 @@ func buildPackViews(packs []models.EggPack, cats []models.EggCategory, rewards [
 			VipTypeID:    rw.VipTypeID,
 			KenAmount:    rw.KenAmount,
 			VipDays:      rw.VipDays,
+			FrameID:      rw.FrameID,
 			IsSuperLucky: rw.IsSuperLucky,
 			IsActive:     rw.IsActive,
 			SortOrder:    rw.SortOrder,
@@ -697,4 +713,11 @@ func buildPackViews(packs []models.EggPack, cats []models.EggCategory, rewards [
 		}
 	}
 	return views
+}
+
+func rewardFrameID(catType models.EggCategoryType, frameID *string) *string {
+	if catType != models.EggCategoryFrame || frameID == nil || *frameID == "" {
+		return nil
+	}
+	return frameID
 }

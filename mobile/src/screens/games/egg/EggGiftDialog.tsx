@@ -9,10 +9,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { EGG_GIFT_FIXTURE, formatOddsPercent, eggRewardText } from '@ola/shared/lib';
+import { EGG_GIFT_FIXTURE, formatOddsPercent, eggRewardText, eggFrameReward } from '@ola/shared/lib';
 import { EggService } from '@ola/shared/services';
 import type { EggCategoryKind, EggGiftReward, EggGiftSection } from '@ola/shared/types';
 import { Dialog } from '@components/ui/Dialog';
+import { CachedImage } from '@components/ui/CachedImage';
 import { VipIconImage } from '@screens/vip/components/VipIconImage';
 import { eggAssets } from './eggAssets';
 import { eggGiftScrollHeight } from './utils';
@@ -26,7 +27,8 @@ interface EggGiftDialogProps {
 type SectionLabelKey =
   | 'eggGame.gifts.section.ken'
   | 'eggGame.gifts.section.vip_days'
-  | 'eggGame.gifts.section.vip_icon';
+  | 'eggGame.gifts.section.vip_icon'
+  | 'eggGame.gifts.section.avatar_frame';
 
 interface SectionStyle {
   background: string;
@@ -37,26 +39,33 @@ interface SectionStyle {
 }
 
 const SECTION_STYLES: Partial<Record<EggCategoryKind, SectionStyle>> = {
-  ken: {
+  [EGG_CATEGORY_KIND.ken]: {
     background: '#fdf6e3',
     border: '#f0dfb4',
     pill: '#d9a326',
     text: '#4a4a4a',
     labelKey: 'eggGame.gifts.section.ken',
   },
-  vip_days: {
+  [EGG_CATEGORY_KIND.vipDays]: {
     background: '#eef8f0',
     border: '#cde8d2',
     pill: '#2e9e4f',
     text: '#2e9e4f',
     labelKey: 'eggGame.gifts.section.vip_days',
   },
-  vip_icon: {
+  [EGG_CATEGORY_KIND.vipIcon]: {
     background: '#faf4ef',
     border: '#e3d5ca',
     pill: '#7a5230',
     text: '#4a4a4a',
     labelKey: 'eggGame.gifts.section.vip_icon',
+  },
+  [EGG_CATEGORY_KIND.avatarFrame]: {
+    background: '#f6f0fb',
+    border: '#e2d4f0',
+    pill: '#8e5bbf',
+    text: '#4a4a4a',
+    labelKey: 'eggGame.gifts.section.avatar_frame',
   },
 };
 
@@ -68,6 +77,10 @@ function RewardIcon({ type, reward }: { type: EggCategoryKind; reward: EggGiftRe
     return <Image source={eggAssets.vipDays} style={{ width: 36, height: 36 }} resizeMode="contain" />;
   }
   if (reward.vipTypeId != null) return <VipIconImage typeId={reward.vipTypeId} size={40} rounded />;
+  const frame = eggFrameReward(type, reward.frameId);
+  if (frame != null) {
+    return <CachedImage uri={frame.url} style={{ width: 40, height: 40 }} resizeMode="contain" />;
+  }
   return null;
 }
 

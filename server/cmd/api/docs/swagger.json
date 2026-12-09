@@ -1675,7 +1675,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Lọc theo loại (nothing|vip_icon|ken|vip_days)",
+                        "description": "Lọc theo loại (nothing|vip_icon|ken|vip_days|avatar_frame)",
                         "name": "categoryType",
                         "in": "query"
                     },
@@ -29846,6 +29846,9 @@
                 "createdAt": {
                     "type": "string"
                 },
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -29895,6 +29898,9 @@
         "internal_modules_egg.GiftRewardView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "isSuperLucky": {
                     "type": "boolean"
                 },
@@ -29944,6 +29950,9 @@
                     "$ref": "#/definitions/ola-chat-server_internal_models.EggCategoryType"
                 },
                 "drawId": {
+                    "type": "string"
+                },
+                "frameId": {
                     "type": "string"
                 },
                 "isSuperLucky": {
@@ -30024,6 +30033,9 @@
         "internal_modules_egg.RewardView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -35475,7 +35487,15 @@
                     ],
                     "example": "all"
                 },
+                "notifMe": {
+                    "type": "boolean",
+                    "example": true
+                },
                 "notifMessage": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "notifMoment": {
                     "type": "boolean",
                     "example": true
                 },
@@ -35533,7 +35553,15 @@
                     "type": "string",
                     "example": "all"
                 },
+                "notifMe": {
+                    "type": "boolean",
+                    "example": true
+                },
                 "notifMessage": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "notifMoment": {
                     "type": "boolean",
                     "example": true
                 },
@@ -37103,6 +37131,9 @@
         "internal_modules_wheel.PlayerSegmentView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -37172,6 +37203,9 @@
         "internal_modules_wheel.SpinResult": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "freeAvailable": {
                     "type": "boolean"
                 },
@@ -37226,6 +37260,9 @@
             "type": "object",
             "properties": {
                 "createdAt": {
+                    "type": "string"
+                },
+                "frameId": {
                     "type": "string"
                 },
                 "id": {
@@ -37556,13 +37593,15 @@
                 "nothing",
                 "vip_icon",
                 "ken",
-                "vip_days"
+                "vip_days",
+                "avatar_frame"
             ],
             "x-enum-varnames": [
                 "EggCategoryNothing",
                 "EggCategoryVipIcon",
                 "EggCategoryKen",
-                "EggCategoryVipDays"
+                "EggCategoryVipDays",
+                "EggCategoryFrame"
             ]
         },
         "ola-chat-server_internal_models.JSONB": {
@@ -37659,7 +37698,8 @@
                 "ken_random",
                 "vip_days",
                 "vip_item",
-                "vip_random"
+                "vip_random",
+                "avatar_frame"
             ],
             "x-enum-varnames": [
                 "WheelSegmentMiss",
@@ -37667,7 +37707,8 @@
                 "WheelSegmentKenRandom",
                 "WheelSegmentVipDays",
                 "WheelSegmentVipItem",
-                "WheelSegmentVipRandom"
+                "WheelSegmentVipRandom",
+                "WheelSegmentFrame"
             ]
         },
         "ola-chat-server_internal_modules_admin_common.UserBrief": {
@@ -38192,6 +38233,9 @@
                 "createdAt": {
                     "type": "string"
                 },
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -38255,7 +38299,8 @@
                         "nothing",
                         "vip_icon",
                         "ken",
-                        "vip_days"
+                        "vip_days",
+                        "avatar_frame"
                     ],
                     "allOf": [
                         {
@@ -38402,6 +38447,9 @@
                 "label"
             ],
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "isActive": {
                     "type": "boolean"
                 },
@@ -38433,6 +38481,9 @@
         "ola-chat-server_internal_modules_egg.RewardView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -41791,6 +41842,9 @@
                 "createdAt": {
                     "type": "string"
                 },
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -41944,6 +41998,9 @@
                 "label"
             ],
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "isActive": {
                     "type": "boolean"
                 },
@@ -41966,7 +42023,8 @@
                         "ken_random",
                         "vip_days",
                         "vip_item",
-                        "vip_random"
+                        "vip_random",
+                        "avatar_frame"
                     ],
                     "allOf": [
                         {
@@ -42002,6 +42060,9 @@
         "ola-chat-server_internal_modules_wheel.SegmentView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },

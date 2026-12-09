@@ -6,6 +6,7 @@ import (
 
 	"ola-chat-server/internal/ledger"
 	"ola-chat-server/internal/models"
+	avatarframe "ola-chat-server/internal/modules/avatar-frame"
 	"ola-chat-server/internal/modules/vip"
 	"ola-chat-server/internal/utils"
 
@@ -208,6 +209,12 @@ func (r *Repository) ApplySpin(userID uuid.UUID, wheel *models.Wheel, outcome Sp
 				end := vip.ExtendEnd(time.Now(), u.VipEndTime, *outcome.VipDays)
 				newEnd = &end
 			}
+		case models.WheelSegmentFrame:
+			if outcome.FrameID != nil && *outcome.FrameID != "" {
+				if err := avatarframe.AddPermanentFrameCopyTx(tx, userID, *outcome.FrameID, models.AvatarFrameSourceWheel, time.Now()); err != nil {
+					return err
+				}
+			}
 		case models.WheelSegmentVipRandom:
 			if outcome.VipTypeID != nil {
 				if _, err := vip.CreateIconTx(tx, userID, *outcome.VipTypeID, vip.IconSourceWheel, models.PermanentGrant); err != nil {
@@ -249,6 +256,7 @@ func (r *Repository) ApplySpin(userID uuid.UUID, wheel *models.Wheel, outcome Sp
 			KenAmount:    outcome.KenAmount,
 			VipDays:      outcome.VipDays,
 			VipTypeID:    outcome.VipTypeID,
+			FrameID:      outcome.FrameID,
 			IsSuperLucky: outcome.IsSuperLucky,
 			Metadata:     metadata,
 		}

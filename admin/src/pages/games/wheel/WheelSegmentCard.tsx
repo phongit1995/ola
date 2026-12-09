@@ -1,10 +1,13 @@
+import { useState } from 'react'
 import { Button, Card, Input, InputNumber, Select, Slider, Space, Switch, Tag, Typography } from 'antd'
+import { avatarFrameLabel } from '@ola/shared/lib/avatarFrame'
+import { AvatarFrameSelect } from '@/components/AvatarFrameSelect'
 import { kenNumberInputProps } from '@/lib/format'
 import { DeleteOutlined, DownOutlined, PlusOutlined } from '@ant-design/icons'
 import type { WheelSegment, WheelSegmentKind, WheelSegmentOption } from '@/types'
 import { VIP_CATALOG, vipIconUrl, vipName } from '@/lib/vipCatalog'
 import { WHEEL_KINDS } from './constants'
-import { formatPercent, kindMeta, optionStats, percent, segmentPercent } from './utils'
+import { byPercentDesc, formatPercent, kindMeta, optionStats, percent, segmentPercent, sortByFrozen } from './utils'
 
 const vipOptions = VIP_CATALOG.map((entry) => ({
   value: entry.id,
@@ -48,6 +51,8 @@ export function WheelSegmentCard({
   const meta = kindMeta(seg.kind)
   const segPercent = segmentPercent(seg, activeTotal)
   const { total: optionTotal, activePct: optionActivePct, balanced: optionBalanced } = optionStats(seg.options)
+  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null)
+  const sortedOptions = frozenOrder ? sortByFrozen(seg.options, frozenOrder) : [...seg.options].sort(byPercentDesc)
 
   return (
     <Card size="small" styles={{ body: { padding: 12 } }} style={{ borderLeft: `4px solid ${meta.color}` }}>
@@ -166,6 +171,14 @@ export function WheelSegmentCard({
             onChange={(v) => onUpdate({ vipTypeId: v, label: vipName(v) })}
           />
         )}
+        {seg.kind === 'avatar_frame' && (
+          <AvatarFrameSelect
+            size="small"
+            style={{ width: 240 }}
+            value={seg.frameId}
+            onChange={(v) => onUpdate({ frameId: v, label: `Khung ${avatarFrameLabel(v)}` })}
+          />
+        )}
         {seg.kind !== 'miss' && (
           <Space align="center">
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -234,7 +247,7 @@ export function WheelSegmentCard({
           </div>
           {optionsExpanded && (
             <Space direction="vertical" size={6} style={{ width: '100%' }}>
-              {seg.options.map((opt) => {
+              {sortedOptions.map((opt) => {
                 const optPercent = opt.isActive ? percent(opt.weight, optionTotal) : opt.weight
                 const optOfWheel =
                   seg.isActive && opt.isActive && optionTotal > 0
@@ -264,6 +277,8 @@ export function WheelSegmentCard({
                       style={{ width: 110 }}
                       value={Number(optPercent.toFixed(2))}
                       disabled={!opt.isActive}
+                      onFocus={() => setFrozenOrder((prev) => prev ?? sortedOptions.map((o) => o.id))}
+                      onBlur={() => setFrozenOrder(null)}
                       onChange={(v) => onRebalanceOption(opt.id, v ?? 0)}
                     />
                     <Tag style={{ margin: 0 }}>{formatPercent(optPercent)} trong nhóm</Tag>

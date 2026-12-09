@@ -15,6 +15,7 @@ const (
 	WheelSegmentVipDays   WheelSegmentKind = "vip_days"
 	WheelSegmentVipItem   WheelSegmentKind = "vip_item"
 	WheelSegmentVipRandom WheelSegmentKind = "vip_random"
+	WheelSegmentFrame     WheelSegmentKind = "avatar_frame"
 )
 
 type Wheel struct {
@@ -43,6 +44,7 @@ type WheelSegment struct {
 	KenMax       *int             `gorm:"column:ken_max" json:"kenMax,omitempty"`
 	VipDays      *int             `gorm:"column:vip_days" json:"vipDays,omitempty"`
 	VipTypeID    *int16           `gorm:"column:vip_type_id" json:"vipTypeId,omitempty"`
+	FrameID      *string          `gorm:"column:frame_id;type:varchar(8)" json:"frameId,omitempty"`
 	IsSuperLucky bool             `gorm:"not null;default:false" json:"isSuperLucky"`
 	IsActive     bool             `gorm:"not null;default:true" json:"isActive"`
 	SortOrder    int              `gorm:"not null;default:0" json:"sortOrder"`
@@ -85,6 +87,7 @@ type WheelSpin struct {
 	KenAmount    *int             `gorm:"column:ken_amount" json:"kenAmount,omitempty"`
 	VipDays      *int             `gorm:"column:vip_days" json:"vipDays,omitempty"`
 	VipTypeID    *int16           `gorm:"column:vip_type_id" json:"vipTypeId,omitempty"`
+	FrameID      *string          `gorm:"column:frame_id;type:varchar(8)" json:"frameId,omitempty"`
 	IsSuperLucky bool             `gorm:"not null;default:false" json:"isSuperLucky"`
 	Metadata     JSONB            `gorm:"type:jsonb" json:"metadata,omitempty"`
 	CreatedAt    time.Time        `gorm:"not null;default:CURRENT_TIMESTAMP" json:"createdAt"`

@@ -2220,7 +2220,8 @@
       "section": {
         "ken": "KEN",
         "vip_days": "VIP DAYS",
-        "vip_icon": "VIP"
+        "vip_icon": "VIP",
+        "avatar_frame": "FRAMES"
       }
     }
   },

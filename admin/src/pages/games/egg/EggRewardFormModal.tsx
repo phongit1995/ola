@@ -2,7 +2,8 @@ import { useEffect, useMemo } from 'react'
 import { Form, Input, InputNumber, Modal, Select, Space, Switch, Typography } from 'antd'
 import { VIP_CATALOG, vipIconUrl, vipName } from '@/lib/vipCatalog'
 import { kenNumberInputProps } from '@/lib/format'
-import { rebalanceWeights } from './utils'
+import { AvatarFrameSelect } from '@/components/AvatarFrameSelect'
+import { frameRewardLabel, isAutoFrameLabel, rebalanceWeights } from './utils'
 import type { EggCategoryType, EggItemFormValues, EggReward } from './types'
 
 interface EggRewardFormModalProps {
@@ -55,6 +56,7 @@ export function EggRewardFormModal({
       vipTypeId: editing?.vipTypeId,
       kenAmount: editing?.kenAmount,
       vipDays: editing?.vipDays,
+      frameId: editing?.frameId,
       isSuperLucky: editing?.isSuperLucky ?? false,
       isActive: editing?.isActive ?? true,
     })
@@ -71,6 +73,7 @@ export function EggRewardFormModal({
     if (categoryType === 'vip_icon') payload.vipTypeId = values.vipTypeId
     if (categoryType === 'ken') payload.kenAmount = values.kenAmount
     if (categoryType === 'vip_days') payload.vipDays = values.vipDays
+    if (categoryType === 'avatar_frame') payload.frameId = values.frameId
     onSubmit(payload)
     onClose()
   }
@@ -119,6 +122,20 @@ export function EggRewardFormModal({
                   </Space>
                 ),
               }))}
+            />
+          </Form.Item>
+        )}
+
+        {categoryType === 'avatar_frame' && (
+          <Form.Item
+            name="frameId"
+            label="Chọn khung (vĩnh viễn)"
+            rules={[{ required: true, message: 'Vui lòng chọn khung' }]}
+          >
+            <AvatarFrameSelect
+              onChange={(value) => {
+                if (isAutoFrameLabel(form.getFieldValue('label'))) form.setFieldValue('label', frameRewardLabel(value))
+              }}
             />
           </Form.Item>
         )}

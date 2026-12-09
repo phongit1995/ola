@@ -10,6 +10,9 @@ const (
 
 	KenRefTypePurchase = "avatar_frame_purchase"
 
+	FrameCopyTransferOrder = "locked ASC, acquired_at DESC, id DESC"
+	FrameCopyWornOrder     = "locked DESC, acquired_at ASC, id ASC"
+
 	ErrorCodeShopItemNotFound = "AVATAR_FRAME_SHOP_ITEM_NOT_FOUND"
 	ErrorCodeInvalidFrameID   = "AVATAR_FRAME_INVALID_ID"
 	ErrorCodePriceChanged     = "AVATAR_FRAME_PRICE_CHANGED"

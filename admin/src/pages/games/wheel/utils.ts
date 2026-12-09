@@ -8,12 +8,20 @@ import type {
 } from '@/types'
 import type { LoadedWheel, WheelBreakdown, WheelKindMeta, WheelOptionStats } from './types'
 import { WHEEL_KINDS } from './constants'
-import { newId, percent, round4, sumActiveWeight } from '../egg/utils'
+import { byPercentDesc, newId, percent, round4, sumActiveWeight } from '../egg/utils'
 import { formatCount } from '@/lib/format'
 import { normalizePlatformRules } from '@/lib/platformRules'
 import { DEFAULT_ODDS_VISIBILITY } from '../constants'
 
-export { newId, percent, sumActiveWeight, formatPercent, rebalanceWeights } from '../egg/utils'
+export {
+  byPercentDesc,
+  newId,
+  percent,
+  sumActiveWeight,
+  formatPercent,
+  rebalanceWeights,
+  sortByFrozen,
+} from '../egg/utils'
 
 export function kindMeta(kind: WheelSegmentKind): WheelKindMeta {
   return WHEEL_KINDS.find((k) => k.kind === kind) ?? WHEEL_KINDS[0]
@@ -72,6 +80,7 @@ export function loadWheel(wheel: Wheel | null): LoadedWheel {
     kenMax: s.kenMax,
     vipDays: s.vipDays,
     vipTypeId: s.vipTypeId,
+    frameId: s.frameId,
     isSuperLucky: s.isSuperLucky,
     isActive: s.isActive,
     sortOrder: s.sortOrder,
@@ -110,6 +119,7 @@ export function validate(name: string, segments: WheelSegment[]): string | null 
     if (s.kind === 'vip_days' && (s.vipDays == null || s.vipDays < 1))
       return `Ô "${s.label}" cần số ngày VIP >= 1.`
     if (s.kind === 'vip_item' && s.vipTypeId == null) return `Ô "${s.label}" cần chọn VIP.`
+    if (s.kind === 'avatar_frame' && !s.frameId) return `Ô "${s.label}" cần chọn khung.`
     if (s.kind === 'vip_random') {
       const opts = s.options.filter((o) => o.isActive)
       if (opts.length === 0) return `Ô "${s.label}" cần ít nhất 1 lựa chọn.`
@@ -136,12 +146,13 @@ export function toConfigRequest(segments: WheelSegment[]): SaveWheelConfigReques
         kenMax: seg.kenMax,
         vipDays: seg.vipDays,
         vipTypeId: seg.vipTypeId,
+        frameId: seg.kind === 'avatar_frame' ? seg.frameId : undefined,
         isSuperLucky: seg.isSuperLucky,
         isActive: seg.isActive,
         sortOrder: index,
         options:
           seg.kind === 'vip_random'
-            ? seg.options.map((o, oi) => ({
+            ? [...seg.options].sort(byPercentDesc).map((o, oi) => ({
                 label: o.label,
                 weight: o.isActive ? round4((o.weight / optionTotal) * 100) : 0,
                 vipTypeId: o.vipTypeId,

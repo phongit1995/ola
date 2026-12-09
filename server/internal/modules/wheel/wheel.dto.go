@@ -21,7 +21,7 @@ type OptionInput struct {
 }
 
 type SegmentInput struct {
-	Kind         models.WheelSegmentKind `json:"kind" binding:"required,oneof=miss ken_fixed ken_random vip_days vip_item vip_random"`
+	Kind         models.WheelSegmentKind `json:"kind" binding:"required,oneof=miss ken_fixed ken_random vip_days vip_item vip_random avatar_frame"`
 	Label        string                  `json:"label" binding:"required,max=100"`
 	Weight       float64                 `json:"weight" binding:"gte=0"`
 	KenAmount    *int                    `json:"kenAmount"`
@@ -29,6 +29,7 @@ type SegmentInput struct {
 	KenMax       *int                    `json:"kenMax"`
 	VipDays      *int                    `json:"vipDays"`
 	VipTypeID    *int16                  `json:"vipTypeId"`
+	FrameID      *string                 `json:"frameId"`
 	IsSuperLucky bool                    `json:"isSuperLucky"`
 	IsActive     bool                    `json:"isActive"`
 	SortOrder    int                     `json:"sortOrder"`
@@ -85,6 +86,7 @@ type SegmentView struct {
 	KenMax       *int                    `json:"kenMax,omitempty"`
 	VipDays      *int                    `json:"vipDays,omitempty"`
 	VipTypeID    *int16                  `json:"vipTypeId,omitempty"`
+	FrameID      *string                 `json:"frameId,omitempty"`
 	IsSuperLucky bool                    `json:"isSuperLucky"`
 	IsActive     bool                    `json:"isActive"`
 	SortOrder    int                     `json:"sortOrder"`
@@ -124,6 +126,7 @@ type PlayerSegmentView struct {
 	KenMax    *int                    `json:"kenMax,omitempty"`
 	VipDays   *int                    `json:"vipDays,omitempty"`
 	VipTypeID *int16                  `json:"vipTypeId,omitempty"`
+	FrameID   *string                 `json:"frameId,omitempty"`
 	SortOrder int                     `json:"sortOrder"`
 	Percent   *float64                `json:"percent,omitempty"`
 	Options   []PlayerOptionView      `json:"options,omitempty"`
@@ -164,6 +167,7 @@ type SpinResult struct {
 	KenAmount           *int                    `json:"kenAmount,omitempty"`
 	VipDays             *int                    `json:"vipDays,omitempty"`
 	VipTypeID           *int16                  `json:"vipTypeId,omitempty"`
+	FrameID             *string                 `json:"frameId,omitempty"`
 }
 
 type SpinView struct {
@@ -177,6 +181,7 @@ type SpinView struct {
 	KenAmount    *int                    `json:"kenAmount,omitempty"`
 	VipDays      *int                    `json:"vipDays,omitempty"`
 	VipTypeID    *int16                  `json:"vipTypeId,omitempty"`
+	FrameID      *string                 `json:"frameId,omitempty"`
 	IsSuperLucky bool                    `json:"isSuperLucky"`
 	CreatedAt    time.Time               `json:"createdAt"`
 }

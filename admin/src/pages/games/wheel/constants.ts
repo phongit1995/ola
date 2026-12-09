@@ -8,6 +8,7 @@ export const WHEEL_KINDS: WheelKindMeta[] = [
   { kind: 'vip_days', label: 'Ngày VIP', color: '#5b8c2a', hasOptions: false },
   { kind: 'vip_item', label: 'VIP cố định', color: '#faad14', hasOptions: false },
   { kind: 'vip_random', label: 'VIP ngẫu nhiên', color: '#ec4899', hasOptions: true },
+  { kind: 'avatar_frame', label: 'Khung avatar', color: '#13a8a8', hasOptions: false },
 ]
 
 export const OUTCOME_OPTIONS = [

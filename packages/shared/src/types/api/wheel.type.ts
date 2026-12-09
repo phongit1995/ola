@@ -4,7 +4,8 @@ export type WheelSegmentKind =
   | 'ken_random'
   | 'vip_days'
   | 'vip_item'
-  | 'vip_random';
+  | 'vip_random'
+  | 'avatar_frame';
 
 export interface WheelPlayerOption {
   label: string;
@@ -23,6 +24,7 @@ export interface WheelPlayerSegment {
   kenMax?: number;
   vipDays?: number;
   vipTypeId?: number;
+  frameId?: string;
   sortOrder: number;
   percent?: number;
   options?: WheelPlayerOption[];
@@ -54,6 +56,7 @@ export interface WheelSpinResult {
   kenAmount?: number;
   vipDays?: number;
   vipTypeId?: number;
+  frameId?: string;
 }
 
 export interface WheelSpinHistoryItem {
@@ -67,6 +70,7 @@ export interface WheelSpinHistoryItem {
   kenAmount?: number;
   vipDays?: number;
   vipTypeId?: number;
+  frameId?: string;
   isSuperLucky: boolean;
   createdAt: string;
 }

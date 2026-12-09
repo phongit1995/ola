@@ -1,8 +1,8 @@
 import avatarFrames from './avatarFrames.json';
-import type { AvatarFrame } from '../types/lib.type';
+import type { AvatarFrame, AvatarFrameReward } from '../types/lib.type';
 import { canShowAvatarFrame } from './avatarFrameLayout';
 
-export type { AvatarFrame } from '../types/lib.type';
+export type { AvatarFrame, AvatarFrameReward } from '../types/lib.type';
 
 export const AVATAR_FRAMES: readonly AvatarFrame[] = avatarFrames;
 
@@ -20,6 +20,15 @@ export function visibleAvatarFrame(slot: number, frameId: string | null | undefi
 export function avatarFrameLabel(frameId: string): string {
   const name = avatarFrameById(frameId)?.name ?? '';
   return name !== '' ? name : `#${frameId}`;
+}
+
+export function avatarFrameReward(
+  frameId: string | null | undefined,
+  label?: string | null,
+): AvatarFrameReward | null {
+  const frame = avatarFrameById(frameId);
+  if (frame == null) return null;
+  return { url: frame.url, label: label != null && label !== '' ? label : avatarFrameLabel(frame.id) };
 }
 
 export function ownedAvatarFrameKey(frame: { id?: string; frameId: string }): string {

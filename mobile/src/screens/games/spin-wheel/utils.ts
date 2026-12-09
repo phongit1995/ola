@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { ImageSourcePropType } from 'react-native';
-import { vipName, formatRewardKen, isVipItemKind } from '@ola/shared/lib';
+import { vipName, formatRewardKen, isVipItemKind, wheelFrameReward } from '@ola/shared/lib';
 import type {
   WheelPlayerOption,
   WheelPlayerSegment,
@@ -12,6 +12,7 @@ import { WHEEL_SEGMENT_KIND } from '@ola/shared/constants';
 export interface RewardVisual {
   icon: ImageSourcePropType | null;
   vipTypeId: number | null;
+  frameUrl: string | null;
   widthFraction: number;
 }
 
@@ -71,11 +72,16 @@ export function giftOptionVisual(t: TFunction, option: WheelPlayerOption): GiftO
 
 export function rewardVisual(segment: WheelPlayerSegment): RewardVisual {
   if (isVipItemKind(segment.kind) && typeof segment.vipTypeId === 'number') {
-    return { icon: null, vipTypeId: segment.vipTypeId, widthFraction: 0 };
+    return { icon: null, vipTypeId: segment.vipTypeId, frameUrl: null, widthFraction: 0 };
+  }
+  const frame = wheelFrameReward(segment.kind, segment.frameId);
+  if (frame != null) {
+    return { icon: null, vipTypeId: null, frameUrl: frame.url, widthFraction: 0.56 };
   }
   return {
     icon: rewardKindIcon(segment.kind),
     vipTypeId: null,
+    frameUrl: null,
     widthFraction: rewardIconWidthFraction(segment.kind),
   };
 }

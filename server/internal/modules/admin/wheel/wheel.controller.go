@@ -154,7 +154,7 @@ func (ctrl *Controller) ListSpins(c *gin.Context) (interface{}, error) {
 	}
 	if raw := c.Query("segmentKind"); raw != "" {
 		switch raw {
-		case "miss", "ken_fixed", "ken_random", "vip_days", "vip_item", "vip_random":
+		case "miss", "ken_fixed", "ken_random", "vip_days", "vip_item", "vip_random", "avatar_frame":
 			filter.SegmentKind = raw
 		default:
 			return nil, utils.NewHTTPError(http.StatusBadRequest, "invalid segment kind")

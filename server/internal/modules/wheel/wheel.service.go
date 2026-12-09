@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ola-chat-server/internal/models"
+	avatarframe "ola-chat-server/internal/modules/avatar-frame"
 	"ola-chat-server/internal/modules/megaphone"
 	"ola-chat-server/internal/modules/setting"
 	"ola-chat-server/internal/modules/user"
@@ -30,6 +31,7 @@ type SpinOutcome struct {
 	KenAmount     *int
 	VipDays       *int
 	VipTypeID     *int16
+	FrameID       *string
 	IsSuperLucky  bool
 	SegmentWeight float64
 	OptionWeight  float64
@@ -147,6 +149,7 @@ func (s *Service) PlayerConfig(client setting.Client, userID uuid.UUID) (*Player
 			KenMax:    seg.KenMax,
 			VipDays:   seg.VipDays,
 			VipTypeID: seg.VipTypeID,
+			FrameID:   seg.FrameID,
 			SortOrder: seg.SortOrder,
 			Percent:   &segPercent,
 			Options:   playableOptions[seg.ID],
@@ -187,6 +190,7 @@ func buildConfigModels(input []SegmentInput) ([]models.WheelSegment, map[int][]m
 			KenMax:       seg.KenMax,
 			VipDays:      seg.VipDays,
 			VipTypeID:    seg.VipTypeID,
+			FrameID:      segmentFrameID(seg.Kind, seg.FrameID),
 			IsSuperLucky: seg.IsSuperLucky,
 			IsActive:     seg.IsActive,
 			SortOrder:    seg.SortOrder,
@@ -244,6 +248,10 @@ func validateConfig(segs []SegmentInput) error {
 		case models.WheelSegmentVipItem:
 			if seg.VipTypeID == nil {
 				return fmt.Errorf("ô \"%s\" cần chọn VIP", seg.Label)
+			}
+		case models.WheelSegmentFrame:
+			if seg.FrameID == nil || !avatarframe.IsCatalogFrameID(*seg.FrameID) {
+				return fmt.Errorf("ô \"%s\" cần chọn khung hợp lệ", seg.Label)
 			}
 		case models.WheelSegmentVipRandom:
 			n := 0
@@ -440,6 +448,7 @@ func (s *Service) Spin(client setting.Client, userID, wheelID uuid.UUID, idempot
 		KenAmount:           spin.KenAmount,
 		VipDays:             spin.VipDays,
 		VipTypeID:           spin.VipTypeID,
+		FrameID:             spin.FrameID,
 	}, nil
 }
 
@@ -500,6 +509,8 @@ func (s *Service) draw(active []models.WheelSegment, options []models.WheelSegme
 		outcome.VipDays = seg.VipDays
 	case models.WheelSegmentVipItem:
 		outcome.VipTypeID = seg.VipTypeID
+	case models.WheelSegmentFrame:
+		outcome.FrameID = seg.FrameID
 	case models.WheelSegmentVipRandom:
 		segOptions := make([]models.WheelSegmentOption, 0)
 		for _, opt := range options {
@@ -639,6 +650,7 @@ func toSpinView(sp models.WheelSpin) SpinView {
 		KenAmount:    sp.KenAmount,
 		VipDays:      sp.VipDays,
 		VipTypeID:    sp.VipTypeID,
+		FrameID:      sp.FrameID,
 		IsSuperLucky: sp.IsSuperLucky,
 		CreatedAt:    sp.CreatedAt,
 	}
@@ -715,6 +727,7 @@ func buildWheelViews(wheels []models.Wheel, segs []models.WheelSegment, options 
 			KenMax:       seg.KenMax,
 			VipDays:      seg.VipDays,
 			VipTypeID:    seg.VipTypeID,
+			FrameID:      seg.FrameID,
 			IsSuperLucky: seg.IsSuperLucky,
 			IsActive:     seg.IsActive,
 			SortOrder:    seg.SortOrder,
@@ -778,4 +791,11 @@ func randomIntInRange(lo, hi int) int {
 		v = hi
 	}
 	return v
+}
+
+func segmentFrameID(kind models.WheelSegmentKind, frameID *string) *string {
+	if kind != models.WheelSegmentFrame || frameID == nil || *frameID == "" {
+		return nil
+	}
+	return frameID
 }

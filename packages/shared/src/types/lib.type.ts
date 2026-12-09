@@ -121,6 +121,11 @@ export interface AvatarFrame {
   url: string;
 }
 
+export interface AvatarFrameReward {
+  url: string;
+  label: string;
+}
+
 export interface VietQrImageParams {
   bankBin: string;
   accountNumber: string;

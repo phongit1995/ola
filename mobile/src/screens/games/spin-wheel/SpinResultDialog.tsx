@@ -10,11 +10,12 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 import { OlaModal } from '@components/ui/OlaModal';
+import { CachedImage } from '@components/ui/CachedImage';
 import type { WheelSpinResult } from '@ola/shared/types';
 import { VipIconImage } from '@screens/vip/components/VipIconImage';
 import { assetRatio } from '@screens/games/pen/penUi';
 import { wheelAssets } from './spinWheelAssets';
-import { formatRewardKen, isKenKind, isVipDaysKind } from '@ola/shared/lib';
+import { formatRewardKen, isKenKind, isVipDaysKind, wheelFrameReward } from '@ola/shared/lib';
 
 const REWARD_ICON_SIZE = 96;
 
@@ -63,6 +64,20 @@ export function SpinResultDialog({ result, onClose }: SpinResultDialogProps) {
         icon: <RewardIconImage source={wheelAssets.rewardVipDays} />,
         label: t('wheelGame.vipDays', { n: result.vipDays ?? 0 }),
         labelSize: 24,
+      };
+    }
+    const frame = wheelFrameReward(result.segmentKind, result.frameId, result.rewardLabel);
+    if (frame != null) {
+      return {
+        icon: (
+          <CachedImage
+            uri={frame.url}
+            style={{ width: REWARD_ICON_SIZE, height: REWARD_ICON_SIZE }}
+            resizeMode="contain"
+          />
+        ),
+        label: frame.label,
+        labelSize: 16,
       };
     }
     return {

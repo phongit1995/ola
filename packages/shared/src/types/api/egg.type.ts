@@ -1,4 +1,4 @@
-export type EggCategoryKind = 'nothing' | 'vip_icon' | 'ken' | 'vip_days';
+export type EggCategoryKind = 'nothing' | 'vip_icon' | 'ken' | 'vip_days' | 'avatar_frame';
 
 export interface EggReward {
   id: string;
@@ -7,6 +7,7 @@ export interface EggReward {
   vipTypeId?: number;
   kenAmount?: number;
   vipDays?: number;
+  frameId?: string;
   isSuperLucky: boolean;
   isActive: boolean;
   sortOrder: number;
@@ -40,6 +41,7 @@ export interface EggGiftReward {
   vipTypeId?: number;
   kenAmount?: number;
   vipDays?: number;
+  frameId?: string;
   isSuperLucky: boolean;
   percent?: number;
 }
@@ -67,6 +69,7 @@ export interface EggDrawResult {
   vipTypeId?: number;
   kenAmount?: number;
   vipDays?: number;
+  frameId?: string;
 }
 
 export interface EggDrawHistoryItem {
@@ -80,6 +83,7 @@ export interface EggDrawHistoryItem {
   vipTypeId?: number;
   kenAmount?: number;
   vipDays?: number;
+  frameId?: string;
   isSuperLucky: boolean;
   createdAt: string;
 }

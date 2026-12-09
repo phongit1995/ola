@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dialog, DialogButton, Spinner, VipIcon } from '@components';
-import { cn, createTimeFormatter } from '@lib';
+import { cn, createTimeFormatter, eggFrameReward } from '@lib';
 import { EggService } from '@services';
 import type { EggDrawHistoryFilter, EggDrawHistoryItem } from '@app-types';
 import { historyIconUrl } from './eggAssets';
@@ -31,13 +31,19 @@ function useOutcomeLabel() {
       if (item.categoryType === EGG_CATEGORY_KIND.nothing) {
         return { text: t('eggGame.history.miss'), tone: 'miss' };
       }
+      const frame = eggFrameReward(
+        item.categoryType,
+        item.frameId,
+        item.rewardLabel
+      );
       if (item.isSuperLucky) {
         return {
           text: t('eggGame.history.superLucky', {
-            reward: item.rewardLabel ?? '',
+            reward: frame?.label ?? item.rewardLabel ?? '',
           }),
           tone: 'win',
           vipTypeId: item.vipTypeId,
+          iconUrl: frame?.url,
         };
       }
       if (item.categoryType === EGG_CATEGORY_KIND.ken && item.kenAmount) {
@@ -53,6 +59,9 @@ function useOutcomeLabel() {
           tone: 'win',
           iconUrl: vipDaysIconUrl,
         };
+      }
+      if (frame != null) {
+        return { text: frame.label, tone: 'win', iconUrl: frame.url };
       }
       return {
         text: item.rewardLabel ?? t('eggGame.history.win'),
