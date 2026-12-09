@@ -94,7 +94,7 @@ export interface AvatarFrameTransferListParams {
   offset?: number
 }
 
-export type UserAvatarFrameSource = 'purchase' | 'gift' | 'transfer' | 'gift_code' | 'admin' | 'checkin'
+export type UserAvatarFrameSource = 'purchase' | 'gift' | 'transfer' | 'gift_code' | 'admin' | 'checkin' | 'egg' | 'wheel'
 
 export interface AdminUserAvatarFrame {
   id?: string

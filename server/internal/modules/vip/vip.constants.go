@@ -8,6 +8,8 @@ const (
 	VipTypeMinID int16 = 1
 	VipTypeMaxID int16 = 138
 
+	secondsPerDay = 24 * 60 * 60
+
 	ErrorCodeVipNotTransferable = "VIP_NOT_TRANSFERABLE"
 	ErrorCodeVipIconExpired     = "VIP_ICON_EXPIRED"
 	ErrorCodeVipExpiryInPast    = "VIP_ICON_EXPIRY_IN_PAST"

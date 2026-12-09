@@ -287,6 +287,10 @@ func (ctrl *Controller) prepareValue(key string, value models.JSONB) (models.JSO
 		if err := setting.ValidateVipDayTransferValue(value); err != nil {
 			return nil, utils.NewHTTPError(400, err.Error())
 		}
+	case setting.KeyVipDeleteReward:
+		if err := setting.ValidateVipDeleteRewardValue(value); err != nil {
+			return nil, utils.NewHTTPError(400, err.Error())
+		}
 	case setting.KeyCheckin:
 		kept, err := ctrl.service.KeepStoredPlatforms(setting.KeyCheckin, value)
 		if err != nil {

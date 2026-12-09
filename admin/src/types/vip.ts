@@ -153,6 +153,10 @@ export interface VipPurchaseStatsParams {
   to?: string
 }
 
+export interface VipDeleteRewardSetting {
+  days: number
+}
+
 export interface VipDayTransferSetting {
   platforms: PlatformRules
   rate: number

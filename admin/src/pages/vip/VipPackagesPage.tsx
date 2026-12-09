@@ -20,6 +20,7 @@ import { MoveToTopButton, RenumberButton } from '@/components/ListOrderButtons'
 import { SortableTable } from '@/components/SortableTable'
 import { errorMessage } from '@/lib/apiError'
 import { VipDayTransferSettingsModal } from './VipDayTransferSettingsModal'
+import { VipDeleteRewardSettingsModal } from './VipDeleteRewardSettingsModal'
 import { VipPackageFormModal } from './VipPackageFormModal'
 import type { VipPackage } from '@/types'
 import { ShopSectionNav } from '@/pages/shop/ShopSectionNav'
@@ -31,6 +32,7 @@ export function VipPackagesPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<VipPackage | null>(null)
   const [transferSettingsOpen, setTransferSettingsOpen] = useState(false)
+  const [deleteRewardOpen, setDeleteRewardOpen] = useState(false)
 
   const { data, isFetching } = useVipPackages()
   const packages = data ?? []
@@ -169,6 +171,9 @@ export function VipPackagesPage() {
           <Button icon={<SettingOutlined />} onClick={() => setTransferSettingsOpen(true)}>
             Cài đặt chuyển NSD
           </Button>
+          <Button icon={<SettingOutlined />} onClick={() => setDeleteRewardOpen(true)}>
+            Cài đặt xoá VIP
+          </Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             Tạo gói VIP
           </Button>
@@ -190,6 +195,7 @@ export function VipPackagesPage() {
         nextPosition={order.nextPosition}
         onClose={() => setFormOpen(false)}
       />
+      <VipDeleteRewardSettingsModal open={deleteRewardOpen} onClose={() => setDeleteRewardOpen(false)} />
       <VipDayTransferSettingsModal
         open={transferSettingsOpen}
         onClose={() => setTransferSettingsOpen(false)}

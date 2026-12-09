@@ -10725,6 +10725,9 @@ definitions:
       deleted:
         example: 3
         type: integer
+      rewardDays:
+        example: 0
+        type: integer
     type: object
   internal_modules_vip.BatchDeleteSuccessResponse:
     properties:
@@ -10813,6 +10816,32 @@ definitions:
         type: string
     required:
     - shopItemId
+    type: object
+  internal_modules_vip.DeleteIconResponse:
+    properties:
+      message:
+        example: vip deleted
+        type: string
+      rewardDays:
+        example: 0
+        type: integer
+    type: object
+  internal_modules_vip.DeleteIconSuccessResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_modules_vip.DeleteIconResponse'
+      error:
+        type: string
+      path:
+        type: string
+      status:
+        type: integer
+      success:
+        type: boolean
+      timestamp:
+        type: string
+      traceId:
+        type: string
     type: object
   internal_modules_vip.HistoryListResponse:
     properties:
@@ -29744,6 +29773,8 @@ paths:
       - vip
   /vip/icons/{id}:
     delete:
+      description: VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward;
+        rewardDays là số ngày đã cộng
       parameters:
       - description: VIP instance ID
         in: path
@@ -29756,7 +29787,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_modules_vip.MessageSuccessResponse'
+            $ref: '#/definitions/internal_modules_vip.DeleteIconSuccessResponse'
         "403":
           description: Forbidden
           schema:
@@ -29867,6 +29898,8 @@ paths:
     post:
       consumes:
       - application/json
+      description: Mỗi VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward;
+        rewardDays là tổng số ngày đã cộng
       parameters:
       - description: Danh sách instance ID
         in: body

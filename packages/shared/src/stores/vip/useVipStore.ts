@@ -72,14 +72,14 @@ export function useVipStore() {
 
   const durationText = vipRemainingText(t, vipEndTime, remainingDays, loadedAt);
 
-  async function runAction(action: () => Promise<unknown>, successText: string, syncUser = false) {
+  async function runAction<T>(action: () => Promise<T>, successText: string | ((result: T) => string), syncUser = false) {
     if (busy) return;
     setBusy(true);
     try {
-      await action();
+      const result = await action();
       await reload();
       if (syncUser) await refreshUser();
-      toast.success(successText);
+      toast.success(typeof successText === 'function' ? successText(result) : successText);
     } catch {
       toast.info(t('common.error'));
     } finally {
@@ -117,7 +117,10 @@ export function useVipStore() {
     setDeleteTarget(null);
     void runAction(
       () => VipService.deleteIcon(target.instanceId),
-      t('vip.toastDeleted', { name: vipName(target.typeId) }),
+      (result) =>
+        (result.rewardDays ?? 0) > 0
+          ? t('vip.toastDeletedReward', { name: vipName(target.typeId), days: result.rewardDays })
+          : t('vip.toastDeleted', { name: vipName(target.typeId) }),
       true,
     );
   }
@@ -147,7 +150,10 @@ export function useVipStore() {
     exitSelectMode();
     void runAction(
       () => VipService.batchDeleteIcons(ids),
-      t('vip.toastDeletedMany', { count: ids.length }),
+      (result) =>
+        (result.rewardDays ?? 0) > 0
+          ? t('vip.toastDeletedManyReward', { count: ids.length, days: result.rewardDays })
+          : t('vip.toastDeletedMany', { count: ids.length }),
       true,
     );
   }

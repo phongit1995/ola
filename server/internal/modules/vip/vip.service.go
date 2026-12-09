@@ -3,7 +3,6 @@ package vip
 import (
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -97,7 +96,7 @@ func remainingDays(end *time.Time) *int {
 	if !end.After(now) {
 		return nil
 	}
-	d := int(math.Ceil(end.Sub(now).Hours() / 24))
+	d := daysUntilCeil(now, *end)
 	return &d
 }
 
@@ -258,18 +257,37 @@ func (s *Service) SetLock(userID, instanceID uuid.UUID, locked bool) error {
 	return s.repo.SetLocked(instanceID, locked)
 }
 
-func (s *Service) Delete(userID, instanceID uuid.UUID) error {
+func (s *Service) Delete(userID, instanceID uuid.UUID) (int, error) {
 	item, err := s.ownedInstance(userID, instanceID)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if item.IsLocked {
-		return ErrVipLocked
+		return 0, ErrVipLocked
 	}
-	if err := s.repo.SoftDelete(instanceID); err != nil {
-		return err
+	deleted, rewardDays, err := s.deleteOwnIcons(userID, []uuid.UUID{instanceID})
+	if err != nil {
+		return 0, err
 	}
-	return s.clearActiveIfGone(userID, instanceID, item.VipIconID)
+	if deleted == 0 {
+		return 0, ErrVipNotFound
+	}
+	return rewardDays, s.clearActiveIfGone(userID, instanceID, item.VipIconID)
+}
+
+func (s *Service) deleteOwnIcons(userID uuid.UUID, ids []uuid.UUID) (int, int, error) {
+	cfg, err := s.settings.GetVipDeleteReward()
+	if err != nil {
+		return 0, 0, err
+	}
+	deleted, rewardDays, err := s.repo.DeleteOwnIcons(userID, ids, cfg.Days)
+	if err != nil {
+		return 0, 0, err
+	}
+	if rewardDays > 0 {
+		s.invalidate(userID)
+	}
+	return deleted, rewardDays, nil
 }
 
 func (s *Service) AdminDelete(userID, instanceID uuid.UUID) error {
@@ -297,37 +315,33 @@ func (s *Service) clearActive(userID, instanceID uuid.UUID) error {
 	return nil
 }
 
-func (s *Service) BatchDelete(userID uuid.UUID, instanceIDs []uuid.UUID) (int, error) {
+func (s *Service) BatchDelete(userID uuid.UUID, instanceIDs []uuid.UUID) (int, int, error) {
 	if len(instanceIDs) == 0 {
-		return 0, nil
+		return 0, 0, nil
 	}
 	u, err := s.repo.GetUser(userID)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	items, err := s.repo.FindInstances(instanceIDs)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if len(items) != len(instanceIDs) {
-		return 0, ErrVipNotFound
+		return 0, 0, ErrVipNotFound
 	}
 	for i := range items {
 		if items[i].UserID != userID {
-			return 0, ErrVipNotOwned
+			return 0, 0, ErrVipNotOwned
 		}
 		if items[i].IsLocked {
-			return 0, ErrVipLocked
+			return 0, 0, ErrVipLocked
 		}
 		if u.VipUsedInstanceID != nil && *u.VipUsedInstanceID == items[i].ID {
-			return 0, ErrVipInUse
+			return 0, 0, ErrVipInUse
 		}
 	}
-	deleted, err := s.repo.SoftDeleteMany(userID, instanceIDs)
-	if err != nil {
-		return 0, err
-	}
-	return int(deleted), nil
+	return s.deleteOwnIcons(userID, instanceIDs)
 }
 
 func (s *Service) Transfer(userID, instanceID, toUserID uuid.UUID, password string) error {

@@ -16,11 +16,12 @@ import (
 )
 
 const (
-	PurchaseSourcePackage  = "package"
-	PurchaseSourceIcon     = "icon"
-	PurchaseSourceGift     = "gift"
-	PurchaseSourceGiftCode = "gift_code"
-	PurchaseSourceCheckin  = "checkin"
+	PurchaseSourcePackage    = "package"
+	PurchaseSourceIcon       = "icon"
+	PurchaseSourceGift       = "gift"
+	PurchaseSourceGiftCode   = "gift_code"
+	PurchaseSourceCheckin    = "checkin"
+	PurchaseSourceIconDelete = "icon_delete"
 
 	PurchaseSourceDayTransferOut = "day_transfer_out"
 	PurchaseSourceDayTransferIn  = "day_transfer_in"
@@ -176,11 +177,44 @@ func (r *Repository) FindInstances(ids []uuid.UUID) ([]models.UserVipIcon, error
 	return items, err
 }
 
-func (r *Repository) SoftDeleteMany(userID uuid.UUID, ids []uuid.UUID) (int64, error) {
-	res := r.db.
-		Where("user_id = ? AND is_locked = ?", userID, false).
-		Delete(&models.UserVipIcon{}, "id IN ?", ids)
-	return res.RowsAffected, res.Error
+func (r *Repository) DeleteOwnIcons(userID uuid.UUID, ids []uuid.UUID, rewardDaysPerPermanent int) (int, int, error) {
+	deleted, rewardDays := 0, 0
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		if _, err := ledger.LockUser(tx, userID); err != nil {
+			return err
+		}
+		var rows []models.UserVipIcon
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("user_id = ? AND is_locked = ? AND id IN ?", userID, false, ids).
+			Find(&rows).Error; err != nil {
+			return err
+		}
+		if len(rows) == 0 {
+			return nil
+		}
+		rowIDs := make([]uuid.UUID, 0, len(rows))
+		permanent := 0
+		for _, row := range rows {
+			rowIDs = append(rowIDs, row.ID)
+			if row.ExpiresAt == nil {
+				permanent++
+			}
+		}
+		if err := tx.Delete(&models.UserVipIcon{}, "id IN ?", rowIDs).Error; err != nil {
+			return err
+		}
+		deleted = len(rows)
+		if rewardDaysPerPermanent <= 0 || permanent == 0 {
+			return nil
+		}
+		rewardDays = rewardDaysPerPermanent * permanent
+		_, err := GrantDaysTx(tx, userID, rewardDays, PurchaseSourceIconDelete, fmt.Sprintf("Xoá %d VIP vĩnh viễn", permanent))
+		return err
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+	return deleted, rewardDays, nil
 }
 
 func (r *Repository) UseIcon(userID, instanceID uuid.UUID, now time.Time) (bool, error) {
@@ -786,12 +820,12 @@ func (r *Repository) TransferDays(transfer DayTransfer) (time.Time, error) {
 		if sender.VipEndTime == nil || !sender.VipEndTime.After(now) {
 			return ErrDayTransferNotEnough
 		}
-		wholeDays := int(sender.VipEndTime.Sub(now) / (24 * time.Hour))
+		wholeDays := wholeDaysUntil(now, *sender.VipEndTime)
 		if transfer.SenderDays > wholeDays {
 			return ErrDayTransferNotEnough
 		}
 
-		senderEnd = sender.VipEndTime.Add(-time.Duration(transfer.SenderDays) * 24 * time.Hour)
+		senderEnd = addDays(*sender.VipEndTime, -transfer.SenderDays)
 		receiverEnd := ExtendEnd(now, receiver.VipEndTime, transfer.ReceiverDays)
 
 		if err := tx.Model(&models.User{}).Where("id = ?", transfer.SenderID).Update("vip_end_time", senderEnd).Error; err != nil {
@@ -907,7 +941,29 @@ func ExtendEnd(now time.Time, current *time.Time, days int) time.Time {
 	if current != nil && current.After(now) {
 		base = *current
 	}
-	return base.Add(time.Duration(days) * 24 * time.Hour)
+	return addDays(base, days)
+}
+
+func addDays(t time.Time, days int) time.Time {
+	return t.UTC().AddDate(0, 0, days).In(t.Location())
+}
+
+func wholeDaysUntil(now, end time.Time) int {
+	days := int((end.Unix() - now.Unix()) / secondsPerDay)
+	if addDays(now, days).After(end) {
+		days--
+	} else if !addDays(now, days+1).After(end) {
+		days++
+	}
+	return days
+}
+
+func daysUntilCeil(now, end time.Time) int {
+	days := wholeDaysUntil(now, end)
+	if addDays(now, days).Before(end) {
+		days++
+	}
+	return days
 }
 
 func CreateIconTx(tx *gorm.DB, userID uuid.UUID, vipTypeID int16, source string, grant models.ItemGrant) (*models.UserVipIcon, error) {

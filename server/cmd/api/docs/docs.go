@@ -20141,6 +20141,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Mỗi VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward; rewardDays là tổng số ngày đã cộng",
                 "consumes": [
                     "application/json"
                 ],
@@ -20209,6 +20210,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward; rewardDays là số ngày đã cộng",
                 "produces": [
                     "application/json"
                 ],
@@ -20229,7 +20231,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_modules_vip.MessageSuccessResponse"
+                            "$ref": "#/definitions/internal_modules_vip.DeleteIconSuccessResponse"
                         }
                     },
                     "403": {
@@ -36467,6 +36469,10 @@ const docTemplate = `{
                 "deleted": {
                     "type": "integer",
                     "example": 3
+                },
+                "rewardDays": {
+                    "type": "integer",
+                    "example": 0
                 }
             }
         },
@@ -36598,6 +36604,45 @@ const docTemplate = `{
                 "shopItemId": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
+                }
+            }
+        },
+        "internal_modules_vip.DeleteIconResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "vip deleted"
+                },
+                "rewardDays": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "internal_modules_vip.DeleteIconSuccessResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_modules_vip.DeleteIconResponse"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "traceId": {
+                    "type": "string"
                 }
             }
         },

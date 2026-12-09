@@ -1,8 +1,10 @@
 import { http } from '../api/http';
 import { API_PATH } from '../config/api';
 import type {
+  BatchDeleteVipIconsResult,
   BuyVipIconResult,
   BuyVipPackageResult,
+  DeleteVipIconResult,
   GiftVipIconResult,
   GiftVipPackageResult,
   TransferVipDaysBody,
@@ -86,12 +88,12 @@ export class VipService {
     return http.post<unknown>(API_PATH.vip.iconUnlock(instanceId));
   }
 
-  static deleteIcon(instanceId: string): Promise<unknown> {
-    return http.del<unknown>(API_PATH.vip.iconDelete(instanceId));
+  static deleteIcon(instanceId: string): Promise<DeleteVipIconResult> {
+    return http.del<DeleteVipIconResult>(API_PATH.vip.iconDelete(instanceId));
   }
 
-  static batchDeleteIcons(ids: string[]): Promise<{ deleted: number }> {
-    return http.post<{ deleted: number }>(API_PATH.vip.iconBatchDelete, { ids });
+  static batchDeleteIcons(ids: string[]): Promise<BatchDeleteVipIconsResult> {
+    return http.post<BatchDeleteVipIconsResult>(API_PATH.vip.iconBatchDelete, { ids });
   }
 
   static transferIcon(instanceId: string, body: { toUserId: string; password: string }): Promise<unknown> {
