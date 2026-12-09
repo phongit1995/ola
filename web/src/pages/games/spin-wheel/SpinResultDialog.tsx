@@ -10,7 +10,12 @@ import {
   rewardVipDaysUrl,
   spinCoinUrl,
 } from './spinWheelAssets';
-import { formatRewardKen, isKenKind, isVipDaysKind } from '@lib';
+import {
+  formatRewardKen,
+  isKenKind,
+  isVipDaysKind,
+  wheelFrameReward,
+} from '@lib';
 
 const REWARD_ICON_CLASS = 'h-24 w-24 drop-shadow';
 
@@ -50,6 +55,24 @@ export function SpinResultDialog({ result, onClose }: SpinResultDialogProps) {
         ),
         label: t('wheelGame.vipDays', { n: result.vipDays ?? 0 }),
         labelClass: 'text-2xl',
+      };
+    }
+    const frame = wheelFrameReward(
+      result.segmentKind,
+      result.frameId,
+      result.rewardLabel
+    );
+    if (frame != null) {
+      return {
+        icon: (
+          <img
+            src={frame.url}
+            alt=""
+            className={`${REWARD_ICON_CLASS} object-contain`}
+          />
+        ),
+        label: frame.label,
+        labelClass: 'text-base',
       };
     }
     return {

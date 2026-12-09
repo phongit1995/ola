@@ -1,5 +1,6 @@
 import { Image, Text, View } from 'react-native';
 import { WHEEL_LABEL_RADIUS, segmentTheme, wheelPolar } from '@ola/shared/lib';
+import { CachedImage } from '@components/ui/CachedImage';
 import { VipIconImage } from '@screens/vip/components/VipIconImage';
 import { assetRatio } from '@screens/games/pen/penUi';
 import { rewardVisual } from './utils';
@@ -30,6 +31,12 @@ export function WheelLabels({ segments, angle, size }: WheelLayerProps) {
           >
             {visual.vipTypeId != null ? (
               <VipIconImage typeId={visual.vipTypeId} size={labelSize * 0.56} rounded />
+            ) : visual.frameUrl != null ? (
+              <CachedImage
+                uri={visual.frameUrl}
+                style={{ width: iconWidth, height: iconWidth }}
+                resizeMode="contain"
+              />
             ) : visual.icon != null ? (
               <Image
                 source={visual.icon}

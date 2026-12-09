@@ -1,28 +1,11 @@
 import { useState } from 'react'
 import { Button, Empty, InputNumber, Slider, Space, Switch, Tag, Typography } from 'antd'
-import {
-  CloseOutlined,
-  DeleteOutlined,
-  EditOutlined,
-  HolderOutlined,
-  PlusOutlined,
-} from '@ant-design/icons'
-import {
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core'
-import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
+import { CloseOutlined, DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
+import { avatarFrameById, avatarFrameLabel } from '@ola/shared/lib/avatarFrame'
 import { vipIconUrl, vipName } from '@/lib/vipCatalog'
 import { EggOddsSunburst } from './EggOddsSunburst'
 import { CATEGORY_COLORS, CATEGORY_TEMPLATES } from './constants'
-import { categoryTemplate, formatPercent, percent, sumActiveWeight } from './utils'
+import { byPercentDesc, categoryTemplate, formatPercent, percent, sortByFrozen, sumActiveWeight } from './utils'
 import type { EggCategory, EggCategoryType, EggReward } from './types'
 import { formatCount } from '@/lib/format'
 
@@ -36,14 +19,8 @@ interface EggPackBuilderProps {
   onEditItem: (reward: EggReward) => void
   onUpdateReward: (id: string, patch: Partial<EggReward>) => void
   onRemoveItem: (reward: EggReward) => void
-  onReorderItems: (categoryId: string, activeId: string, overId: string) => void
   onRebalanceCategory: (categoryId: string, percent: number) => void
   onRebalanceItem: (categoryId: string, itemId: string, percent: number) => void
-}
-
-interface ItemDragData {
-  categoryId: string
-  label: string
 }
 
 function rewardDetail(category: EggCategory, reward: EggReward) {
@@ -52,6 +29,15 @@ function rewardDetail(category: EggCategory, reward: EggReward) {
       <Space>
         <img src={vipIconUrl(reward.vipTypeId)} alt="" width={28} height={28} style={{ objectFit: 'contain' }} />
         <Typography.Text strong>{reward.label || vipName(reward.vipTypeId)}</Typography.Text>
+      </Space>
+    )
+  }
+  if (category.type === 'avatar_frame' && reward.frameId) {
+    const url = avatarFrameById(reward.frameId)?.url
+    return (
+      <Space>
+        {url ? <img src={url} alt="" width={32} height={32} style={{ objectFit: 'contain' }} /> : null}
+        <Typography.Text strong>{reward.label || avatarFrameLabel(reward.frameId)}</Typography.Text>
       </Space>
     )
   }
@@ -118,9 +104,11 @@ interface ItemRowProps {
   onUpdate: (patch: Partial<EggReward>) => void
   onRebalance: (percent: number) => void
   onRemove: () => void
+  onInteract: () => void
+  onSettle: () => void
 }
 
-function SortableItemRow({
+function ItemRow({
   category,
   reward,
   color,
@@ -130,18 +118,12 @@ function SortableItemRow({
   onUpdate,
   onRebalance,
   onRemove,
+  onInteract,
+  onSettle,
 }: ItemRowProps) {
-  const data: ItemDragData = { categoryId: reward.categoryId, label: reward.label }
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: reward.id,
-    data,
-  })
   return (
     <div
-      ref={setNodeRef}
       style={{
-        transform: CSS.Transform.toString(transform),
-        transition,
         display: 'flex',
         alignItems: 'center',
         gap: 12,
@@ -149,16 +131,8 @@ function SortableItemRow({
         borderRadius: 8,
         background: '#fafafa',
         flexWrap: 'wrap',
-        opacity: isDragging ? 0.5 : 1,
       }}
     >
-      <span
-        {...listeners}
-        {...attributes}
-        style={{ cursor: 'grab', color: '#bfbfbf', touchAction: 'none', display: 'flex' }}
-      >
-        <HolderOutlined />
-      </span>
       <div style={{ flex: '1 1 180px', minWidth: 140, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
         {rewardDetail(category, reward)}
         {reward.isSuperLucky && (
@@ -174,7 +148,11 @@ function SortableItemRow({
           step={0.01}
           value={Math.round(itemPct * 100) / 100}
           disabled={!reward.isActive}
-          onChange={(value) => onRebalance(value)}
+          onChange={(value) => {
+            onInteract()
+            onRebalance(value)
+          }}
+          onChangeComplete={onSettle}
           tooltip={{ formatter: (v) => `${v}%` }}
           style={{ flex: 1 }}
         />
@@ -186,6 +164,8 @@ function SortableItemRow({
           addonAfter="%"
           value={Math.round(itemPct * 100) / 100}
           disabled={!reward.isActive}
+          onFocus={onInteract}
+          onBlur={onSettle}
           onChange={(value) => onRebalance(value ?? 0)}
           style={{ width: 110 }}
         />
@@ -209,12 +189,10 @@ export function EggPackBuilder({
   onEditItem,
   onUpdateReward,
   onRemoveItem,
-  onReorderItems,
   onRebalanceCategory,
   onRebalanceItem,
 }: EggPackBuilderProps) {
-  const [activeLabel, setActiveLabel] = useState<string | null>(null)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
+  const [frozenOrder, setFrozenOrder] = useState<string[] | null>(null)
 
   const totalCategoryWeight = sumActiveWeight(categories)
   const usedTypes = new Set(categories.map((c) => c.type))
@@ -223,191 +201,157 @@ export function EggPackBuilder({
     return category.isActive ? percent(category.weight, totalCategoryWeight) : 0
   }
 
-  function onDragStart(event: DragStartEvent) {
-    const data = event.active.data.current as ItemDragData | undefined
-    setActiveLabel(data?.label ?? null)
+  function itemsOf(categoryId: string): EggReward[] {
+    const items = rewards.filter((r) => r.categoryId === categoryId)
+    return frozenOrder ? sortByFrozen(items, frozenOrder) : [...items].sort(byPercentDesc)
   }
 
-  function onDragEnd(event: DragEndEvent) {
-    const data = event.active.data.current as ItemDragData | undefined
-    const over = event.over
-    setActiveLabel(null)
-    if (data == null || over == null || event.active.id === over.id) return
-    onReorderItems(data.categoryId, String(event.active.id), String(over.id))
+  function freezeOrder() {
+    setFrozenOrder((prev) => prev ?? categories.flatMap((c) => itemsOf(c.id).map((r) => r.id)))
   }
 
   return (
-    <DndContext
-      sensors={sensors}
-      collisionDetection={closestCenter}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      onDragCancel={() => setActiveLabel(null)}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div
-          style={{
-            background: 'linear-gradient(135deg,#fff7e6,#fffbe6)',
-            border: '1px solid #ffe7ba',
-            borderRadius: 12,
-            padding: 16,
-          }}
-        >
-          <EggOddsSunburst categories={categories} rewards={rewards} />
-        </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div
+        style={{
+          background: 'linear-gradient(135deg,#fff7e6,#fffbe6)',
+          border: '1px solid #ffe7ba',
+          borderRadius: 12,
+          padding: 16,
+        }}
+      >
+        <EggOddsSunburst categories={categories} rewards={rewards} />
+      </div>
 
-        <div>
-          <Typography.Text type="secondary">Bấm loại thưởng để thêm vào gói:</Typography.Text>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
-            {CATEGORY_TEMPLATES.map((tpl) => (
-              <PaletteChip
-                key={tpl.type}
-                type={tpl.type}
-                label={tpl.label}
-                disabled={usedTypes.has(tpl.type)}
-                onAdd={onAddCategory}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div
-          style={{
-            border: '2px dashed #d9d9d9',
-            borderRadius: 12,
-            padding: 16,
-            minHeight: 120,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 14,
-          }}
-        >
-          {categories.length === 0 && (
-            <Empty description="Chưa có loại thưởng — bấm Không trúng / VIP / Ken / Ngày VIP ở trên để thêm" />
-          )}
-
-          {categories.map((category) => {
-            const tpl = categoryTemplate(category.type)
-            const color = CATEGORY_COLORS[category.type]
-            const items = rewards
-              .filter((r) => r.categoryId === category.id)
-              .sort((a, b) => a.sortOrder - b.sortOrder)
-            const sumItems = sumActiveWeight(items)
-            const catPct = categoryPercent(category)
-
-            return (
-              <div
-                key={category.id}
-                style={{
-                  borderLeft: `5px solid ${color}`,
-                  borderRadius: 10,
-                  background: '#fff',
-                  boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
-                  padding: 14,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <Tag color={color} style={{ fontSize: 14, padding: '2px 10px', margin: 0 }}>
-                    {category.label}
-                  </Tag>
-                  <div style={{ flex: 1, minWidth: 200, display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <Slider
-                      min={0}
-                      max={100}
-                      step={0.01}
-                      value={Math.round(catPct * 100) / 100}
-                      disabled={!category.isActive}
-                      onChange={(value) => onRebalanceCategory(category.id, value)}
-                      tooltip={{ formatter: (v) => `${v}%` }}
-                      style={{ flex: 1 }}
-                    />
-                    <InputNumber
-                      size="small"
-                      min={0}
-                      max={100}
-                      step={0.01}
-                      addonAfter="%"
-                      value={Math.round(catPct * 100) / 100}
-                      disabled={!category.isActive}
-                      onChange={(value) => onRebalanceCategory(category.id, value ?? 0)}
-                      style={{ width: 110 }}
-                    />
-                  </div>
-                  <Switch
-                    checked={category.isActive}
-                    onChange={(value) => onUpdateCategory(category.id, { isActive: value })}
-                  />
-                  <Button size="small" type="text" danger icon={<CloseOutlined />} onClick={() => onRemoveCategory(category)} />
-                </div>
-
-                {tpl.hasItems ? (
-                  <div style={{ marginTop: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                      <Typography.Text type="secondary">Phần thưởng trong nhóm (kéo ⠿ để sắp xếp)</Typography.Text>
-                      <Button size="small" type="primary" ghost icon={<PlusOutlined />} onClick={() => onAddItem(category.id)}>
-                        Thêm phần thưởng
-                      </Button>
-                    </div>
-
-                    {items.length === 0 ? (
-                      <Typography.Text type="secondary" italic>
-                        Chưa có phần thưởng — bấm "Thêm phần thưởng".
-                      </Typography.Text>
-                    ) : (
-                      <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          {items.map((reward) => {
-                            const itemPct = reward.isActive ? percent(reward.weight, sumItems) : 0
-                            const totalPct = reward.isActive && sumItems > 0 ? catPct * (reward.weight / sumItems) : 0
-                            return (
-                              <SortableItemRow
-                                key={reward.id}
-                                category={category}
-                                reward={reward}
-                                color={color}
-                                itemPct={itemPct}
-                                totalPct={totalPct}
-                                onEdit={() => onEditItem(reward)}
-                                onUpdate={(patch) => onUpdateReward(reward.id, patch)}
-                                onRebalance={(pct) => onRebalanceItem(category.id, reward.id, pct)}
-                                onRemove={() => onRemoveItem(reward)}
-                              />
-                            )
-                          })}
-                        </div>
-                      </SortableContext>
-                    )}
-                  </div>
-                ) : (
-                  <Typography.Text type="secondary" style={{ display: 'block', marginTop: 10 }}>
-                    Nhóm này không trao thưởng (trúng = mất lượt).
-                  </Typography.Text>
-                )}
-              </div>
-            )
-          })}
+      <div>
+        <Typography.Text type="secondary">Bấm loại thưởng để thêm vào gói:</Typography.Text>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}>
+          {CATEGORY_TEMPLATES.map((tpl) => (
+            <PaletteChip
+              key={tpl.type}
+              type={tpl.type}
+              label={tpl.label}
+              disabled={usedTypes.has(tpl.type)}
+              onAdd={onAddCategory}
+            />
+          ))}
         </div>
       </div>
 
-      <DragOverlay>
-        {activeLabel ? (
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 14px',
-              borderRadius: 8,
-              border: '1.5px solid #faad14',
-              background: '#fff',
-              fontWeight: 600,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.18)',
-            }}
-          >
-            {activeLabel}
-          </div>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
+      <div
+        style={{
+          border: '2px dashed #d9d9d9',
+          borderRadius: 12,
+          padding: 16,
+          minHeight: 120,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 14,
+        }}
+      >
+        {categories.length === 0 && (
+          <Empty description="Chưa có loại thưởng — bấm Không trúng / VIP / Ken / Ngày VIP / Khung ở trên để thêm" />
+        )}
+
+        {categories.map((category) => {
+          const tpl = categoryTemplate(category.type)
+          const color = CATEGORY_COLORS[category.type]
+          const items = itemsOf(category.id)
+          const sumItems = sumActiveWeight(items)
+          const catPct = categoryPercent(category)
+
+          return (
+            <div
+              key={category.id}
+              style={{
+                borderLeft: `5px solid ${color}`,
+                borderRadius: 10,
+                background: '#fff',
+                boxShadow: '0 1px 4px rgba(0,0,0,0.08)',
+                padding: 14,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                <Tag color={color} style={{ fontSize: 14, padding: '2px 10px', margin: 0 }}>
+                  {category.label}
+                </Tag>
+                <div style={{ flex: 1, minWidth: 200, display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <Slider
+                    min={0}
+                    max={100}
+                    step={0.01}
+                    value={Math.round(catPct * 100) / 100}
+                    disabled={!category.isActive}
+                    onChange={(value) => onRebalanceCategory(category.id, value)}
+                    tooltip={{ formatter: (v) => `${v}%` }}
+                    style={{ flex: 1 }}
+                  />
+                  <InputNumber
+                    size="small"
+                    min={0}
+                    max={100}
+                    step={0.01}
+                    addonAfter="%"
+                    value={Math.round(catPct * 100) / 100}
+                    disabled={!category.isActive}
+                    onChange={(value) => onRebalanceCategory(category.id, value ?? 0)}
+                    style={{ width: 110 }}
+                  />
+                </div>
+                <Switch
+                  checked={category.isActive}
+                  onChange={(value) => onUpdateCategory(category.id, { isActive: value })}
+                />
+                <Button size="small" type="text" danger icon={<CloseOutlined />} onClick={() => onRemoveCategory(category)} />
+              </div>
+
+              {tpl.hasItems ? (
+                <div style={{ marginTop: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <Typography.Text type="secondary">Phần thưởng trong nhóm (xếp theo % cao → thấp)</Typography.Text>
+                    <Button size="small" type="primary" ghost icon={<PlusOutlined />} onClick={() => onAddItem(category.id)}>
+                      Thêm phần thưởng
+                    </Button>
+                  </div>
+
+                  {items.length === 0 ? (
+                    <Typography.Text type="secondary" italic>
+                      Chưa có phần thưởng — bấm "Thêm phần thưởng".
+                    </Typography.Text>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                      {items.map((reward) => {
+                        const itemPct = reward.isActive ? percent(reward.weight, sumItems) : 0
+                        const totalPct = reward.isActive && sumItems > 0 ? catPct * (reward.weight / sumItems) : 0
+                        return (
+                          <ItemRow
+                            key={reward.id}
+                            category={category}
+                            reward={reward}
+                            color={color}
+                            itemPct={itemPct}
+                            totalPct={totalPct}
+                            onEdit={() => onEditItem(reward)}
+                            onUpdate={(patch) => onUpdateReward(reward.id, patch)}
+                            onRebalance={(pct) => onRebalanceItem(category.id, reward.id, pct)}
+                            onRemove={() => onRemoveItem(reward)}
+                            onInteract={freezeOrder}
+                            onSettle={() => setFrozenOrder(null)}
+                          />
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Typography.Text type="secondary" style={{ display: 'block', marginTop: 10 }}>
+                  Nhóm này không trao thưởng (trúng = mất lượt).
+                </Typography.Text>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
   )
 }

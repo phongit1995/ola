@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Animated, Easing, Image, Pressable, Text, View } from 'react-native';
 import type { EggDrawResult } from '@ola/shared/types';
 import { useEggGameStore } from '@ola/shared/stores/eggGameStore';
+import { eggFrameReward } from '@ola/shared/lib';
+import { CachedImage } from '@components/ui/CachedImage';
 import { VipIconImage } from '@screens/vip/components/VipIconImage';
 import { APP_REVIEW_TRIGGERS, maybeAskForReview } from '@lib/appReview';
 import { eggAssets } from './eggAssets';
@@ -41,6 +43,10 @@ function RewardIcon({ result }: { result: EggDrawResult }) {
   if (result.vipTypeId != null) {
     return <VipIconImage typeId={result.vipTypeId} size={ICON_BOX} rounded />;
   }
+  const frame = eggFrameReward(result.categoryType, result.frameId);
+  if (frame != null) {
+    return <CachedImage uri={frame.url} style={{ width: ICON_BOX, height: ICON_BOX }} resizeMode="contain" />;
+  }
   return null;
 }
 
@@ -72,7 +78,9 @@ export function EggWinPanel({ result, width, height }: EggWinPanelProps) {
       ? t('eggGame.winModal.ken', { ken: result.kenAmount })
       : result.categoryType === EGG_CATEGORY_KIND.vipDays && result.vipDays
         ? t('eggGame.winModal.vipDays', { days: result.vipDays })
-        : (result.rewardLabel ?? t('eggGame.winModal.defaultLabel'));
+        : (eggFrameReward(result.categoryType, result.frameId, result.rewardLabel)?.label ??
+          result.rewardLabel ??
+          t('eggGame.winModal.defaultLabel'));
 
   return (
     <View

@@ -1,6 +1,6 @@
 import type { PlatformRules } from './common'
 
-export type EggCategoryType = 'nothing' | 'vip_icon' | 'ken' | 'vip_days'
+export type EggCategoryType = 'nothing' | 'vip_icon' | 'ken' | 'vip_days' | 'avatar_frame'
 
 export interface EggReward {
   id: string
@@ -9,6 +9,7 @@ export interface EggReward {
   vipTypeId?: number
   kenAmount?: number
   vipDays?: number
+  frameId?: string
   isSuperLucky: boolean
   isActive: boolean
   sortOrder: number
@@ -60,6 +61,7 @@ export interface EggRewardInput {
   vipTypeId?: number
   kenAmount?: number
   vipDays?: number
+  frameId?: string
   isSuperLucky: boolean
   isActive: boolean
   sortOrder: number
@@ -89,6 +91,7 @@ export interface EggDraw {
   vipTypeId?: number
   kenAmount?: number
   vipDays?: number
+  frameId?: string
   isSuperLucky: boolean
   createdAt: string
 }

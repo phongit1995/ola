@@ -6219,6 +6219,8 @@ definitions:
         $ref: '#/definitions/ola-chat-server_internal_models.EggCategoryType'
       createdAt:
         type: string
+      frameId:
+        type: string
       id:
         type: string
       isSuperLucky:
@@ -6251,6 +6253,8 @@ definitions:
     type: object
   internal_modules_egg.GiftRewardView:
     properties:
+      frameId:
+        type: string
       isSuperLucky:
         type: boolean
       kenAmount:
@@ -6283,6 +6287,8 @@ definitions:
       categoryType:
         $ref: '#/definitions/ola-chat-server_internal_models.EggCategoryType'
       drawId:
+        type: string
+      frameId:
         type: string
       isSuperLucky:
         type: boolean
@@ -6335,6 +6341,8 @@ definitions:
     type: object
   internal_modules_egg.RewardView:
     properties:
+      frameId:
+        type: string
       id:
         type: string
       isActive:
@@ -10030,7 +10038,13 @@ definitions:
         - friends
         example: all
         type: string
+      notifMe:
+        example: true
+        type: boolean
       notifMessage:
+        example: true
+        type: boolean
+      notifMoment:
         example: true
         type: boolean
       notifSound:
@@ -10073,7 +10087,13 @@ definitions:
       messagePrivacy:
         example: all
         type: string
+      notifMe:
+        example: true
+        type: boolean
       notifMessage:
+        example: true
+        type: boolean
+      notifMoment:
         example: true
         type: boolean
       notifSound:
@@ -10705,6 +10725,9 @@ definitions:
       deleted:
         example: 3
         type: integer
+      rewardDays:
+        example: 0
+        type: integer
     type: object
   internal_modules_vip.BatchDeleteSuccessResponse:
     properties:
@@ -10793,6 +10816,32 @@ definitions:
         type: string
     required:
     - shopItemId
+    type: object
+  internal_modules_vip.DeleteIconResponse:
+    properties:
+      message:
+        example: vip deleted
+        type: string
+      rewardDays:
+        example: 0
+        type: integer
+    type: object
+  internal_modules_vip.DeleteIconSuccessResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_modules_vip.DeleteIconResponse'
+      error:
+        type: string
+      path:
+        type: string
+      status:
+        type: integer
+      success:
+        type: boolean
+      timestamp:
+        type: string
+      traceId:
+        type: string
     type: object
   internal_modules_vip.HistoryListResponse:
     properties:
@@ -11162,6 +11211,8 @@ definitions:
     type: object
   internal_modules_wheel.PlayerSegmentView:
     properties:
+      frameId:
+        type: string
       id:
         type: string
       kenAmount:
@@ -11207,6 +11258,8 @@ definitions:
     type: object
   internal_modules_wheel.SpinResult:
     properties:
+      frameId:
+        type: string
       freeAvailable:
         type: boolean
       isFree:
@@ -11243,6 +11296,8 @@ definitions:
   internal_modules_wheel.SpinView:
     properties:
       createdAt:
+        type: string
+      frameId:
         type: string
       id:
         type: string
@@ -11469,12 +11524,14 @@ definitions:
     - vip_icon
     - ken
     - vip_days
+    - avatar_frame
     type: string
     x-enum-varnames:
     - EggCategoryNothing
     - EggCategoryVipIcon
     - EggCategoryKen
     - EggCategoryVipDays
+    - EggCategoryFrame
   ola-chat-server_internal_models.JSONB:
     additionalProperties: true
     type: object
@@ -11540,6 +11597,7 @@ definitions:
     - vip_days
     - vip_item
     - vip_random
+    - avatar_frame
     type: string
     x-enum-varnames:
     - WheelSegmentMiss
@@ -11548,6 +11606,7 @@ definitions:
     - WheelSegmentVipDays
     - WheelSegmentVipItem
     - WheelSegmentVipRandom
+    - WheelSegmentFrame
   ola-chat-server_internal_modules_admin_common.UserBrief:
     properties:
       avatar:
@@ -11910,6 +11969,8 @@ definitions:
         $ref: '#/definitions/ola-chat-server_internal_models.EggCategoryType'
       createdAt:
         type: string
+      frameId:
+        type: string
       id:
         type: string
       isSuperLucky:
@@ -11954,6 +12015,7 @@ definitions:
         - vip_icon
         - ken
         - vip_days
+        - avatar_frame
       weight:
         minimum: 0
         type: number
@@ -12048,6 +12110,8 @@ definitions:
     type: object
   ola-chat-server_internal_modules_egg.RewardInput:
     properties:
+      frameId:
+        type: string
       isActive:
         type: boolean
       isSuperLucky:
@@ -12071,6 +12135,8 @@ definitions:
     type: object
   ola-chat-server_internal_modules_egg.RewardView:
     properties:
+      frameId:
+        type: string
       id:
         type: string
       isActive:
@@ -14325,6 +14391,8 @@ definitions:
     properties:
       createdAt:
         type: string
+      frameId:
+        type: string
       id:
         type: string
       isFree:
@@ -14424,6 +14492,8 @@ definitions:
     type: object
   ola-chat-server_internal_modules_wheel.SegmentInput:
     properties:
+      frameId:
+        type: string
       isActive:
         type: boolean
       isSuperLucky:
@@ -14444,6 +14514,7 @@ definitions:
         - vip_days
         - vip_item
         - vip_random
+        - avatar_frame
       label:
         maxLength: 100
         type: string
@@ -14466,6 +14537,8 @@ definitions:
     type: object
   ola-chat-server_internal_modules_wheel.SegmentView:
     properties:
+      frameId:
+        type: string
       id:
         type: string
       isActive:
@@ -18039,7 +18112,7 @@ paths:
         in: query
         name: userId
         type: string
-      - description: Lọc theo loại (nothing|vip_icon|ken|vip_days)
+      - description: Lọc theo loại (nothing|vip_icon|ken|vip_days|avatar_frame)
         in: query
         name: categoryType
         type: string
@@ -29700,6 +29773,8 @@ paths:
       - vip
   /vip/icons/{id}:
     delete:
+      description: VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward;
+        rewardDays là số ngày đã cộng
       parameters:
       - description: VIP instance ID
         in: path
@@ -29712,7 +29787,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/internal_modules_vip.MessageSuccessResponse'
+            $ref: '#/definitions/internal_modules_vip.DeleteIconSuccessResponse'
         "403":
           description: Forbidden
           schema:
@@ -29823,6 +29898,8 @@ paths:
     post:
       consumes:
       - application/json
+      description: Mỗi VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward;
+        rewardDays là tổng số ngày đã cộng
       parameters:
       - description: Danh sách instance ID
         in: body

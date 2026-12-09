@@ -138,10 +138,6 @@ export function swapSlots(slots: CheckinSlot[], from: number, to: number): Check
   ]
 }
 
-export function copySlot(source: CheckinSlot, target: CheckinSlot): CheckinSlot {
-  return { ...structuredClone(source), slot: target.slot, updatedAt: target.updatedAt }
-}
-
 export function slotSummary(slot: CheckinSlot): string {
   const box = slotBox(slot)
   return box === 'none' ? CHECKIN_BOX_LABEL.none : `${CHECKIN_BOX_LABEL[box]} · ${slot.gifts.length} quà`

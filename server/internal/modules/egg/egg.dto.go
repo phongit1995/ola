@@ -16,13 +16,14 @@ type RewardInput struct {
 	VipTypeID    *int16  `json:"vipTypeId"`
 	KenAmount    *int    `json:"kenAmount"`
 	VipDays      *int    `json:"vipDays"`
+	FrameID      *string `json:"frameId"`
 	IsSuperLucky bool    `json:"isSuperLucky"`
 	IsActive     bool    `json:"isActive"`
 	SortOrder    int     `json:"sortOrder"`
 }
 
 type CategoryInput struct {
-	Type      models.EggCategoryType `json:"type" binding:"required,oneof=nothing vip_icon ken vip_days"`
+	Type      models.EggCategoryType `json:"type" binding:"required,oneof=nothing vip_icon ken vip_days avatar_frame"`
 	Label     string                 `json:"label" binding:"required,max=100"`
 	Weight    float64                `json:"weight" binding:"gte=0"`
 	IsActive  bool                   `json:"isActive"`
@@ -64,6 +65,7 @@ type RewardView struct {
 	VipTypeID    *int16    `json:"vipTypeId,omitempty"`
 	KenAmount    *int      `json:"kenAmount,omitempty"`
 	VipDays      *int      `json:"vipDays,omitempty"`
+	FrameID      *string   `json:"frameId,omitempty"`
 	IsSuperLucky bool      `json:"isSuperLucky"`
 	IsActive     bool      `json:"isActive"`
 	SortOrder    int       `json:"sortOrder"`
@@ -99,6 +101,7 @@ type GiftRewardView struct {
 	VipTypeID    *int16   `json:"vipTypeId,omitempty"`
 	KenAmount    *int     `json:"kenAmount,omitempty"`
 	VipDays      *int     `json:"vipDays,omitempty"`
+	FrameID      *string  `json:"frameId,omitempty"`
 	IsSuperLucky bool     `json:"isSuperLucky"`
 	Percent      *float64 `json:"percent,omitempty"`
 }
@@ -135,6 +138,7 @@ type OpenResult struct {
 	VipTypeID    *int16                 `json:"vipTypeId,omitempty"`
 	KenAmount    *int                   `json:"kenAmount,omitempty"`
 	VipDays      *int                   `json:"vipDays,omitempty"`
+	FrameID      *string                `json:"frameId,omitempty"`
 }
 
 type DrawView struct {
@@ -148,6 +152,7 @@ type DrawView struct {
 	VipTypeID    *int16                 `json:"vipTypeId,omitempty"`
 	KenAmount    *int                   `json:"kenAmount,omitempty"`
 	VipDays      *int                   `json:"vipDays,omitempty"`
+	FrameID      *string                `json:"frameId,omitempty"`
 	IsSuperLucky bool                   `json:"isSuperLucky"`
 	CreatedAt    time.Time              `json:"createdAt"`
 }

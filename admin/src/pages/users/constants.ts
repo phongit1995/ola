@@ -62,6 +62,7 @@ export const VIP_HISTORY_SOURCE_META: Record<string, { label: string; color: str
   email_verify: { label: 'Xác thực email', color: 'cyan' },
   gift_code: { label: 'Mã quà tặng', color: 'magenta' },
   checkin: { label: 'Điểm danh', color: 'lime' },
+  icon_delete: { label: 'Xoá VIP vĩnh viễn', color: 'orange' },
 }
 
 export const VIP_ICON_SOURCE_LABEL: Record<string, string> = {
@@ -81,6 +82,8 @@ export const USER_AVATAR_FRAME_SOURCE_LABEL: Record<UserAvatarFrameSource, strin
   gift_code: 'Mã quà tặng',
   admin: 'Admin',
   checkin: 'Điểm danh',
+  egg: 'Đập trứng',
+  wheel: 'Vòng quay',
 }
 
 export const USER_FRAMES_TAB_OPTIONS: { value: UserFramesTab; label: string }[] = [

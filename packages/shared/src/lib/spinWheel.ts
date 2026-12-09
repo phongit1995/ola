@@ -13,6 +13,8 @@ import {
   WHEEL_SLICE_RADIUS,
 } from './spinWheel.constants';
 import { formatKen } from './number';
+import { avatarFrameReward } from './avatarFrame';
+import type { AvatarFrameReward } from '../types/lib.type';
 import { WHEEL_SEGMENT_KIND } from '../constants/wheel';
 
 export * from './spinWheel.constants';
@@ -114,6 +116,18 @@ export function isVipDaysKind(kind: WheelSegmentKind): boolean {
 
 export function isVipItemKind(kind: WheelSegmentKind): boolean {
   return kind === WHEEL_SEGMENT_KIND.vipItem || kind === WHEEL_SEGMENT_KIND.vipRandom;
+}
+
+export function isAvatarFrameKind(kind: WheelSegmentKind): boolean {
+  return kind === WHEEL_SEGMENT_KIND.avatarFrame;
+}
+
+export function wheelFrameReward(
+  kind: WheelSegmentKind,
+  frameId: string | undefined,
+  label?: string,
+): AvatarFrameReward | null {
+  return isAvatarFrameKind(kind) ? avatarFrameReward(frameId, label) : null;
 }
 
 export function pointerTickDeg(wheelAngle: number, angle: number): number {

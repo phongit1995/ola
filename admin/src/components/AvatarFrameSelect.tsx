@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Select, Space } from 'antd'
 import { AVATAR_FRAMES } from '@ola/shared/lib/avatarFrame'
 
@@ -17,9 +18,11 @@ interface AvatarFrameSelectProps {
   onChange?: (value: string) => void
   disabled?: boolean
   disabledIds?: ReadonlySet<string>
+  size?: 'small' | 'middle' | 'large'
+  style?: CSSProperties
 }
 
-export function AvatarFrameSelect({ value, onChange, disabled, disabledIds }: AvatarFrameSelectProps) {
+export function AvatarFrameSelect({ value, onChange, disabled, disabledIds, size, style }: AvatarFrameSelectProps) {
   const options =
     disabledIds == null || disabledIds.size === 0
       ? AVATAR_FRAME_OPTIONS
@@ -29,6 +32,8 @@ export function AvatarFrameSelect({ value, onChange, disabled, disabledIds }: Av
       value={value}
       onChange={onChange}
       disabled={disabled}
+      size={size}
+      style={style}
       showSearch
       placeholder="Tìm và chọn khung avatar..."
       options={options}

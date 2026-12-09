@@ -7,4 +7,5 @@ export const WHEEL_SEGMENT_KIND = {
   vipDays: 'vip_days',
   vipItem: 'vip_item',
   vipRandom: 'vip_random',
+  avatarFrame: 'avatar_frame',
 } as const satisfies Record<string, WheelSegmentKind>;

@@ -5,6 +5,7 @@ import {
   isVipItemKind,
   vipName,
   WHEEL_LABEL_RADIUS,
+  wheelFrameReward,
   wheelPolar,
 } from '@lib';
 import type {
@@ -24,6 +25,7 @@ import { WHEEL_SEGMENT_KIND } from '@constants';
 export interface RewardVisual {
   icon: string | null;
   vipTypeId: number | null;
+  frameUrl: string | null;
   iconClass: string;
 }
 
@@ -86,11 +88,21 @@ export function giftOptionVisual(
 
 export function rewardVisual(segment: WheelPlayerSegment): RewardVisual {
   if (isVipItemKind(segment.kind) && typeof segment.vipTypeId === 'number') {
-    return { icon: null, vipTypeId: segment.vipTypeId, iconClass: '' };
+    return {
+      icon: null,
+      vipTypeId: segment.vipTypeId,
+      frameUrl: null,
+      iconClass: '',
+    };
+  }
+  const frame = wheelFrameReward(segment.kind, segment.frameId);
+  if (frame != null) {
+    return { icon: null, vipTypeId: null, frameUrl: frame.url, iconClass: '' };
   }
   return {
     icon: rewardKindIcon(segment.kind),
     vipTypeId: null,
+    frameUrl: null,
     iconClass: rewardIconClass(segment.kind),
   };
 }

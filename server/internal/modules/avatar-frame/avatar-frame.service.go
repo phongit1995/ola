@@ -263,7 +263,7 @@ func (s *Service) AdminUpdate(userID uuid.UUID, ref string, locked bool, expires
 	}
 	s.invalidate(userID)
 	s.logger.Infow("Admin updated avatar frame", "user_id", userID, "frame_id", row.FrameID, "row_id", row.ID, "locked", row.Locked, "expires_at", row.ExpiresAt)
-	item := toOwnedFrame(row, nil, false, now)
+	item := toOwnedFrame(row, nil, now)
 	return &item, nil
 }
 
@@ -274,13 +274,13 @@ func storeEquippedFrame(target *models.User, isSelf bool, at time.Time) *string 
 	return target.ActiveAvatarFrameID(at)
 }
 
-func toOwnedFrame(row *models.UserAvatarFrame, equipped *string, equippedTimed bool, now time.Time) OwnedFrame {
+func toOwnedFrame(row *models.UserAvatarFrame, wornCopyID *uuid.UUID, now time.Time) OwnedFrame {
 	return OwnedFrame{
 		ID:         row.ID.String(),
 		FrameID:    row.FrameID,
 		Source:     row.Source,
 		AcquiredAt: row.AcquiredAt.Format(time.RFC3339),
-		IsEquipped: equipped != nil && *equipped == row.FrameID && equippedTimed == (row.ExpiresAt != nil),
+		IsEquipped: wornCopyID != nil && *wornCopyID == row.ID,
 		Locked:     row.Locked,
 		ExpiresAt:  utils.FormatOptionalRFC3339(row.ExpiresAt),
 		Expired:    row.Expired(now),
@@ -379,9 +379,16 @@ func (s *Service) store(viewerID, targetID uuid.UUID, includeExpired bool, limit
 	if err != nil {
 		return nil, err
 	}
+	var wornCopyID *uuid.UUID
+	if equipped != nil {
+		wornCopyID, err = s.repo.WornCopyID(targetID, *equipped, target.AvatarFrameExpiresAt != nil)
+		if err != nil {
+			return nil, err
+		}
+	}
 	items := make([]OwnedFrame, 0, len(rows))
 	for i := range rows {
-		items = append(items, toOwnedFrame(&rows[i], equipped, target.AvatarFrameExpiresAt != nil, now))
+		items = append(items, toOwnedFrame(&rows[i], wornCopyID, now))
 	}
 	return &StoreResponse{
 		UserID:          targetID.String(),

@@ -340,6 +340,11 @@ func timedFrameGrantFields(existing *models.UserAvatarFrame, source string, now 
 func GrantFrameTx(tx *gorm.DB, userID uuid.UUID, frameID, source string, now time.Time, grant models.ItemGrant) (bool, error) {
 	grant = grant.Normalized()
 	timed := grant.Duration > 0
+	if !timed {
+		if err := LockOwnerTx(tx, userID); err != nil {
+			return false, err
+		}
+	}
 	existing, err := findFrameRowTx(tx, userID, frameID, timed)
 	if err != nil {
 		return false, err
@@ -375,6 +380,47 @@ func GrantFrameTx(tx *gorm.DB, userID uuid.UUID, frameID, source string, now tim
 		return false, err
 	}
 	return true, nil
+}
+
+func AddPermanentFrameCopyTx(tx *gorm.DB, userID uuid.UUID, frameID, source string, now time.Time) error {
+	if err := LockOwnerTx(tx, userID); err != nil {
+		return err
+	}
+	if err := tx.Create(&models.UserAvatarFrame{
+		UserID:     userID,
+		FrameID:    frameID,
+		Source:     source,
+		AcquiredAt: now,
+	}).Error; err != nil {
+		return err
+	}
+	return wearPermanentCopyTx(tx, userID, frameID, now)
+}
+
+func permanentFrameRowsTx(tx *gorm.DB, userID uuid.UUID, frameID string) ([]models.UserAvatarFrame, error) {
+	var rows []models.UserAvatarFrame
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
+		Where("user_id = ? AND frame_id = ? AND expires_at IS NULL", userID, frameID).
+		Order(FrameCopyTransferOrder).
+		Find(&rows).Error
+	return rows, err
+}
+
+func (r *Repository) WornCopyID(userID uuid.UUID, frameID string, timed bool) (*uuid.UUID, error) {
+	q := r.db.Model(&models.UserAvatarFrame{}).Where("user_id = ? AND frame_id = ?", userID, frameID)
+	if timed {
+		q = q.Where("expires_at IS NOT NULL")
+	} else {
+		q = q.Where("expires_at IS NULL")
+	}
+	var rows []models.UserAvatarFrame
+	if err := q.Order(FrameCopyWornOrder).Limit(1).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	return &rows[0].ID, nil
 }
 
 func (r *Repository) AdminUpdateFrame(userID uuid.UUID, ref string, locked bool, expiresAt *time.Time, now time.Time) (*models.UserAvatarFrame, error) {
@@ -441,7 +487,15 @@ func (r *Repository) AdminRevoke(userID uuid.UUID, ref string) (*models.UserAvat
 			return err
 		}
 		row = found
-		if wearsFrameRow(locked[userID], found) {
+		keepsCopy := false
+		if found.ExpiresAt == nil {
+			copies, err := permanentFrameRowsTx(tx, userID, found.FrameID)
+			if err != nil {
+				return err
+			}
+			keepsCopy = len(copies) > 1
+		}
+		if !keepsCopy && wearsFrameRow(locked[userID], found) {
 			if err := tx.Model(&models.User{}).Where("id = ?", userID).Updates(clearEquippedFields()).Error; err != nil {
 				return err
 			}
@@ -594,17 +648,18 @@ func (r *Repository) Transfer(fromID, toID uuid.UUID, frameID string) error {
 			return err
 		}
 		now := time.Now()
-		row, err := findFrameRowTx(tx, fromID, frameID, false)
+		copies, err := permanentFrameRowsTx(tx, fromID, frameID)
 		if err != nil {
 			return err
 		}
-		if row == nil {
+		if len(copies) == 0 {
 			return transferBlockReasonTx(tx, fromID, frameID, now)
 		}
+		row := &copies[0]
 		if row.Locked {
 			return ErrNotTransferable
 		}
-		if wearsFrameRow(locked[fromID], row) {
+		if len(copies) == 1 && wearsFrameRow(locked[fromID], row) {
 			return ErrInUse
 		}
 		owned, err := OwnsPermanentFrameTx(tx, toID, frameID)

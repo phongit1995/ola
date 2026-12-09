@@ -1678,7 +1678,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Lọc theo loại (nothing|vip_icon|ken|vip_days)",
+                        "description": "Lọc theo loại (nothing|vip_icon|ken|vip_days|avatar_frame)",
                         "name": "categoryType",
                         "in": "query"
                     },
@@ -20141,6 +20141,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "Mỗi VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward; rewardDays là tổng số ngày đã cộng",
                 "consumes": [
                     "application/json"
                 ],
@@ -20209,6 +20210,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
+                "description": "VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward; rewardDays là số ngày đã cộng",
                 "produces": [
                     "application/json"
                 ],
@@ -20229,7 +20231,7 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/internal_modules_vip.MessageSuccessResponse"
+                            "$ref": "#/definitions/internal_modules_vip.DeleteIconSuccessResponse"
                         }
                     },
                     "403": {
@@ -29849,6 +29851,9 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -29898,6 +29903,9 @@ const docTemplate = `{
         "internal_modules_egg.GiftRewardView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "isSuperLucky": {
                     "type": "boolean"
                 },
@@ -29947,6 +29955,9 @@ const docTemplate = `{
                     "$ref": "#/definitions/ola-chat-server_internal_models.EggCategoryType"
                 },
                 "drawId": {
+                    "type": "string"
+                },
+                "frameId": {
                     "type": "string"
                 },
                 "isSuperLucky": {
@@ -30027,6 +30038,9 @@ const docTemplate = `{
         "internal_modules_egg.RewardView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -35478,7 +35492,15 @@ const docTemplate = `{
                     ],
                     "example": "all"
                 },
+                "notifMe": {
+                    "type": "boolean",
+                    "example": true
+                },
                 "notifMessage": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "notifMoment": {
                     "type": "boolean",
                     "example": true
                 },
@@ -35536,7 +35558,15 @@ const docTemplate = `{
                     "type": "string",
                     "example": "all"
                 },
+                "notifMe": {
+                    "type": "boolean",
+                    "example": true
+                },
                 "notifMessage": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "notifMoment": {
                     "type": "boolean",
                     "example": true
                 },
@@ -36439,6 +36469,10 @@ const docTemplate = `{
                 "deleted": {
                     "type": "integer",
                     "example": 3
+                },
+                "rewardDays": {
+                    "type": "integer",
+                    "example": 0
                 }
             }
         },
@@ -36570,6 +36604,45 @@ const docTemplate = `{
                 "shopItemId": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
+                }
+            }
+        },
+        "internal_modules_vip.DeleteIconResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string",
+                    "example": "vip deleted"
+                },
+                "rewardDays": {
+                    "type": "integer",
+                    "example": 0
+                }
+            }
+        },
+        "internal_modules_vip.DeleteIconSuccessResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_modules_vip.DeleteIconResponse"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "traceId": {
+                    "type": "string"
                 }
             }
         },
@@ -37106,6 +37179,9 @@ const docTemplate = `{
         "internal_modules_wheel.PlayerSegmentView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -37175,6 +37251,9 @@ const docTemplate = `{
         "internal_modules_wheel.SpinResult": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "freeAvailable": {
                     "type": "boolean"
                 },
@@ -37229,6 +37308,9 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "createdAt": {
+                    "type": "string"
+                },
+                "frameId": {
                     "type": "string"
                 },
                 "id": {
@@ -37559,13 +37641,15 @@ const docTemplate = `{
                 "nothing",
                 "vip_icon",
                 "ken",
-                "vip_days"
+                "vip_days",
+                "avatar_frame"
             ],
             "x-enum-varnames": [
                 "EggCategoryNothing",
                 "EggCategoryVipIcon",
                 "EggCategoryKen",
-                "EggCategoryVipDays"
+                "EggCategoryVipDays",
+                "EggCategoryFrame"
             ]
         },
         "ola-chat-server_internal_models.JSONB": {
@@ -37662,7 +37746,8 @@ const docTemplate = `{
                 "ken_random",
                 "vip_days",
                 "vip_item",
-                "vip_random"
+                "vip_random",
+                "avatar_frame"
             ],
             "x-enum-varnames": [
                 "WheelSegmentMiss",
@@ -37670,7 +37755,8 @@ const docTemplate = `{
                 "WheelSegmentKenRandom",
                 "WheelSegmentVipDays",
                 "WheelSegmentVipItem",
-                "WheelSegmentVipRandom"
+                "WheelSegmentVipRandom",
+                "WheelSegmentFrame"
             ]
         },
         "ola-chat-server_internal_modules_admin_common.UserBrief": {
@@ -38195,6 +38281,9 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -38258,7 +38347,8 @@ const docTemplate = `{
                         "nothing",
                         "vip_icon",
                         "ken",
-                        "vip_days"
+                        "vip_days",
+                        "avatar_frame"
                     ],
                     "allOf": [
                         {
@@ -38405,6 +38495,9 @@ const docTemplate = `{
                 "label"
             ],
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "isActive": {
                     "type": "boolean"
                 },
@@ -38436,6 +38529,9 @@ const docTemplate = `{
         "ola-chat-server_internal_modules_egg.RewardView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -41794,6 +41890,9 @@ const docTemplate = `{
                 "createdAt": {
                     "type": "string"
                 },
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -41947,6 +42046,9 @@ const docTemplate = `{
                 "label"
             ],
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "isActive": {
                     "type": "boolean"
                 },
@@ -41969,7 +42071,8 @@ const docTemplate = `{
                         "ken_random",
                         "vip_days",
                         "vip_item",
-                        "vip_random"
+                        "vip_random",
+                        "avatar_frame"
                     ],
                     "allOf": [
                         {
@@ -42005,6 +42108,9 @@ const docTemplate = `{
         "ola-chat-server_internal_modules_wheel.SegmentView": {
             "type": "object",
             "properties": {
+                "frameId": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },

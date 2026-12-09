@@ -146,11 +146,12 @@ func (ctrl *Controller) Unlock(c *gin.Context) (interface{}, error) {
 }
 
 // @Summary      Xoá một VIP (chặn nếu đang khoá)
+// @Description  VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward; rewardDays là số ngày đã cộng
 // @Tags         vip
 // @Produce      json
 // @Security     BearerAuth
 // @Param        id path string true "VIP instance ID"
-// @Success      200  {object}  MessageSuccessResponse
+// @Success      200  {object}  DeleteIconSuccessResponse
 // @Failure      403  {object}  utils.APIError
 // @Router       /vip/icons/{id} [delete]
 func (ctrl *Controller) Delete(c *gin.Context) (interface{}, error) {
@@ -158,13 +159,15 @@ func (ctrl *Controller) Delete(c *gin.Context) (interface{}, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := ctrl.service.Delete(userID, instanceID); err != nil {
+	rewardDays, err := ctrl.service.Delete(userID, instanceID)
+	if err != nil {
 		return nil, utils.ServiceError(err)
 	}
-	return MessageResponse{Message: "vip deleted"}, nil
+	return DeleteIconResponse{Message: "vip deleted", RewardDays: rewardDays}, nil
 }
 
 // @Summary      Xoá nhiều VIP cùng lúc (nguyên tử; chặn nếu có cái đang khoá hoặc đang dùng)
+// @Description  Mỗi VIP vĩnh viễn bị xoá được cộng số ngày VIP theo cài đặt vip_delete_reward; rewardDays là tổng số ngày đã cộng
 // @Tags         vip
 // @Accept       json
 // @Produce      json
@@ -195,11 +198,11 @@ func (ctrl *Controller) BatchDelete(c *gin.Context) (interface{}, error) {
 		seen[id] = struct{}{}
 		ids = append(ids, id)
 	}
-	deleted, err := ctrl.service.BatchDelete(userID, ids)
+	deleted, rewardDays, err := ctrl.service.BatchDelete(userID, ids)
 	if err != nil {
 		return nil, utils.ServiceError(err)
 	}
-	return BatchDeleteResponse{Deleted: deleted}, nil
+	return BatchDeleteResponse{Deleted: deleted, RewardDays: rewardDays}, nil
 }
 
 // @Summary      Tặng/chuyển một VIP cho người khác (cần mật khẩu; chặn nếu đang dùng hoặc đã khoá)

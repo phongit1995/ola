@@ -15,6 +15,7 @@ const VIP_HISTORY_SOURCE_KEYS = [
   'day_transfer_out',
   'day_transfer_in',
   'checkin',
+  'icon_delete',
 ] as const;
 
 type VipHistorySourceKey = (typeof VIP_HISTORY_SOURCE_KEYS)[number];

@@ -153,20 +153,6 @@ export function EggPackEditorModal({ open, pack, nextSortOrder, onClose }: EggPa
     })
   }
 
-  function reorderItems(categoryId: string, activeId: string, overId: string) {
-    setRewards((prev) => {
-      const catItems = prev.filter((r) => r.categoryId === categoryId).sort((a, b) => a.sortOrder - b.sortOrder)
-      const from = catItems.findIndex((r) => r.id === activeId)
-      const to = catItems.findIndex((r) => r.id === overId)
-      if (from < 0 || to < 0) return prev
-      const ordered = catItems.map((r) => r.id)
-      const [moved] = ordered.splice(from, 1)
-      ordered.splice(to, 0, moved)
-      const orderMap = new Map(ordered.map((rid, index) => [rid, index + 1]))
-      return prev.map((r) => (orderMap.has(r.id) ? { ...r, sortOrder: orderMap.get(r.id) ?? r.sortOrder } : r))
-    })
-  }
-
   function removeItem(reward: EggReward) {
     setRewards((prev) => prev.filter((r) => r.id !== reward.id))
   }
@@ -258,7 +244,6 @@ export function EggPackEditorModal({ open, pack, nextSortOrder, onClose }: EggPa
         onEditItem={editItem}
         onUpdateReward={updateReward}
         onRemoveItem={removeItem}
-        onReorderItems={reorderItems}
         onRebalanceCategory={rebalanceCategory}
         onRebalanceItem={rebalanceItem}
       />

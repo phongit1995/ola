@@ -1,4 +1,4 @@
-export type EggCategoryType = 'nothing' | 'vip_icon' | 'ken' | 'vip_days'
+export type EggCategoryType = 'nothing' | 'vip_icon' | 'ken' | 'vip_days' | 'avatar_frame'
 
 export interface EggPack {
   id: string
@@ -24,6 +24,7 @@ export interface EggReward {
   vipTypeId?: number
   kenAmount?: number
   vipDays?: number
+  frameId?: string
   isSuperLucky: boolean
   isActive: boolean
   sortOrder: number
@@ -41,6 +42,7 @@ export interface EggItemFormValues {
   vipTypeId?: number
   kenAmount?: number
   vipDays?: number
+  frameId?: string
   isSuperLucky: boolean
   isActive: boolean
 }

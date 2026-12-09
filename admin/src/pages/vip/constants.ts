@@ -1,8 +1,12 @@
-import type { PlatformRule, VipDayTransferSetting, VipPurchaseKind, VipPurchaseMode } from '@/types'
+import type { PlatformRule, VipDayTransferSetting, VipDeleteRewardSetting, VipPurchaseKind, VipPurchaseMode } from '@/types'
 
 export const VIP_DAY_TRANSFER_SETTING_KEY = 'vip_day_transfer'
 export const VIP_DAY_TRANSFER_RATE_MAX = 1000
 export const VIP_DAY_TRANSFER_MIN_DAYS_MAX = 36500
+
+export const VIP_DELETE_REWARD_SETTING_KEY = 'vip_delete_reward'
+export const VIP_DELETE_REWARD_MAX_DAYS = 3650
+export const DEFAULT_VIP_DELETE_REWARD_SETTING: VipDeleteRewardSetting = { days: 0 }
 
 const HIDDEN_PLATFORM: PlatformRule = { enabled: false, disableVersions: [] }
 

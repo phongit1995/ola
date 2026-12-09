@@ -10,12 +10,14 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { OlaModal } from '@components/ui/OlaModal';
+import { CachedImage } from '@components/ui/CachedImage';
 import {
   createTimeFormatter,
   formatKen,
   formatRewardKen,
   isKenKind,
   isVipDaysKind,
+  wheelFrameReward,
 } from '@ola/shared/lib';
 import { WheelService } from '@ola/shared/services';
 import type { WheelSpinHistoryFilter, WheelSpinHistoryItem } from '@ola/shared/types';
@@ -40,6 +42,7 @@ interface OutcomeView {
   win: boolean;
   vipTypeId?: number;
   iconSource?: number;
+  frameUrl?: string;
 }
 
 function useOutcomeLabel() {
@@ -62,6 +65,10 @@ function useOutcomeLabel() {
           win: true,
           iconSource: wheelAssets.rewardVipDays,
         };
+      }
+      const frame = wheelFrameReward(item.segmentKind, item.frameId, item.rewardLabel);
+      if (frame != null) {
+        return { text: frame.label, win: true, frameUrl: frame.url };
       }
       return {
         text: item.rewardLabel ?? t('wheelGame.rewardTitle'),
@@ -297,6 +304,12 @@ export function SpinHistoryDialog({ onClose }: SpinHistoryDialogProps) {
                             ) : outcome.iconSource != null ? (
                               <Image
                                 source={outcome.iconSource}
+                                style={{ width: 32, height: 32 }}
+                                resizeMode="contain"
+                              />
+                            ) : outcome.frameUrl != null ? (
+                              <CachedImage
+                                uri={outcome.frameUrl}
                                 style={{ width: 32, height: 32 }}
                                 resizeMode="contain"
                               />

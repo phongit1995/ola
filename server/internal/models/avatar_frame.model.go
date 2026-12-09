@@ -13,6 +13,8 @@ const (
 	AvatarFrameSourceGiftCode = "gift_code"
 	AvatarFrameSourceAdmin    = "admin"
 	AvatarFrameSourceCheckin  = "checkin"
+	AvatarFrameSourceEgg      = "egg"
+	AvatarFrameSourceWheel    = "wheel"
 )
 
 type AvatarFrameShopItem struct {

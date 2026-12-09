@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Assets, Container, Graphics, Texture } from 'pixi.js';
 import { useTick } from '@pixi/react';
 import { useTranslation } from 'react-i18next';
-import { vipIconUrl } from '@lib';
+import { eggFrameReward, vipIconUrl } from '@lib';
 import { useEggGameStore } from '@ola/shared/stores/eggGameStore';
 import type { EggDrawResult } from '@app-types';
 import kenCoinUrl from '@/assets/icons/apps/ken.png';
@@ -12,6 +12,7 @@ import { EGG_CATEGORY_KIND } from '@constants';
 const CARD_H = 250;
 const BTN_H = 42;
 const ICON_BOX = 88;
+const ICON_TOP = 112;
 const APPEAR_MS = 220;
 
 const TITLE_STYLE = {
@@ -31,6 +32,26 @@ function rewardIconUrl(result: EggDrawResult): string | null {
   if (result.categoryType === EGG_CATEGORY_KIND.vipDays) return vipDaysIconUrl;
   if (result.vipTypeId != null) return vipIconUrl(result.vipTypeId);
   return null;
+}
+
+export function EggWinFrameOverlay() {
+  const result = useEggGameStore((s) => s.winReward);
+  const frame = result
+    ? eggFrameReward(result.categoryType, result.frameId)
+    : null;
+  if (frame == null) return null;
+  return (
+    <img
+      src={frame.url}
+      alt=""
+      className="pointer-events-none absolute left-1/2 -translate-x-1/2 -translate-y-1/2 object-contain"
+      style={{
+        top: `calc(50% - ${CARD_H / 2 - ICON_TOP}px)`,
+        width: ICON_BOX,
+        height: ICON_BOX,
+      }}
+    />
+  );
 }
 
 interface EggWinPanelProps {
@@ -55,9 +76,13 @@ export function EggWinPanel({ result, width, height }: EggWinPanelProps) {
     const url = rewardIconUrl(result);
     if (!url) return;
     let alive = true;
-    void Assets.load(url).then((tex) => {
-      if (alive) setIconTex(tex as Texture);
-    });
+    void Assets.load(url)
+      .then((tex) => {
+        if (alive) setIconTex(tex as Texture);
+      })
+      .catch(() => {
+        if (alive) setIconTex(null);
+      });
     return () => {
       alive = false;
     };
@@ -109,7 +134,10 @@ export function EggWinPanel({ result, width, height }: EggWinPanelProps) {
       ? t('eggGame.winModal.ken', { ken: result.kenAmount })
       : result.categoryType === EGG_CATEGORY_KIND.vipDays && result.vipDays
       ? t('eggGame.winModal.vipDays', { days: result.vipDays })
-      : result.rewardLabel ?? t('eggGame.winModal.defaultLabel');
+      : eggFrameReward(result.categoryType, result.frameId, result.rewardLabel)
+          ?.label ??
+        result.rewardLabel ??
+        t('eggGame.winModal.defaultLabel');
 
   const iconScale = iconTex
     ? Math.min(
@@ -135,7 +163,7 @@ export function EggWinPanel({ result, width, height }: EggWinPanelProps) {
             texture={iconTex}
             anchor={{ x: 0.5, y: 0.5 }}
             x={0}
-            y={-CARD_H / 2 + 112}
+            y={-CARD_H / 2 + ICON_TOP}
             width={(iconTex.width || ICON_BOX) * iconScale}
             height={(iconTex.height || ICON_BOX) * iconScale}
           />

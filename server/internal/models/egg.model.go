@@ -13,6 +13,7 @@ const (
 	EggCategoryVipIcon EggCategoryType = "vip_icon"
 	EggCategoryKen     EggCategoryType = "ken"
 	EggCategoryVipDays EggCategoryType = "vip_days"
+	EggCategoryFrame   EggCategoryType = "avatar_frame"
 )
 
 type EggPack struct {
@@ -53,6 +54,7 @@ type EggReward struct {
 	VipTypeID    *int16    `gorm:"column:vip_type_id" json:"vipTypeId,omitempty"`
 	KenAmount    *int      `gorm:"column:ken_amount" json:"kenAmount,omitempty"`
 	VipDays      *int      `gorm:"column:vip_days" json:"vipDays,omitempty"`
+	FrameID      *string   `gorm:"column:frame_id;type:varchar(8)" json:"frameId,omitempty"`
 	IsSuperLucky bool      `gorm:"not null;default:false" json:"isSuperLucky"`
 	IsActive     bool      `gorm:"not null;default:true" json:"isActive"`
 	SortOrder    int       `gorm:"not null;default:0" json:"sortOrder"`
@@ -76,6 +78,7 @@ type EggDraw struct {
 	VipTypeID    *int16          `gorm:"column:vip_type_id" json:"vipTypeId,omitempty"`
 	KenAmount    *int            `gorm:"column:ken_amount" json:"kenAmount,omitempty"`
 	VipDays      *int            `gorm:"column:vip_days" json:"vipDays,omitempty"`
+	FrameID      *string         `gorm:"column:frame_id;type:varchar(8)" json:"frameId,omitempty"`
 	IsSuperLucky bool            `gorm:"not null;default:false" json:"isSuperLucky"`
 	KenTxID      *uuid.UUID      `gorm:"column:ken_tx_id" json:"kenTxId,omitempty"`
 	Metadata     JSONB           `gorm:"type:jsonb" json:"metadata,omitempty"`

@@ -27,6 +27,12 @@ export function WheelLabels({ segments, angle }: WheelLabelsProps) {
                 className="h-auto w-[56%] drop-shadow-md"
                 rounded
               />
+            ) : visual.frameUrl != null ? (
+              <img
+                src={visual.frameUrl}
+                alt=""
+                className="aspect-square w-[56%] object-contain drop-shadow-md"
+              />
             ) : visual.icon != null ? (
               <img
                 src={visual.icon}

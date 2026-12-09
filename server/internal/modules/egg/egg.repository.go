@@ -6,6 +6,7 @@ import (
 
 	"ola-chat-server/internal/ledger"
 	"ola-chat-server/internal/models"
+	avatarframe "ola-chat-server/internal/modules/avatar-frame"
 	"ola-chat-server/internal/modules/vip"
 
 	"github.com/google/uuid"
@@ -179,6 +180,12 @@ func (r *Repository) ApplyDraw(userID uuid.UUID, pack *models.EggPack, outcome D
 				end := vip.ExtendEnd(time.Now(), u.VipEndTime, *outcome.VipDays)
 				newEnd = &end
 			}
+		case models.EggCategoryFrame:
+			if outcome.FrameID != nil && *outcome.FrameID != "" {
+				if err := avatarframe.AddPermanentFrameCopyTx(tx, userID, *outcome.FrameID, models.AvatarFrameSourceEgg, time.Now()); err != nil {
+					return err
+				}
+			}
 		}
 
 		userFields := map[string]interface{}{"ken": finalKen}
@@ -205,6 +212,7 @@ func (r *Repository) ApplyDraw(userID uuid.UUID, pack *models.EggPack, outcome D
 			VipTypeID:    outcome.VipTypeID,
 			KenAmount:    outcome.KenAmount,
 			VipDays:      outcome.VipDays,
+			FrameID:      outcome.FrameID,
 			IsSuperLucky: outcome.IsSuperLucky,
 			KenTxID:      costTxID,
 			Metadata:     metadata,

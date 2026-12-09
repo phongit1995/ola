@@ -71,6 +71,16 @@ export interface TransferVipDaysBody {
   password: string;
 }
 
+export interface DeleteVipIconResult {
+  message: string;
+  rewardDays?: number;
+}
+
+export interface BatchDeleteVipIconsResult {
+  deleted: number;
+  rewardDays?: number;
+}
+
 export interface TransferVipDaysResult {
   receiverUsername: string;
   senderDays: number;

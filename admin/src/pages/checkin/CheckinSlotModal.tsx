@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Alert, App, Button, Card, Form, InputNumber, Modal, Select, Slider, Space, Switch, Tabs, Tag, Tooltip, Typography, theme } from 'antd'
-import { CopyOutlined, DeleteOutlined, ExclamationCircleFilled, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
+import { DeleteOutlined, ExclamationCircleFilled, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { RewardItemRow } from '@/components/RewardItemRow'
 import { ApiError, errorMessage } from '@/lib/apiError'
 import type { CheckinMonthDetail } from '@/types'
@@ -25,6 +25,7 @@ import {
   monthLabel,
   optionsTotal,
   rebalanceOptions,
+  slotSummary,
   slotToForm,
 } from './utils'
 
@@ -33,6 +34,7 @@ type SlotTab = 'gift' | 'task'
 const MODAL_WIDTH = 920
 
 const WEIGHT_CONTROL_WIDTH = 220
+const COPY_SELECT_WIDTH = 240
 
 const SLOT_TAB_LABEL: Record<SlotTab, string> = {
   gift: 'Quà',
@@ -72,15 +74,15 @@ interface CheckinSlotModalProps {
   readOnly: boolean
   lockHint?: string
   onClose: () => void
-  onCopy?: () => void
 }
 
-export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose, onCopy }: CheckinSlotModalProps) {
+export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose }: CheckinSlotModalProps) {
   const { message } = App.useApp()
   const { token } = theme.useToken()
   const [form] = Form.useForm<CheckinSlotFormValues>()
   const [tab, setTab] = useState<SlotTab>('gift')
   const [errorTabs, setErrorTabs] = useState<Set<SlotTab>>(new Set())
+  const [copiedFrom, setCopiedFrom] = useState<number | null>(null)
   const saveSlots = useSaveCheckinSlots()
   const setting = useCheckinSetting()
   const current = detail.slots[slot - 1]
@@ -107,6 +109,15 @@ export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose, on
       message.error(errorMessage(err, 'Lưu ô thất bại'))
       if (err instanceof ApiError && err.status === 409) onClose()
     }
+  }
+
+  function copyFrom(source: number) {
+    form.resetFields()
+    form.setFieldsValue(slotToForm(detail.slots[source - 1]))
+    setErrorTabs(new Set())
+    setTab('gift')
+    setCopiedFrom(source)
+    message.info(`Đã lấy nội dung ô ${source}, bấm Lưu để lưu vào ô ${slot}`)
   }
 
   function addGift(add: (value: CheckinGiftFormValue) => void) {
@@ -208,6 +219,18 @@ export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose, on
           </Tooltip>
         </Space>
       ))}
+      {readOnly ? null : (
+        <Select<number>
+          value={copiedFrom ?? undefined}
+          onChange={copyFrom}
+          placeholder="Chép từ ô khác"
+          showSearch={{ optionFilterProp: 'label' }}
+          style={{ marginLeft: 'auto', width: COPY_SELECT_WIDTH }}
+          options={detail.slots
+            .filter((item) => item.slot !== slot)
+            .map((item) => ({ value: item.slot, label: `Ô ${item.slot} · ${slotSummary(item)}` }))}
+        />
+      )}
     </div>
   )
 
@@ -397,23 +420,6 @@ export function CheckinSlotModal({ detail, slot, readOnly, lockHint, onClose, on
       okText="Lưu"
       cancelText={readOnly ? 'Đóng' : 'Huỷ'}
       okButtonProps={{ style: readOnly ? { display: 'none' } : undefined }}
-      footer={(_, { OkBtn, CancelBtn }) => (
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-          {onCopy ? (
-            <Tooltip title={readOnly ? undefined : 'Chép bản đã lưu, thay đổi chưa bấm Lưu sẽ không được chép'}>
-              <Button icon={<CopyOutlined />} onClick={onCopy}>
-                Chép sang ô khác
-              </Button>
-            </Tooltip>
-          ) : (
-            <span />
-          )}
-          <Space>
-            <CancelBtn />
-            <OkBtn />
-          </Space>
-        </div>
-      )}
       confirmLoading={saveSlots.isPending}
       destroyOnHidden
       styles={{ body: { maxHeight: '72vh', overflowY: 'auto', paddingRight: 8 } }}

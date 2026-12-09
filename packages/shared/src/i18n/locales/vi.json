@@ -1371,6 +1371,7 @@
         "day_transfer_in": "Nhận NSD",
         "gift_code": "Mã quà tặng",
         "checkin": "Điểm danh",
+        "icon_delete": "Xoá VIP vĩnh viễn",
         "other": "Khác"
       }
     },
@@ -1415,12 +1416,14 @@
     "toastLocked": "Đã khoá VIP {{name}}",
     "toastUnlocked": "Đã mở khoá VIP {{name}}",
     "toastDeleted": "Đã xoá VIP {{name}}",
+    "toastDeletedReward": "Đã xoá VIP {{name}}, nhận {{days}} NSD",
     "select": "Chọn",
     "selectedCount": "Đã chọn {{count}}",
     "deleteSelected": "Xoá ({{count}})",
     "confirmDeleteManyTitle": "Xoá các biểu tượng VIP?",
     "confirmDeleteMany": "Bạn có muốn xoá {{count}} biểu tượng VIP đã chọn?",
     "toastDeletedMany": "Đã xoá {{count}} biểu tượng VIP",
+    "toastDeletedManyReward": "Đã xoá {{count}} biểu tượng VIP, nhận {{days}} NSD",
     "buy": {
       "titleBuy": "Mua VIP",
       "titleGive": "Tặng VIP",
@@ -2220,7 +2223,8 @@
       "section": {
         "ken": "KEN",
         "vip_days": "NGÀY VIP",
-        "vip_icon": "VIP"
+        "vip_icon": "VIP",
+        "avatar_frame": "KHUNG"
       }
     }
   },

@@ -51,7 +51,13 @@ type BatchDeleteRequest struct {
 }
 
 type BatchDeleteResponse struct {
-	Deleted int `json:"deleted" example:"3"`
+	Deleted    int `json:"deleted" example:"3"`
+	RewardDays int `json:"rewardDays" example:"0"`
+}
+
+type DeleteIconResponse struct {
+	Message    string `json:"message" example:"vip deleted"`
+	RewardDays int    `json:"rewardDays" example:"0"`
 }
 
 type MessageResponse struct {
@@ -221,6 +227,7 @@ type StoreSuccessResponse = utils.BaseResponse[StoreResponse]
 type VipItemSuccessResponse = utils.BaseResponse[VipItem]
 type MessageSuccessResponse = utils.BaseResponse[MessageResponse]
 type BatchDeleteSuccessResponse = utils.BaseResponse[BatchDeleteResponse]
+type DeleteIconSuccessResponse = utils.BaseResponse[DeleteIconResponse]
 type PackageListSuccessResponse = utils.BaseResponse[PackageListResponse]
 type PackageItemSuccessResponse = utils.BaseResponse[PackageItem]
 type BuyPackageSuccessResponse = utils.BaseResponse[BuyPackageResponse]

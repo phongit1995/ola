@@ -7,6 +7,7 @@ import {
   formatRewardKen,
   isKenKind,
   isVipDaysKind,
+  wheelFrameReward,
 } from '@lib';
 import { WheelService } from '@services';
 import type { WheelSpinHistoryFilter, WheelSpinHistoryItem } from '@app-types';
@@ -71,6 +72,14 @@ function useOutcomeLabel() {
           win: true,
           iconUrl: rewardVipDaysUrl,
         };
+      }
+      const frame = wheelFrameReward(
+        item.segmentKind,
+        item.frameId,
+        item.rewardLabel
+      );
+      if (frame != null) {
+        return { text: frame.label, win: true, iconUrl: frame.url };
       }
       return {
         text: item.rewardLabel ?? t('wheelGame.rewardTitle'),

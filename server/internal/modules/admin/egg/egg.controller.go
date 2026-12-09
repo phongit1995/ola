@@ -133,7 +133,7 @@ func (ctrl *Controller) SaveConfig(c *gin.Context) (interface{}, error) {
 // @Produce      json
 // @Security     BearerAuth
 // @Param        userId query string false "Lọc theo user"
-// @Param        categoryType query string false "Lọc theo loại (nothing|vip_icon|ken|vip_days)"
+// @Param        categoryType query string false "Lọc theo loại (nothing|vip_icon|ken|vip_days|avatar_frame)"
 // @Param        outcome query string false "Lọc trúng/trượt (win|miss)"
 // @Param        from query string false "Từ thời gian (RFC3339)"
 // @Param        to query string false "Đến thời gian (RFC3339)"
@@ -152,7 +152,7 @@ func (ctrl *Controller) ListDraws(c *gin.Context) (interface{}, error) {
 	}
 	if raw := c.Query("categoryType"); raw != "" {
 		switch raw {
-		case "nothing", "vip_icon", "ken", "vip_days":
+		case "nothing", "vip_icon", "ken", "vip_days", "avatar_frame":
 			filter.CategoryType = raw
 		default:
 			return nil, utils.NewHTTPError(http.StatusBadRequest, "invalid category type")

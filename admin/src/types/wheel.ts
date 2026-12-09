@@ -7,6 +7,7 @@ export type WheelSegmentKind =
   | 'vip_days'
   | 'vip_item'
   | 'vip_random'
+  | 'avatar_frame'
 
 export interface WheelSegmentOption {
   id: string
@@ -29,6 +30,7 @@ export interface WheelSegment {
   kenMax?: number
   vipDays?: number
   vipTypeId?: number
+  frameId?: string
   isSuperLucky: boolean
   isActive: boolean
   sortOrder: number
@@ -66,6 +68,7 @@ export interface WheelSegmentInput {
   kenMax?: number
   vipDays?: number
   vipTypeId?: number
+  frameId?: string
   isSuperLucky: boolean
   isActive: boolean
   sortOrder: number
@@ -108,6 +111,7 @@ export interface WheelSpin {
   kenAmount?: number
   vipDays?: number
   vipTypeId?: number
+  frameId?: string
   isSuperLucky: boolean
   createdAt: string
 }

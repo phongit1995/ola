@@ -5,4 +5,5 @@ export const EGG_CATEGORY_KIND = {
   vipIcon: 'vip_icon',
   ken: 'ken',
   vipDays: 'vip_days',
+  avatarFrame: 'avatar_frame',
 } as const satisfies Record<string, EggCategoryKind>;

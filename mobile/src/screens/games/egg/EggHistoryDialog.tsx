@@ -9,10 +9,11 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { createTimeFormatter } from '@ola/shared/lib';
+import { createTimeFormatter, eggFrameReward } from '@ola/shared/lib';
 import { EggService } from '@ola/shared/services';
 import type { EggDrawHistoryFilter, EggDrawHistoryItem } from '@ola/shared/types';
 import { Dialog, DialogButton } from '@components/ui/Dialog';
+import { CachedImage } from '@components/ui/CachedImage';
 import { VipIconImage } from '@screens/vip/components/VipIconImage';
 import { eggAssets } from './eggAssets';
 import { DRAWS_PAGE_SIZE } from './constants';
@@ -29,6 +30,7 @@ interface OutcomeView {
   tone: 'win' | 'miss';
   vipTypeId?: number;
   iconSource?: number;
+  frameUrl?: string;
 }
 
 function useOutcomeLabel() {
@@ -38,11 +40,13 @@ function useOutcomeLabel() {
       if (item.categoryType === EGG_CATEGORY_KIND.nothing) {
         return { text: t('eggGame.history.miss'), tone: 'miss' };
       }
+      const frame = eggFrameReward(item.categoryType, item.frameId, item.rewardLabel);
       if (item.isSuperLucky) {
         return {
-          text: t('eggGame.history.superLucky', { reward: item.rewardLabel ?? '' }),
+          text: t('eggGame.history.superLucky', { reward: frame?.label ?? item.rewardLabel ?? '' }),
           tone: 'win',
           vipTypeId: item.vipTypeId,
+          frameUrl: frame?.url,
         };
       }
       if (item.categoryType === EGG_CATEGORY_KIND.ken && item.kenAmount) {
@@ -58,6 +62,9 @@ function useOutcomeLabel() {
           tone: 'win',
           iconSource: eggAssets.vipDays,
         };
+      }
+      if (frame != null) {
+        return { text: frame.label, tone: 'win', frameUrl: frame.url };
       }
       return {
         text: item.rewardLabel ?? t('eggGame.history.win'),
@@ -170,6 +177,12 @@ export function EggHistoryDialog({ onClose }: EggHistoryDialogProps) {
                   ) : outcome.iconSource != null ? (
                     <Image
                       source={outcome.iconSource}
+                      style={{ width: 20, height: 20 }}
+                      resizeMode="contain"
+                    />
+                  ) : outcome.frameUrl != null ? (
+                    <CachedImage
+                      uri={outcome.frameUrl}
                       style={{ width: 20, height: 20 }}
                       resizeMode="contain"
                     />

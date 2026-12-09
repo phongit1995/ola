@@ -7,6 +7,7 @@ import {
   formatOddsPercent,
   portalRoot,
   eggRewardText,
+  eggFrameReward,
 } from '@lib';
 import { EggService } from '@services';
 import type {
@@ -28,7 +29,8 @@ interface EggGiftDialogProps {
 type SectionLabelKey =
   | 'eggGame.gifts.section.ken'
   | 'eggGame.gifts.section.vip_days'
-  | 'eggGame.gifts.section.vip_icon';
+  | 'eggGame.gifts.section.vip_icon'
+  | 'eggGame.gifts.section.avatar_frame';
 
 interface SectionStyle {
   container: string;
@@ -38,23 +40,29 @@ interface SectionStyle {
 }
 
 const SECTION_STYLES: Partial<Record<EggCategoryKind, SectionStyle>> = {
-  ken: {
+  [EGG_CATEGORY_KIND.ken]: {
     container: 'border-[#f0dfb4] bg-[#fdf6e3]',
     pill: 'bg-[#d9a326]',
     text: 'text-[#4a4a4a]',
     labelKey: 'eggGame.gifts.section.ken',
   },
-  vip_days: {
+  [EGG_CATEGORY_KIND.vipDays]: {
     container: 'border-[#cde8d2] bg-[#eef8f0]',
     pill: 'bg-[#2e9e4f]',
     text: 'text-[#2e9e4f]',
     labelKey: 'eggGame.gifts.section.vip_days',
   },
-  vip_icon: {
+  [EGG_CATEGORY_KIND.vipIcon]: {
     container: 'border-[#e3d5ca] bg-[#faf4ef]',
     pill: 'bg-[#7a5230]',
     text: 'text-[#4a4a4a]',
     labelKey: 'eggGame.gifts.section.vip_icon',
+  },
+  [EGG_CATEGORY_KIND.avatarFrame]: {
+    container: 'border-[#e2d4f0] bg-[#f6f0fb]',
+    pill: 'bg-[#8e5bbf]',
+    text: 'text-[#4a4a4a]',
+    labelKey: 'eggGame.gifts.section.avatar_frame',
   },
 };
 
@@ -74,6 +82,9 @@ function RewardIcon({
   }
   if (reward.vipTypeId != null)
     return <VipIcon typeId={reward.vipTypeId} size={40} rounded />;
+  const frame = eggFrameReward(type, reward.frameId);
+  if (frame != null)
+    return <img src={frame.url} alt="" className="h-10 w-10 object-contain" />;
   return null;
 }
 
