@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"ola-chat-server/internal/apperr"
 	"ola-chat-server/internal/models"
+	"ola-chat-server/internal/modules/auth"
 	"ola-chat-server/internal/modules/moderation"
 	"ola-chat-server/internal/modules/session"
 	"ola-chat-server/internal/modules/user"
@@ -31,6 +32,7 @@ const (
 type Service struct {
 	repo       *Repository
 	userRepo   *user.Repository
+	authRepo   *auth.Repository
 	cache      *services.CacheService
 	vipService *vip.Service
 	vipRepo    *vip.Repository
@@ -39,10 +41,11 @@ type Service struct {
 	logger     *zap.SugaredLogger
 }
 
-func NewService(repo *Repository, userRepo *user.Repository, cache *services.CacheService, vipService *vip.Service, vipRepo *vip.Repository, moderationService *moderation.Service, sessions *session.Service, logger *zap.SugaredLogger) *Service {
+func NewService(repo *Repository, userRepo *user.Repository, authRepo *auth.Repository, cache *services.CacheService, vipService *vip.Service, vipRepo *vip.Repository, moderationService *moderation.Service, sessions *session.Service, logger *zap.SugaredLogger) *Service {
 	return &Service{
 		repo:       repo,
 		userRepo:   userRepo,
+		authRepo:   authRepo,
 		cache:      cache,
 		vipService: vipService,
 		vipRepo:    vipRepo,

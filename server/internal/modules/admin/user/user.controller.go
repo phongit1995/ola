@@ -417,6 +417,44 @@ func (ctrl *Controller) UpdateUsername(c *gin.Context) (interface{}, error) {
 	return resp, nil
 }
 
+// @Summary      Update user contact
+// @Description  Change a user's email, phone and date of birth; a saved email is marked verified (admin only)
+// @Tags         admin-user
+// @Accept       json
+// @Produce      json
+// @Security     BearerAuth
+// @Param        id      path string               true "User ID"
+// @Param        request body UpdateContactRequest true "Contact Request"
+// @Success      200  {object}  utils.BaseResponse[UserDetail]
+// @Failure      400  {object}  utils.APIError
+// @Failure      401  {object}  utils.APIError
+// @Failure      403  {object}  utils.APIError
+// @Failure      404  {object}  utils.APIError
+// @Failure      409  {object}  utils.APIError
+// @Router       /admin/users/{id}/contact [patch]
+func (ctrl *Controller) UpdateContact(c *gin.Context) (interface{}, error) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		return nil, utils.NewHTTPError(http.StatusBadRequest, "invalid user id")
+	}
+
+	req, err := utils.BindJSON[UpdateContactRequest](c)
+	if err != nil {
+		return nil, err
+	}
+
+	adminID, ok := middleware.GetAdminID(c)
+	if !ok {
+		return nil, utils.NewHTTPError(http.StatusUnauthorized, "unauthorized")
+	}
+
+	resp, err := ctrl.service.UpdateContact(id, req, adminID)
+	if err != nil {
+		return nil, utils.ServiceError(err)
+	}
+	return resp, nil
+}
+
 // @Summary      Reset user password
 // @Description  Set a new password for a user (admin only)
 // @Tags         admin-user

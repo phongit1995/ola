@@ -30,6 +30,7 @@ func (r *Router) Setup(admin *utils.AppGroup) {
 		users.POST("/:id/vip-days", r.controller.AddVipDays)
 		users.PATCH("/:id/status", r.controller.UpdateStatus)
 		users.PATCH("/:id/username", r.controller.UpdateUsername)
+		users.PATCH("/:id/contact", r.controller.UpdateContact)
 		users.PATCH("/:id/password", r.controller.ResetPassword)
 		users.DELETE("/:id", r.controller.DeleteUser)
 		users.PATCH("/:id/vips/:instanceId", r.controller.UpdateVip)

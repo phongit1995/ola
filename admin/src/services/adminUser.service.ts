@@ -12,6 +12,7 @@ import type {
   GrantUserAvatarFrameRequest,
   GrantVipRequest,
   UpdateItemGrantRequest,
+  UpdateUserContactRequest,
   ListParams,
   ListResult,
   MessageResult,
@@ -144,6 +145,14 @@ export const AdminUserService = {
     const { data } = await http.patch<ApiResponse<AdminUserDetail>>(
       `/admin/users/${id}/username`,
       { username },
+    )
+    return data.data
+  },
+
+  async updateContact(id: string, payload: UpdateUserContactRequest): Promise<AdminUserDetail> {
+    const { data } = await http.patch<ApiResponse<AdminUserDetail>>(
+      `/admin/users/${id}/contact`,
+      payload,
     )
     return data.data
   },
