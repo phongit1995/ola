@@ -2,18 +2,23 @@ package adminuser
 
 import (
 	"errors"
+	"net/http"
 	"time"
 
 	"ola-chat-server/internal/apperr"
 	"ola-chat-server/internal/models"
 	userModule "ola-chat-server/internal/modules/user"
+	"ola-chat-server/internal/utils"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
 
-var errUsernameUnchanged = errors.New("username is unchanged")
+var (
+	errUsernameUnchanged = errors.New("username is unchanged")
+	errEmailTaken        = utils.NewHTTPError(http.StatusConflict, "email already exists")
+)
 
 type Repository struct {
 	db *gorm.DB
@@ -97,6 +102,20 @@ func (r *Repository) FindByIDUnscoped(id uuid.UUID) (*models.User, error) {
 		return nil, err
 	}
 	return &user, nil
+}
+
+func (r *Repository) UpdateContact(id uuid.UUID, fields map[string]interface{}) error {
+	res := r.db.Unscoped().Model(&models.User{}).Where("id = ?", id).Updates(fields)
+	if res.Error != nil {
+		if apperr.IsUniqueViolation(res.Error) {
+			return errEmailTaken
+		}
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return apperr.ErrUserNotFound
+	}
+	return nil
 }
 
 func (r *Repository) SetUsername(id uuid.UUID, username string, adminID uuid.UUID) error {

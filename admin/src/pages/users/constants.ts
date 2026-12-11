@@ -139,3 +139,9 @@ export const ITEM_GRANT_MAX_DAYS = 3650
 export const ITEM_GRANT_EXTEND_DAYS = [1, 7, 30] as const
 
 export const ITEM_GRANT_INITIAL_VALUES = { expiresInDays: null, locked: true }
+
+export const CONTACT_DATE_FORMAT = 'DD/MM/YYYY'
+
+export const CONTACT_DATE_VALUE_FORMAT = 'YYYY-MM-DD'
+
+export const CONTACT_PHONE_MAX_LENGTH = 20

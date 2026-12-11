@@ -29,6 +29,7 @@ import { UserVipHistoryModal } from './UserVipHistoryModal'
 import { UserSessionsModal } from './UserSessionsModal'
 import { UserViolationsModal } from './UserViolationsModal'
 import { EditUsernameModal } from './EditUsernameModal'
+import { EditContactModal } from './EditContactModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
 import { AddVipDaysModal } from './AddVipDaysModal'
 import { UserConversationsModal } from '@/pages/conversations/UserConversationsModal'
@@ -49,10 +50,13 @@ const labelStyle: React.CSSProperties = {
   marginBottom: 4,
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, extra, children }: { title: string; extra?: ReactNode; children: ReactNode }) {
   return (
     <div style={{ marginTop: 14 }}>
-      <div style={labelStyle}>{title}</div>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={labelStyle}>{title}</div>
+        {extra}
+      </div>
       {children}
     </div>
   )
@@ -96,6 +100,7 @@ export function UserDetailModal({ userId, open, onClose }: UserDetailModalProps)
   const [ticketsOpen, setTicketsOpen] = useState(false)
   const [vipHistoryOpen, setVipHistoryOpen] = useState(false)
   const [usernameOpen, setUsernameOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [vipDaysOpen, setVipDaysOpen] = useState(false)
   const [conversationsOpen, setConversationsOpen] = useState(false)
@@ -211,7 +216,14 @@ export function UserDetailModal({ userId, open, onClose }: UserDetailModalProps)
             </div>
           </Section>
 
-          <Section title="Liên hệ">
+          <Section
+            title="Liên hệ"
+            extra={
+              <Button type="text" size="small" icon={<EditOutlined />} onClick={() => setContactOpen(true)}>
+                Sửa
+              </Button>
+            }
+          >
             <Row
               label="Email"
               value={
@@ -389,6 +401,11 @@ export function UserDetailModal({ userId, open, onClose }: UserDetailModalProps)
       userId={userId}
       currentUsername={data?.username}
       onClose={() => setUsernameOpen(false)}
+    />
+    <EditContactModal
+      open={contactOpen}
+      user={data}
+      onClose={() => setContactOpen(false)}
     />
     <ResetPasswordModal
       open={passwordOpen}

@@ -57,6 +57,12 @@ export interface AdminUserDetail extends AdminUserListItem {
   updatedAt?: string
 }
 
+export interface UpdateUserContactRequest {
+  email?: string
+  phone: string
+  dateOfBirth: string
+}
+
 export interface AdminUserSession {
   id: string
   deviceName?: string

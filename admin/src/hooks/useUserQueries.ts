@@ -5,6 +5,7 @@ import type {
   GrantUserAvatarFrameRequest,
   GrantVipRequest,
   UpdateItemGrantRequest,
+  UpdateUserContactRequest,
   ListParams,
   UserListParams,
   UsernameChangeListParams,
@@ -104,6 +105,17 @@ export function useUpdateUsername() {
   return useMutation({
     mutationFn: ({ id, username }: { id: string; username: string }) =>
       AdminUserService.updateUsername(id, username),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [USERS_KEY] })
+    },
+  })
+}
+
+export function useUpdateUserContact() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateUserContactRequest }) =>
+      AdminUserService.updateContact(id, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: [USERS_KEY] })
     },

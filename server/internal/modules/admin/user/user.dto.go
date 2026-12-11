@@ -127,6 +127,12 @@ type UpdateUsernameRequest struct {
 	Username string `json:"username" binding:"required" example:"john_doe"`
 }
 
+type UpdateContactRequest struct {
+	Email       *string `json:"email" binding:"omitempty,max=255" example:"user@gmail.com"`
+	Phone       *string `json:"phone" binding:"omitempty,max=20" example:"0987654321"`
+	DateOfBirth *string `json:"dateOfBirth" example:"1990-01-01"`
+}
+
 type ResetPasswordRequest struct {
 	Password string `json:"password" binding:"required" example:"newpass123"`
 }
