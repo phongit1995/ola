@@ -7,7 +7,7 @@ import { useTycoon } from '../store/useTycoon';
 import { UiAvatar, UiButton } from './Ui';
 
 export function ActionDock() {
-  const { view, you, players, myTurn, replaying, movePending, turnExpired, sendMove } = useTycoon(
+  const { view, you, players, myTurn, replaying, movePending, turnExpired, practice, sendMove } = useTycoon(
     useShallow((s) => ({
       view: s.view,
       you: s.you,
@@ -16,6 +16,7 @@ export function ActionDock() {
       replaying: s.replaying,
       movePending: s.movePending,
       turnExpired: s.turnExpired,
+      practice: s.practice,
       sendMove: s.sendMove,
     })),
   );
@@ -37,7 +38,7 @@ export function ActionDock() {
   );
 
   if (!myTurn || view.finished || me?.bankrupt) return waiting(view.turn, me?.bankrupt ? 'Bạn đã phá sản, đang xem tiếp' : `${players[view.turn]?.name ?? '?'} đang đi`);
-  if (turnExpired) return <div className="ty-dock ty-dock-wait"><span className="ty-dock-wait-text ty-dock-warn">Hết giờ, máy đi thay bạn…</span></div>;
+  if (turnExpired) return <div className="ty-dock ty-dock-wait"><span className="ty-dock-wait-text ty-dock-warn">{practice ? 'Hết giờ, máy đi thay bạn…' : 'Hết giờ, hệ thống đang đi thay bạn…'}</span></div>;
   if (!canAct) return waiting(you, 'Bạn đang đi');
 
   switch (view.phase) {

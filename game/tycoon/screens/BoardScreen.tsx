@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ActionDock } from '../components/ActionDock';
+import { SelfMicButton, SpeakerMenuItem } from '../components/VoiceControls';
 import { AssetsSheet } from '../components/AssetsSheet';
 import { Board } from '../components/Board';
 import { BoardCenter } from '../components/BoardCenter';
@@ -16,7 +17,7 @@ import { LogSheet } from '../components/LogSheet';
 import { attachParticles } from '../fx/particles';
 import { MAX_ROUNDS, TIME_LIMIT_MS } from '../logic/constants';
 import { canBuild } from '../logic/rules-hint';
-import { logLineText, useTycoon } from '../store/useTycoon';
+import { logLineText, turnKey, useTycoon } from '../store/useTycoon';
 import bgUrl from '../assets/lobby/bg-board-pixel.webp';
 import logoUrl from '../assets/lobby/logo.webp';
 
@@ -103,7 +104,19 @@ function useBoardFit(screen: RefObject<HTMLDivElement | null>, chrome: RefObject
   }, [chrome, screen]);
 }
 
+function useCloseOnOutsidePress(onClose: () => void): void {
+  useEffect(() => {
+    const press = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.ty-board-menu')) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', press, true);
+    return () => document.removeEventListener('pointerdown', press, true);
+  }, [onClose]);
+}
+
 function BoardMenu({ onClose }: { onClose: () => void }) {
+  useCloseOnOutsidePress(onClose);
   const { speed, spectating, practice, matchBet, spectators, setSpeed, setRulesOpen, exitMatch, forfeitMatch } = useTycoon(
     useShallow((s) => ({
       speed: s.speed,
@@ -148,6 +161,7 @@ function BoardMenu({ onClose }: { onClose: () => void }) {
           ))}
         </span>
       </div>
+      <SpeakerMenuItem />
       <button
         type="button"
         role="menuitem"
@@ -213,11 +227,21 @@ function useAutoUpgrade(): void {
 const AUTO_END_MS = 700;
 
 function useAutoEndTurn(): void {
-  const { view, you, myTurn, replaying, movePending, turnExpired, sheet, sendMove } = useTycoon(
-    useShallow((s) => ({ view: s.view, you: s.you, myTurn: s.myTurn, replaying: s.replaying, movePending: s.movePending, turnExpired: s.turnExpired, sheet: s.sheet, sendMove: s.sendMove })),
+  const { view, you, myTurn, replaying, movePending, turnExpired, sheet, sendMove, acted } = useTycoon(
+    useShallow((s) => ({
+      view: s.view,
+      you: s.you,
+      myTurn: s.myTurn,
+      replaying: s.replaying,
+      movePending: s.movePending,
+      turnExpired: s.turnExpired,
+      sheet: s.sheet,
+      sendMove: s.sendMove,
+      acted: s.actedTurn === turnKey(s.matchId, s.view),
+    })),
   );
   const me = view?.players[you];
-  const ready = !!view && !!me && myTurn && view.phase === 'manage' && !view.finished && !me.bankrupt && !replaying && !movePending && !turnExpired && !sheet;
+  const ready = !!view && !!me && myTurn && acted && view.phase === 'manage' && !view.finished && !me.bankrupt && !replaying && !movePending && !turnExpired && !sheet;
   const moveCount = view?.moveCount ?? -1;
   useEffect(() => {
     if (!ready) return;
@@ -242,6 +266,7 @@ export function BoardScreen() {
       toggleSound: s.toggleSound,
       openSheet: s.openSheet,
       skipReplay: s.skipReplay,
+      selfId: s.players[s.you]?.id ?? '',
     })),
   );
   const [menuOpen, setMenuOpen] = useState(false);
@@ -272,7 +297,7 @@ export function BoardScreen() {
     <div ref={screen} className="ty-screen ty-board-screen" style={{ '--ty-board-bg': `url(${bgUrl})` } as CSSProperties}>
       <header ref={top} className="ty-s6-top">
         <img className="ty-s6-logo" src={logoUrl} alt="Cờ Tỷ Phú" draggable={false} />
-        <span className="ui-chip ty-s6-roundchip" aria-label={`Vòng ${round} trên ${MAX_ROUNDS}`}>
+        <span className={`ui-chip ty-s6-roundchip${round >= MAX_ROUNDS - 2 && !state.result ? ' ty-s6-roundchip-late' : ''}`} aria-label={`Vòng ${round} trên ${MAX_ROUNDS}`}>
           <span id="ty-s6-round">
             {round >= MAX_ROUNDS ? 'Vòng cuối' : 'Vòng'} {round}/{MAX_ROUNDS}
           </span>
@@ -312,6 +337,7 @@ export function BoardScreen() {
           </span>
         </button>
         <UiIconButton icon="history" label="Diễn biến" size="sm" onClick={() => state.openSheet({ kind: 'log' })} />
+        {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
         {state.practice || state.spectating ? null : (
           <UiIconButton
             icon="chat"

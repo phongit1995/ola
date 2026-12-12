@@ -192,9 +192,9 @@ export const useRoomList = create<RoomListState>((set, get) => {
     set({ pendingId: request.kind === 'create' ? 'create' : request.room.id });
     pendingTimer = setTimeout(() => fail(NETWORK_ERROR), REQUEST_TIMEOUT_MS);
     if (request.kind === 'create')
-      session.createRoom(request.input.bet, request.input.password || undefined, request.input.maxPlayers, request.input.allowSpectators);
+      session.createRoom(request.input.bet, request.input.password || undefined, request.input.maxPlayers, request.input.allowSpectators, request.input.voice);
     else if (request.kind === 'spectate') {
-      if (!tycoon().watchMatch(request.room.matchId ?? '')) fail(NETWORK_ERROR);
+      if (!tycoon().watchMatch(request.room.matchId ?? '', request.room.voice === true)) fail(NETWORK_ERROR);
     } else session.joinRoom(request.room.id, request.password);
   }
 

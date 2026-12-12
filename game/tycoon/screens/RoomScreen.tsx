@@ -5,6 +5,8 @@ import bgUrl from '../assets/lobby/bg-board-pixel.webp';
 import { ChatInput, ChatLog } from '../components/ChatLog';
 import { RoomIcon } from '../components/RoomIcon';
 import { TyIcon } from '../components/TyIcon';
+import { PeerVoiceBadge, SelfMicButton, SelfVoiceBadge } from '../components/VoiceControls';
+import { MicIcon } from '../../src/ui/VoiceIcons';
 import { KenBadge, UiAvatar, UiButton, UiIconButton } from '../components/Ui';
 import { MIN_PLAYERS } from '../logic/constants';
 import { chatAuthor } from '../helpers/chat';
@@ -24,7 +26,7 @@ function RoomSeats({ room, selfId, onKick }: { room: RoomStateData; selfId: stri
               <span className="ty-wait-plus" aria-hidden="true">
                 <TyIcon name="plus" size={18} />
               </span>
-              <span>Ghế trống</span>
+              <span>Đang chờ...</span>
             </li>
           );
         }
@@ -32,7 +34,10 @@ function RoomSeats({ room, selfId, onKick }: { room: RoomStateData; selfId: stri
         return (
           <li key={member.id} className={`ty-wait-seat ${member.ready || member.owner ? 'ty-wait-seat-on' : ''}`} style={{ '--seat': seatColor(seat) } as CSSProperties}>
             {onKick && !member.owner ? <UiIconButton icon="user-minus" size="sm" label={`Mời @${member.name} ra khỏi bàn`} className="ty-wait-kick" onClick={() => onKick(member.id)} /> : null}
-            <UiAvatar src={avatarIconUrl(member.vipType)} size={60} ring={seatColor(seat)} />
+            <span className="ty-wait-av">
+              <UiAvatar src={avatarIconUrl(member.vipType)} size={60} ring={seatColor(seat)} />
+              {self ? <SelfVoiceBadge userId={member.id} /> : <PeerVoiceBadge userId={member.id} name={`@${member.name}`} />}
+            </span>
             <b className="ty-wait-name">
               @{member.name}
               {self ? <small> (bạn)</small> : null}
@@ -102,7 +107,7 @@ export function RoomScreen() {
   return (
     <div className="ty-wait" style={{ '--ty-lb-bg': `url(${bgUrl})` } as CSSProperties}>
       <header className="ty-wait-top">
-        <button type="button" className="ty-rooms-round" aria-label="Rời bàn" onClick={leaveRoom}>
+        <button type="button" className="ty-rooms-round" aria-label="Thoát bàn" onClick={leaveRoom}>
           <RoomIcon name="chevron-left" />
         </button>
         <span className="ty-wait-title">
@@ -116,6 +121,11 @@ export function RoomScreen() {
             ) : (
               <span className="ui-chip">Giao lưu</span>
             )}
+            {room.voice ? (
+              <span className="ui-chip" aria-label="Bàn có voice chat">
+                <MicIcon className="ty-chip-svg" />
+              </span>
+            ) : null}
             {room.locked ? (
               <span className="ui-chip" aria-label="Bàn có mật khẩu">
                 <TyIcon name="lock" size={14} />
@@ -130,7 +140,8 @@ export function RoomScreen() {
       <RoomChat room={room} selfId={selfId} />
 
       <footer className="ty-wait-actions">
-        <UiButton onClick={leaveRoom}>Rời bàn</UiButton>
+        <SelfMicButton userId={selfId} className="ty-wait-mic" />
+        <UiButton onClick={leaveRoom}>Thoát bàn</UiButton>
         {isOwner ? (
           <UiButton
             tone="gold"
@@ -154,7 +165,7 @@ export function RoomScreen() {
               setReady(!me?.ready);
             }}
           >
-            {me?.ready ? 'Bỏ sẵn sàng' : 'Sẵn sàng'}
+            {me?.ready ? 'Hủy sẵn sàng' : 'Sẵn sàng'}
           </UiButton>
         )}
       </footer>

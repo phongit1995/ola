@@ -3,6 +3,7 @@ import { formatKen } from '../helpers/format';
 import { avatarIconUrl } from '../helpers/player';
 import { roomAction, roomSeatsLabel, type TycoonRoom } from '../helpers/room';
 import { RoomIcon } from './RoomIcon';
+import { MicIcon } from '../../src/ui/VoiceIcons';
 
 interface RoomRowProps {
   room: TycoonRoom;
@@ -22,6 +23,12 @@ export function RoomRow({ room, pendingId, onJoin, onWatch }: RoomRowProps) {
       <span className="ty-room-owner">
         <img className="ty-room-avatar" src={avatarIconUrl(room.ownerVipType)} alt="" draggable={false} />
         <span className="ty-room-name">{owner}</span>
+        {room.voice ? (
+          <>
+            <MicIcon className="ty-room-voice" />
+            <span className="ty-visually-hidden">, có voice chat</span>
+          </>
+        ) : null}
         {room.locked ? (
           <>
             <RoomIcon name="lock-gold" className="ty-room-lock" />

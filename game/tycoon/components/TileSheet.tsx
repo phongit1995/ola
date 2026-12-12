@@ -184,7 +184,7 @@ export function TileSheet({ idx }: { idx: number }) {
           <img className="ty-buildnow-art" src={levelArt(1)} alt="" draggable={false} />
           <p className="ty-buy-ask">Xây Nhà luôn không?</p>
           <p className="ty-buildnow-rent">
-            Người khác dẵm vào trả <b>{formatMoney(tile.rent?.[1] ?? 0)}</b> thay vì {formatMoney(currentRent(view, idx))}
+            Người khác giẫm vào trả <b>{formatMoney(tile.rent?.[1] ?? 0)}</b> thay vì {formatMoney(currentRent(view, idx))}
           </p>
           <p className="ty-buildnow-note">Biệt thự, Khách sạn: lần sau đáp lại ô này mới nâng tiếp.</p>
           {houseShort > 0 ? <p className="ty-sheet-reason">Thiếu {formatMoney(houseShort)}</p> : null}

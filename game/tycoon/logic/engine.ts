@@ -576,11 +576,11 @@ export function bankrupt(s: GameState, seat: number, creditor: number, amount = 
   push(s, { kind: 'bankrupt', by: seat, creditor: toCreditor ? creditor : -1, tiles, ...(amount > 0 ? { amount } : {}) });
   s.pendingDebts = s.pendingDebts.filter((d) => d.by !== seat);
   if (s.turn === seat) s.card = null;
+  if (toCreditor && checkInstantWin(s, creditor)) return;
   if (activeSeats(s).length <= 1) {
     finish(s, 'last');
     return;
   }
-  if (toCreditor && checkInstantWin(s, creditor)) return;
   if (s.phase === 'debt' && s.debt && s.debt.by === seat) {
     resolveDebt(s);
     return;

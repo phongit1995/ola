@@ -9,6 +9,19 @@ export function seatColor(seat: number): string {
   return SEAT_COLORS[seat] ?? SEAT_COLORS[0];
 }
 
+export const BOT_LEVEL_LABEL = { easy: 'Dễ', normal: 'Thường', hard: 'Khó' } as const;
+
+export function outLabel(row: { bankrupt: boolean; quit: boolean }): string | null {
+  if (row.quit) return 'Bỏ cuộc';
+  if (row.bankrupt) return 'Phá sản';
+  return null;
+}
+
+export function resultTitle(place: number, out: string | null): string {
+  if (place === 1) return 'Tỷ phú số 1!';
+  return out ?? `Hạng ${place}`;
+}
+
 export function placeLabel(place: number, playerCount: number): string {
   if (place === 1) return 'Tỷ phú số 1';
   if (place === playerCount) return 'Hạng cuối';

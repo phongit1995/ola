@@ -10,7 +10,7 @@ Lập 11/11/2026. Mục tiêu: "Vào bàn" chơi thật với người qua serve
 | Thanh toán bàn cược 2–4 người | Xong ở server; migration `20261101000002_game_ken_delta_per_seat` **chưa chạy** trên dev/prod |
 | Client | **Đã nối (11/11, chưa commit lúc ghi):** store chỉ nói chuyện với `GameSession`; online qua `joinGame('tycoon')`, chơi với máy qua session giả `practice.ts`. Danh sách bàn, phòng chờ, lịch sử, BXH gọi server thật; đã xoá `roomMock` / `historyMock` / `leaderboardMock` |
 | Màn phòng chờ S5 | Có: `screens/RoomScreen.tsx` (ghế, sẵn sàng, bắt đầu, mời ra, chat phòng) |
-| Người xem | Server chặn (`SPECTATE_NOT_SUPPORTED`), cờ `allowSpectators` chưa có |
+| Người xem | Xong (12/11): theo cờ `allowSpectators` của từng bàn, xem mục việc đã làm bên dưới |
 | Lịch sử / BXH riêng tycoon | Một phần (05 §9.1, §9.2): bảng thắng dùng chung Tiến Lên đã chạy; thiếu `end_reason`, bảng cấp độ, `me` |
 
 Protocol đầy đủ ở [05 §5–§9](./05-gameplay-rules-and-protocol.md#5-state-server-json--snapshot-redis-full-state-không-bao-giờ-gửi-client), thiết lập bàn ở [11](./11-room-settings.md). Kế hoạch này chỉ chia việc và chốt cách làm phía client.

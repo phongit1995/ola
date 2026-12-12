@@ -18,10 +18,11 @@ import { useTycoon } from '../store/useTycoon';
 import { LobbyTopbar } from './LobbyTopbar';
 
 export function LobbyScreen() {
-  const { profile, online, lobbyFocus, setRoomsOpen, setSetupOpen, setRulesOpen, setLeaderboardOpen, setHistoryOpen, clearLobbyFocus, exitGame } = useTycoon(
+  const { profile, online, lobbyFocus, setRoomsOpen, setSetupOpen, setRulesOpen, setLeaderboardOpen, setHistoryOpen, clearLobbyFocus, exitGame, retryOnline } = useTycoon(
     useShallow((s) => ({
       profile: s.profile,
       online: s.online,
+      retryOnline: s.retryOnline,
       lobbyFocus: s.lobbyFocus,
       setRoomsOpen: s.setRoomsOpen,
       setSetupOpen: s.setSetupOpen,
@@ -35,6 +36,7 @@ export function LobbyScreen() {
   const historyRef = useRef<HTMLButtonElement>(null);
   const leaderboardRef = useRef<HTMLButtonElement>(null);
   const loading = profile === null && online === 'connecting';
+  const offline = online !== 'ready';
 
   useEffect(() => {
     if (!lobbyFocus) return;
@@ -75,21 +77,31 @@ export function LobbyScreen() {
         <nav className="ty-lb-menu" aria-label="Menu sảnh">
           <div className="ty-lb-cta">
             <img className="ty-lb-cta-rays" src={ctaRaysUrl} alt="" draggable={false} />
-            <button type="button" className="ty-lb-btn ty-lb-btn-gold" onClick={() => setRoomsOpen(true)}>
+            <button type="button" className="ty-lb-btn ty-lb-btn-gold" disabled={offline} onClick={() => setRoomsOpen(true)}>
               <img src={diceUrl} alt="" draggable={false} />
               <span>Vào bàn</span>
             </button>
             <img className="ty-lb-cta-rays" src={ctaRaysUrl} alt="" draggable={false} />
           </div>
+          {offline ? (
+            <p className="ty-lb-offline" role="status">
+              <span>{online === 'connecting' ? 'Đang kết nối máy chủ…' : 'Mất kết nối máy chủ'}</span>
+              {online === 'offline' ? (
+                <button type="button" className="ty-lb-retry" onClick={retryOnline}>
+                  Thử lại
+                </button>
+              ) : null}
+            </p>
+          ) : null}
           <button type="button" className="ty-lb-btn ty-lb-btn-mint" onClick={() => setSetupOpen(true)}>
             <img src={botUrl} alt="" draggable={false} />
             <span>Chơi với máy</span>
           </button>
-          <button ref={historyRef} type="button" className="ty-lb-btn ty-lb-btn-paper" onClick={() => setHistoryOpen(true)}>
+          <button ref={historyRef} type="button" className="ty-lb-btn ty-lb-btn-paper" disabled={offline} onClick={() => setHistoryOpen(true)}>
             <img src={historyUrl} alt="" draggable={false} />
             <span>Lịch sử</span>
           </button>
-          <button ref={leaderboardRef} type="button" className="ty-lb-btn ty-lb-btn-paper" onClick={() => setLeaderboardOpen(true)}>
+          <button ref={leaderboardRef} type="button" className="ty-lb-btn ty-lb-btn-paper" disabled={offline} onClick={() => setLeaderboardOpen(true)}>
             <img src={leaderboardUrl} alt="" draggable={false} />
             <span>Bảng xếp hạng</span>
           </button>

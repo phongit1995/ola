@@ -227,11 +227,17 @@ export function confettiBurst(at: Point, count: number, colors: string[], power 
   }
 }
 
+function gameFrame(): { left: number; width: number } {
+  const rect = document.querySelector('.ty-app')?.getBoundingClientRect();
+  return rect && rect.width > 0 ? { left: rect.left, width: rect.width } : { left: 0, width: innerWidth };
+}
+
 export function confettiRain(colors: string[], count: number): void {
+  const frame = gameFrame();
   for (let i = 0; i < count; i++) {
     add({
       kind: 'confetti',
-      x: Math.random() * innerWidth,
+      x: frame.left + Math.random() * frame.width,
       y: -14,
       vx: (Math.random() - 0.5) * 1.6,
       vy: 2 + Math.random() * 2.2,

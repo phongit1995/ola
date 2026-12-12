@@ -4,7 +4,7 @@ import { cardById } from '../logic/board';
 import { animate } from '../fx/runtime';
 import { cubeTransform, DIE_FACES } from '../helpers/dice';
 import { seatColor } from '../helpers/player';
-import { useTycoon, type FeedLine } from '../store/useTycoon';
+import { turnKey, useTycoon, type FeedLine } from '../store/useTycoon';
 import { cardArt } from './art';
 import { TurnRing, URGENT_SECONDS } from './TurnRing';
 import { MoneyBadge, UiAvatar, UiButton } from './Ui';
@@ -96,7 +96,7 @@ function TurnChip() {
   );
 }
 
-const FEED_KEEP = 3;
+const FEED_KEEP = 2;
 
 function Feed() {
   const { feed, players, matchSeq } = useTycoon(useShallow((s) => ({ feed: s.feed, players: s.players, matchSeq: s.matchSeq })));
@@ -126,15 +126,24 @@ function Feed() {
   );
 }
 
+const CARD_AUTO_ACK_MS = 6000;
+
 function CardBox() {
-  const { cardFx, view, you, myTurn, replaying, movePending, sendMove } = useTycoon(
-    useShallow((s) => ({ cardFx: s.cardFx, view: s.view, you: s.you, myTurn: s.myTurn, replaying: s.replaying, movePending: s.movePending, sendMove: s.sendMove })),
+  const { cardFx, view, you, myTurn, replaying, movePending, sendMove, acted } = useTycoon(
+    useShallow((s) => ({ cardFx: s.cardFx, view: s.view, you: s.you, myTurn: s.myTurn, replaying: s.replaying, movePending: s.movePending, sendMove: s.sendMove, acted: s.actedTurn === turnKey(s.matchId, s.view) })),
   );
+  const canAck = !!cardFx && myTurn && view?.phase === 'card' && view.turn === you && !replaying;
+  const autoAck = canAck && acted && !movePending;
+  const cardSeq = cardFx?.seq ?? -1;
+  useEffect(() => {
+    if (!autoAck) return;
+    const timer = setTimeout(() => sendMove({ type: 'CARD_ACK' }), CARD_AUTO_ACK_MS);
+    return () => clearTimeout(timer);
+  }, [autoAck, cardSeq, sendMove]);
   if (!cardFx) return null;
   const chance = cardFx.deck === 'chance';
   const label = chance ? 'CƠ HỘI' : 'KHÍ VẬN';
   const card = cardById(cardFx.id);
-  const canAck = myTurn && view?.phase === 'card' && view.turn === you && !replaying;
   const amount = card?.effect === 'cash' ? card.amount ?? 0 : null;
   return (
     <div className="ty-s6-cardbox" id="ty-s6-cardbox" key={cardFx.seq}>
@@ -176,6 +185,11 @@ export function BoardCenter() {
       </div>
       <TurnChip />
       <Dice hidden={hideDice} />
+      {canAct && view.phase === 'roll' ? (
+        <p className="ty-s6-hint">
+          <b>Thắng ngay:</b> <span>3 nhóm · 1 cạnh · 4 sân bay</span>
+        </p>
+      ) : null}
       {hideDice ? <p className="ty-s6-say">{view.phase === 'festival' ? 'Chạm thành phố của bạn để mở Lễ hội · thuê ×2' : 'Chạm ô bất kỳ để đi tới'}</p> : null}
       <Feed />
       <CardBox />

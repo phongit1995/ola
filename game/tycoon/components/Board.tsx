@@ -9,6 +9,7 @@ import { seatColor, SEAT_TINTS } from '../helpers/player';
 import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
 import { houseArt, PIXEL_ART } from './art';
+import { groupColor } from './DeedParts';
 import { TileMark, type TileMarkName } from './TileMark';
 import { Token } from './Token';
 import { TILE_ART } from './tileArt';
@@ -92,6 +93,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             top: `${rect.y}%`,
             width: `${rect.w}%`,
             height: `${rect.h}%`,
+            ...(property ? { '--grp': groupColor(tile.idx) } : {}),
             ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner) } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
@@ -124,17 +126,13 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                   </span>
                 ) : null}
                 {text ? (
-                  <span className={`ty-s6-price ${owned ? 'ty-s6-rent' : ''}`}>
+                  <span className={`ty-s6-price ${owned ? 'ty-s6-rent' : ''}`} data-owner-dot={owned ? '' : undefined}>
                     {text}
-                    {property || tile.kind === 'go' ? <i className="ui-coin ty-s6-coin" aria-hidden="true" /> : null}
                   </span>
                 ) : null}
               </span>
               <span className="ty-s6-houses" data-houses>
                 {house ? <img src={house} alt="" draggable={false} /> : null}
-              </span>
-              <span className="ty-s6-flag" data-owner-dot>
-                {owned ? <img className="ui-sprite" src={PIXEL_ART.flag} alt="" draggable={false} /> : null}
               </span>
               {festival === tile.idx ? <img className="ty-s6-fest ui-sprite" src={PIXEL_ART.lantern} alt="" draggable={false} /> : null}
               <span className="ty-s6-trail" data-trail />
@@ -160,7 +158,6 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             <span key={`price-${tile.idx}`} className="ty-s6-pricelayer" style={style} aria-hidden="true">
               <span className={`ty-s6-price ty-s6-price-${tile.kind} ${owned ? 'ty-s6-rent' : ''}`}>
                 {text}
-                {tile.kind === 'street' || tile.kind === 'station' || tile.kind === 'go' ? <i className="ui-coin ty-s6-coin" aria-hidden="true" /> : null}
               </span>
             </span>
           );

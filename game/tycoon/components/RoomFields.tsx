@@ -33,9 +33,10 @@ interface SwitchRowProps {
   hint: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
+  disabled?: boolean;
 }
 
-export function SwitchRow({ label, hint, checked, onChange }: SwitchRowProps) {
+export function SwitchRow({ label, hint, checked, onChange, disabled = false }: SwitchRowProps) {
   const labelId = useId();
   const hintId = useId();
   return (
@@ -55,6 +56,7 @@ export function SwitchRow({ label, hint, checked, onChange }: SwitchRowProps) {
         aria-checked={checked}
         aria-labelledby={labelId}
         aria-describedby={hintId}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
       >
         <span className="ty-room-switch-text" aria-hidden="true">
