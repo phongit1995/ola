@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from '
 import { useShallow } from 'zustand/react/shallow';
 import { BOARD } from '../logic/board';
 import { winThreats, type WinThreat } from '../logic/rules-hint';
-import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, TAX_RATE } from '../logic/constants';
+import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, SIDE_TILES, TAX_RATE } from '../logic/constants';
 import { tileRect, type Side } from '../helpers/boardGeometry';
 import { pawnLayout } from '../helpers/pawnLayout';
-import { seatColor, SEAT_TINTS } from '../helpers/player';
+import { seatColor, SEAT_INKS, SEAT_TINTS } from '../helpers/player';
 import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
 import { houseArt, PIXEL_ART } from './art';
@@ -79,7 +79,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
           const property = tile.kind === 'street' || tile.kind === 'station';
           const owned = owner >= 0 && property;
           const corner = rect.side === 'corner';
-          const art = TILE_ART[tile.idx];
+          const art = corner ? TILE_ART[tile.idx] : undefined;
           const mark = MARK_BY_KIND[tile.kind];
           const text = owned ? rentLabel(tiles, tile.idx, festival) : caption(tile.idx);
           const pickable = (choosingFestival && tile.kind === 'street' && owner === you) || (choosingTravel && tile.idx !== view?.players[you]?.pos);
@@ -94,7 +94,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             width: `${rect.w}%`,
             height: `${rect.h}%`,
             ...(property ? { '--grp': groupColor(tile.idx) } : {}),
-            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner) } : {}),
+            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner] } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
           return (
@@ -106,7 +106,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                 `ty-s6-side-${SIDE_CLASS[rect.side]}`,
                 `ty-s6-kind-${tile.kind}`,
                 owned ? 'ty-s6-owned' : '',
-                occupied.has(tile.idx) ? 'ty-s6-occupied' : '',
+                houses > 0 && occupied.has(tile.idx) ? 'ty-s6-crowded' : '',
                 dim ? 'ty-s6-dim' : '',
                 pickable ? 'ty-s6-pick' : '',
                 festival === tile.idx ? 'ty-s6-festive' : '',
@@ -147,26 +147,11 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             </button>
           );
         })}
-        {BOARD.filter((tile) => occupied.has(tile.idx)).map((tile) => {
-          const rect = tileRect(tile.idx);
-          const owner = tiles[tile.idx]?.owner ?? -1;
-          const owned = owner >= 0 && (tile.kind === 'street' || tile.kind === 'station');
-          const text = owned ? rentLabel(tiles, tile.idx, festival) : caption(tile.idx);
-          if (!text) return null;
-          const style = { left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%`, ...(owned ? { '--owner': seatColor(owner) } : {}) } as CSSProperties;
-          return (
-            <span key={`price-${tile.idx}`} className="ty-s6-pricelayer" style={style} aria-hidden="true">
-              <span className={`ty-s6-price ty-s6-price-${tile.kind} ${owned ? 'ty-s6-rent' : ''}`}>
-                {text}
-              </span>
-            </span>
-          );
-        })}
         {positions.map((pos, seat) => {
           const spot = spots[seat];
           if (!spot) return null;
           const active = turn === seat && idle && !view?.finished;
-          return <Token key={seat} seat={seat} tile={pos} x={spot.x} y={spot.y} z={spot.z} active={active} offer={active && view?.phase === 'decide'} />;
+          return <Token key={seat} seat={seat} tile={pos} corner={tilesOf[seat] % SIDE_TILES === 0} x={spot.x} y={spot.y} z={spot.z} active={active} offer={active && view?.phase === 'decide'} />;
         })}
       </div>
       {children}

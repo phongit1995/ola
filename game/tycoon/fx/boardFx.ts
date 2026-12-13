@@ -1,7 +1,6 @@
 import { BOARD_SIZE, JAIL_TILE } from '../logic/constants';
 import { seatColor, SEAT_TINTS } from '../helpers/player';
-import { pawnLayout, type PawnSpot } from '../helpers/pawnLayout';
-import { tileCenter } from '../helpers/boardGeometry';
+import { pawnLayout, pawnSpot, type PawnSpot } from '../helpers/pawnLayout';
 import { cubeTransform } from '../helpers/dice';
 import { playSound } from '../audio';
 import { coinFlight, coinFountain, confettiBurst, confettiRain, dust, ring, shards, sparks } from './particles';
@@ -239,7 +238,7 @@ export async function walkPawn({ seat, from, count, positions, bankrupt, turn, c
 
   const points: Point[] = [{ x: 0, y: 0 }];
   for (let i = 1; i < count; i++) {
-    const center = tileCenter(tileAt(i));
+    const center = pawnSpot(tileAt(i));
     points.push({ x: (center.x - start.x) * perX, y: (center.y - start.y) * perY });
   }
   points.push({ x: (end.x - start.x) * perX, y: (end.y - start.y) * perY });

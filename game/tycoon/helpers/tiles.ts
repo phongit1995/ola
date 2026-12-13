@@ -3,6 +3,7 @@ import { FESTIVAL_MULTIPLIER, LEVEL_NAMES, STATION_RENT } from '../logic/constan
 import type { TileState } from '../logic/types';
 
 export const TILE_SHORT_NAME: Record<number, string> = {
+  5: 'Ban Mê',
   12: 'Thuế',
   31: 'TP. HCM',
 };

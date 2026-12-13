@@ -799,9 +799,12 @@ button:focus-visible,
 }
 
 .ty-lb-btn:disabled {
-  opacity: 0.6;
   cursor: not-allowed;
-  filter: grayscale(0.4);
+  filter: grayscale(1);
+  color: color-mix(in srgb, var(--ty-lb-navy) 55%, var(--ty-lb-paper));
+}
+.ty-lb-btn:disabled img {
+  opacity: 0.55;
 }
 
 .ty-lb-offline {
@@ -1015,7 +1018,7 @@ button:focus-visible,
 /* ---------- Room list S3 ---------- */
 
 .ty-rooms {
-  --ty-rooms-cols: minmax(0, 1fr) 76px 54px 86px;
+  --ty-rooms-cols: minmax(0, 1fr) 76px 50px 80px;
   --ty-rooms-raise: 0 3px 0 rgba(31, 42, 68, 0.35);
   align-items: stretch;
   padding: calc(28px + var(--ty-safe-top)) 12px calc(14px + var(--ty-safe-bottom));
@@ -1158,14 +1161,14 @@ button:focus-visible,
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-right: 6px;
+  gap: 4px;
+  padding-right: 4px;
 }
 
 .ty-room-avatar {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border-radius: 28%;
   object-fit: contain;
 }
@@ -1217,7 +1220,7 @@ button:focus-visible,
 
 .ty-room-seats {
   justify-self: center;
-  min-width: 46px;
+  min-width: 42px;
   height: 27px;
   display: inline-flex;
   align-items: center;
@@ -1471,7 +1474,10 @@ button:focus-visible,
 
 @media (max-width: 380px) {
   .ty-rooms {
-    --ty-rooms-cols: minmax(0, 1fr) 70px 50px 80px;
+    --ty-rooms-cols: minmax(0, 1fr) 68px 44px 80px;
+  }
+  .ty-room-act {
+    font-size: 14px;
   }
 
   .ty-room-row,

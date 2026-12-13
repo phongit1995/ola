@@ -207,35 +207,35 @@
 }
 .ty-s6-side-b[style*='--grp']::before {
   inset: -1px -1px auto;
-  height: calc(var(--u) * 1.1);
+  height: calc(var(--u) * 1.6);
   border-radius: calc(var(--u) * 0.9) calc(var(--u) * 0.9) 0 0;
 }
 .ty-s6-side-t[style*='--grp']::before {
   inset: auto -1px -1px;
-  height: calc(var(--u) * 1.1);
+  height: calc(var(--u) * 1.6);
   border-radius: 0 0 calc(var(--u) * 0.9) calc(var(--u) * 0.9);
 }
 .ty-s6-side-l[style*='--grp']::before {
   inset: -1px -1px -1px auto;
-  width: calc(var(--u) * 1.1);
+  width: calc(var(--u) * 1.6);
   border-radius: 0 calc(var(--u) * 0.9) calc(var(--u) * 0.9) 0;
 }
 .ty-s6-side-r[style*='--grp']::before {
   inset: -1px auto -1px -1px;
-  width: calc(var(--u) * 1.1);
+  width: calc(var(--u) * 1.6);
   border-radius: calc(var(--u) * 0.9) 0 0 calc(var(--u) * 0.9);
 }
 .ty-s6-side-b .ty-s6-tile-body {
-  padding-top: calc(var(--u) * 1.3);
+  padding-top: calc(var(--u) * 1.8);
 }
 .ty-s6-side-t .ty-s6-tile-body {
-  padding-bottom: calc(var(--u) * 1.3);
+  padding-bottom: calc(var(--u) * 1.8);
 }
 .ty-s6-side-l .ty-s6-tile-body {
-  padding-right: calc(var(--u) * 1.3);
+  padding-right: calc(var(--u) * 1.8);
 }
 .ty-s6-side-r .ty-s6-tile-body {
-  padding-left: calc(var(--u) * 1.3);
+  padding-left: calc(var(--u) * 1.8);
 }
 .ty-s6-owned {
   background: var(--own);
@@ -290,7 +290,7 @@
   overflow: hidden;
   max-width: 100%;
   flex: none;
-  font-size: calc(var(--u) * 2.45);
+  font-size: calc(var(--u) * 2.75);
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.01em;
@@ -298,11 +298,20 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+.ty-s6-tile:not(.ty-s6-side-c) .ty-s6-tile-body {
+  justify-content: space-evenly;
+}
+.ty-s6-side-l .ty-s6-tile-name,
+.ty-s6-side-r .ty-s6-tile-name {
+  font-size: calc(var(--u) * 2.45);
+  line-height: 1.08;
+}
 .ty-s6-side-c .ty-s6-tile-name {
-  font-size: calc(var(--u) * 2.2);
+  font-size: calc(var(--u) * 2.05);
   line-height: 1.3;
   padding-top: calc(var(--u) * 0.2);
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
+  white-space: nowrap;
   text-transform: uppercase;
 }
 .ty-s6-art {
@@ -344,7 +353,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 0.4);
-  font-size: calc(var(--u) * 2.35);
+  font-size: calc(var(--u) * 2.6);
   font-weight: 900;
   line-height: 1.1;
   color: var(--ui-ink-2);
@@ -363,37 +372,11 @@
 .ty-s6-kind-tax .ty-s6-price {
   color: var(--ty-coral);
 }
-.ty-s6-occupied .ty-s6-tile-body .ty-s6-price {
-  visibility: hidden;
-}
-.ty-s6-pricelayer {
-  position: absolute;
-  z-index: 59;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  padding: calc(var(--u) * 0.35) calc(var(--u) * 0.3);
-  pointer-events: none;
-}
-.ty-s6-pricelayer .ty-s6-price {
-  padding: 0 calc(var(--u) * 0.7);
-  border-radius: 999px;
-  background: var(--ty-paper-light);
-  box-shadow: 0 0 0 1px var(--ty-navy);
-}
-.ty-s6-pricelayer .ty-s6-price-go {
-  color: var(--ty-jade);
-}
-.ty-s6-pricelayer .ty-s6-price-tax {
-  color: var(--ty-coral);
-}
-.ty-s6-rent,
-.ty-s6-pricelayer .ty-s6-rent {
+.ty-s6-rent {
   padding: 0 calc(var(--u) * 0.7);
   border-radius: 999px;
   background: var(--owner);
-  color: var(--ui-white);
+  color: var(--owner-ink, var(--ui-white));
   box-shadow: 0 0 0 1px var(--ty-navy);
 }
 .ty-s6-kind-festival {
@@ -410,10 +393,11 @@
   z-index: 4;
   display: flex;
   pointer-events: none;
+  transition: transform 0.24s var(--ui-out);
 }
 .ty-s6-houses img {
   display: block;
-  height: calc(var(--u) * 4.6);
+  height: calc(var(--u) * 5);
   width: auto;
   filter: drop-shadow(0 1px 0 rgba(14, 22, 34, 0.45));
 }
@@ -436,6 +420,21 @@
   right: calc(100% + var(--u) * 0.2);
   top: 50%;
   transform: translateY(-58%);
+}
+.ty-s6-side-b.ty-s6-crowded .ty-s6-houses,
+.ty-s6-side-t.ty-s6-crowded .ty-s6-houses {
+  transform: translateX(calc(-50% + var(--u) * 5));
+}
+.ty-s6-side-l.ty-s6-crowded .ty-s6-houses,
+.ty-s6-side-r.ty-s6-crowded .ty-s6-houses {
+  transform: translateY(calc(-58% + var(--u) * 4.6));
+}
+.ty-s6-side-l .ty-s6-houses img,
+.ty-s6-side-r .ty-s6-houses img {
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 6.4);
+  object-fit: contain;
+  object-position: 50% 100%;
 }
 
 .ty-s6-flag {
@@ -467,9 +466,9 @@
 .ty-s6-fest {
   position: absolute;
   z-index: 5;
-  bottom: calc(var(--u) * 0.2);
-  right: calc(var(--u) * -0.4);
-  height: calc(var(--u) * 5);
+  top: calc(var(--u) * -0.9);
+  right: calc(var(--u) * -0.9);
+  height: calc(var(--u) * 4);
   width: auto;
   transform-origin: 50% 0;
   animation: ty-lantern 1.6s ease-in-out infinite;
@@ -548,8 +547,8 @@
 
 .ty-s6-pawn {
   position: absolute;
-  width: calc(var(--u) * 7.4);
-  height: calc(var(--u) * 7.4);
+  width: calc(var(--u) * 6.6);
+  height: calc(var(--u) * 6.6);
   transform: translate(-50%, -50%);
   transition:
     left 0.24s var(--ui-out),
@@ -576,17 +575,19 @@
   height: 100%;
   object-fit: contain;
   object-position: 50% 100%;
-  filter: drop-shadow(0 0 1px var(--ui-white)) drop-shadow(0 0 1px var(--ui-white)) drop-shadow(0 2px 1px rgba(14, 22, 34, 0.4));
+  filter: drop-shadow(0 0 0.6px var(--ui-white)) drop-shadow(0 0 0.8px var(--seat)) drop-shadow(0 0 0.8px var(--seat)) drop-shadow(0 0 0.6px var(--seat)) drop-shadow(0 2px 1px rgba(14, 22, 34, 0.5));
 }
 .ty-s6-pshadow {
   position: absolute;
   left: 50%;
   bottom: calc(var(--u) * -0.7);
-  width: 84%;
-  height: calc(var(--u) * 1.8);
+  width: 92%;
+  height: calc(var(--u) * 2.2);
   border-radius: 50%;
   background: var(--seat);
-  box-shadow: 0 0 0 1.5px var(--ty-navy);
+  box-shadow:
+    0 0 0 1.5px var(--ui-white),
+    0 0 0 3px var(--ty-navy);
   transform: translateX(-50%);
 }
 .ty-s6-phalo {
@@ -604,6 +605,9 @@
 .ty-s6-pawn-active .ty-s6-phalo {
   opacity: 1;
   animation: ty-arrow 0.9s ease-in-out infinite;
+}
+.ty-s6-pawn-corner .ty-s6-phalo {
+  display: none;
 }
 .ty-s6-pawn-active .ty-s6-pbody {
   animation: ty-pawn-bob 1s ease-in-out infinite;
@@ -668,13 +672,13 @@
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
 }
 .ty-s6-deck-chance {
-  top: calc(var(--u) * 1.6);
+  top: calc(var(--u) * 17);
   left: calc(var(--u) * 1.6);
   background: linear-gradient(160deg, #ff9a52, var(--ui-chance));
   transform: rotate(-6deg);
 }
 .ty-s6-deck-chest {
-  top: calc(var(--u) * 1.6);
+  top: calc(var(--u) * 17);
   right: calc(var(--u) * 1.6);
   background: linear-gradient(160deg, #6cc6f5, var(--ui-chest));
   transform: rotate(6deg);
@@ -946,7 +950,7 @@
   padding: 3px 12px;
   border-radius: 12px;
   background: color-mix(in srgb, var(--ty-paper-deep) 45%, var(--ty-paper-light));
-  color: color-mix(in srgb, var(--ty-navy) 72%, transparent);
+  color: var(--ty-navy);
   font-family: var(--ty-font);
   font-size: 12.5px;
   font-weight: 600;
@@ -972,6 +976,7 @@
   list-style: none;
 }
 .ty-s6-fline {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -992,9 +997,10 @@
   padding: 0 4px;
   border: 0;
   background: none;
-  font-size: 11.5px;
-  font-weight: 600;
-  opacity: 0.55;
+  color: var(--ui-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.85;
   box-shadow: none;
 }
 .ty-s6-fline-old img {
@@ -1214,10 +1220,15 @@
 }
 .ty-s6-av-pawn {
   display: block;
-  width: 18px;
-  height: 18px;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border: 2px solid var(--seat);
+  border-radius: 50%;
+  background: var(--ui-white);
   object-fit: contain;
-  filter: drop-shadow(0 0 1px var(--ui-white)) drop-shadow(0 0 1px var(--ui-white));
+  box-shadow: 0 0 0 1.5px var(--ty-navy);
 }
 .ty-s6-pod-copy {
   display: contents;
@@ -1246,7 +1257,7 @@
   border: 1px solid var(--ty-paper-deep);
   border-radius: 999px;
   background: var(--ty-paper-light);
-  color: color-mix(in srgb, var(--ty-navy) 70%, transparent);
+  color: var(--ty-navy);
   font-family: var(--ty-font);
   font-size: 10px;
   font-weight: 800;
@@ -2095,7 +2106,7 @@ button.ty-level-card:focus-visible {
   color: var(--ui-mute);
   text-transform: uppercase;
 }
-@container (max-width: 300px) {
+@container (max-width: 340px) {
   .ty-level-card {
     padding: 7px 2px 6px;
   }
@@ -2280,7 +2291,7 @@ button.ty-level-card:focus-visible {
 }
 .ty-logx-text b {
   font-weight: 900;
-  color: var(--seat);
+  color: var(--seat-ink, var(--seat));
 }
 .ty-logx-money {
   flex: none;
@@ -2931,10 +2942,10 @@ button.ty-level-card:focus-visible {
   }
   .ty-s6-pods[data-count] .ty-s6-av-pawn {
     position: absolute;
-    left: -9px;
-    top: -9px;
-    width: 20px;
-    height: 20px;
+    left: -10px;
+    top: -10px;
+    width: 26px;
+    height: 26px;
   }
   .ty-s6-pods[data-count] .ty-s6-pod-name {
     font-size: 14px;

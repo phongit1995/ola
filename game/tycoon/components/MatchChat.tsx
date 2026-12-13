@@ -8,7 +8,7 @@ import wowUrl from '../../caro/assets/reactions/wow.webp';
 import sadUrl from '../../caro/assets/reactions/sad.webp';
 import angryUrl from '../../caro/assets/reactions/angry.webp';
 import { chatAuthor } from '../helpers/chat';
-import { seatColor } from '../helpers/player';
+import { seatColor, seatTextColor } from '../helpers/player';
 import { useTycoon } from '../store/useTycoon';
 import { BottomSheet } from './BottomSheet';
 import { ChatInput, ChatLog } from './ChatLog';
@@ -65,7 +65,7 @@ export function ChatSheet() {
           return (
             <p className="ty-chat-line">
               <i className="ty-seat-badge" style={{ background: seat >= 0 ? seatColor(seat) : undefined }} aria-hidden="true" />
-              <b style={{ color: seat >= 0 ? seatColor(seat) : undefined }}>{chatAuthor(msg, meId)}:</b> {msg.text}
+              <b style={{ color: seat >= 0 ? seatTextColor(seat) : undefined }}>{chatAuthor(msg, meId)}:</b> {msg.text}
             </p>
           );
         }}
