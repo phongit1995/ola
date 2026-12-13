@@ -183,6 +183,7 @@ export interface WalkOptions {
   positions: number[];
   bankrupt: boolean[];
   turn: number;
+  built?: ReadonlySet<number>;
   commit: () => void;
   alive: () => boolean;
   dir?: 1 | -1;
@@ -208,14 +209,14 @@ function fireLanding(tile: number): void {
 }
 
 // Cả quãng đường là một animation liền, không ghép từng bước, để không có khoảng hở giữa các ô.
-export async function walkPawn({ seat, from, count, positions, bankrupt, turn, commit, alive, dir = 1 }: WalkOptions): Promise<void> {
+export async function walkPawn({ seat, from, count, positions, bankrupt, turn, built, commit, alive, dir = 1 }: WalkOptions): Promise<void> {
   const pawn = pawnEl(seat);
   const tileAt = (i: number) => (((from + dir * i) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
   const to = tileAt(count);
-  const start: PawnSpot | undefined = pawnLayout(positions, bankrupt, turn)[seat];
+  const start: PawnSpot | undefined = pawnLayout(positions, bankrupt, turn, built)[seat];
   const landing = [...positions];
   landing[seat] = to;
-  const end: PawnSpot | undefined = pawnLayout(landing, bankrupt, turn)[seat];
+  const end: PawnSpot | undefined = pawnLayout(landing, bankrupt, turn, built)[seat];
   const parent = pawn?.offsetParent as HTMLElement | null;
   if (reducedMotion() || count <= 0 || !pawn || !parent || !start || !end) {
     commit();

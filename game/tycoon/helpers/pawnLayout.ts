@@ -7,13 +7,16 @@ export interface PawnSpot {
   scale: number;
 }
 
-export const PAWN_SIZE = 6.6;
+export const PAWN_SIZE = 6.2;
+export const HOUSE_SHARE_SCALE = 0.9;
+export const HOUSE_SHARE_SHIFT = 2.6;
 
 const CROWD_SCALE = [1, 1, 0.82, 0.7, 0.7];
 const CORNER_SCALE = [1, 1, 0.8, 0.66, 0.6];
-const ROAD = CORNER + 2.6;
-const FOOT_TOP = CORNER + 4;
-const FOOT_BOTTOM = 100 - CORNER - 0.8;
+const ROAD = CORNER + 2.4;
+const FOOT_TOP = CORNER + 4.6;
+const FOOT_BOTTOM = 100 - CORNER - 0.1;
+const NO_HOUSES: ReadonlySet<number> = new Set();
 const LIFT = PAWN_SIZE / 2;
 const CORNER_DROP = -0.7;
 
@@ -70,7 +73,24 @@ function crowdOffsets(idx: number, count: number, size: number): { x: number; y:
   return slots.map(([a, c]) => (side === 'left' || side === 'right' ? { x: c * across, y: a * along } : { x: a * along, y: c * across }));
 }
 
-export function pawnLayout(positions: number[], bankrupt: boolean[], turn: number): (PawnSpot | undefined)[] {
+export function builtTiles(tiles: readonly ({ houses?: number } | undefined)[]): Set<number> {
+  const built = new Set<number>();
+  tiles.forEach((tile, idx) => {
+    if ((tile?.houses ?? 0) > 0) built.add(idx);
+  });
+  return built;
+}
+
+function sharesWithHouse(idx: number, count: number, built: ReadonlySet<number>): boolean {
+  return count === 1 && built.has(idx) && tileRect(idx).side !== 'corner';
+}
+
+function houseShareOffset(idx: number): { x: number; y: number } {
+  const side = tileRect(idx).side;
+  return side === 'left' || side === 'right' ? { x: 0, y: -HOUSE_SHARE_SHIFT } : { x: -HOUSE_SHARE_SHIFT, y: 0 };
+}
+
+export function pawnLayout(positions: number[], bankrupt: boolean[], turn: number, built: ReadonlySet<number> = NO_HOUSES): (PawnSpot | undefined)[] {
   const byTile = new Map<number, number[]>();
   positions.forEach((pos, seat) => {
     if (bankrupt[seat]) return;
@@ -80,8 +100,9 @@ export function pawnLayout(positions: number[], bankrupt: boolean[], turn: numbe
   byTile.forEach((seats, tile) => {
     seats.sort((a, b) => Number(a === turn) - Number(b === turn) || a - b);
     const base = pawnSpot(tile);
-    const scale = crowdScale(tile, seats.length);
-    const offsets = crowdOffsets(tile, seats.length, PAWN_SIZE * scale);
+    const shared = sharesWithHouse(tile, seats.length, built);
+    const scale = shared ? HOUSE_SHARE_SCALE : crowdScale(tile, seats.length);
+    const offsets = shared ? [houseShareOffset(tile)] : crowdOffsets(tile, seats.length, PAWN_SIZE * scale);
     seats.forEach((seat, order) => {
       const y = base.y + offsets[order].y;
       spots[seat] = {

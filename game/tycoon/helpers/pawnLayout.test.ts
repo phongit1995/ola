@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CORNER, tileCenter, tileRect } from './boardGeometry';
-import { PAWN_SIZE, pawnLayout, pawnSpot } from './pawnLayout';
+import { builtTiles, HOUSE_SHARE_SCALE, PAWN_SIZE, pawnLayout, pawnSpot } from './pawnLayout';
 
 describe('tileRect', () => {
   it('đặt 4 góc theo chiều đi của bàn', () => {
@@ -56,6 +56,34 @@ describe('pawnLayout', () => {
     expect(spots[0]!.x).toBeCloseTo(tileCenter(0).x);
     expect(spots[1]).toMatchObject(pawnSpot(8));
     expect(Math.abs(spots[1]!.y - tileCenter(8).y)).toBeLessThan(1);
+  });
+
+  it('một quân đứng một mình không lấn vào viền khung giữa', () => {
+    const inner = CORNER + 6.4 - 0.9;
+    const spots = pawnLayout([5, 13, 21, 27], noneOut, -1);
+    const half = PAWN_SIZE / 2;
+    expect(spots[0]!.x + half).toBeLessThanOrEqual(inner);
+    expect(spots[1]!.y + half + 0.7).toBeLessThanOrEqual(inner);
+    expect(spots[2]!.x - half).toBeGreaterThanOrEqual(100 - inner);
+    expect(spots[3]!.y - half + PAWN_SIZE * 0.13).toBeGreaterThanOrEqual(100 - inner);
+  });
+
+  it('một quân đứng ở ô có nhà thì nhường nửa sau của ô cho nhà, vẫn nằm trong ô', () => {
+    const built = builtTiles(Array.from({ length: 32 }, (_, idx) => ({ houses: [5, 13, 21, 27].includes(idx) ? 1 : 0 })));
+    const spots = pawnLayout([5, 13, 21, 27], noneOut, -1, built);
+    const half = (PAWN_SIZE * HOUSE_SHARE_SCALE) / 2;
+    spots.forEach((spot, seat) => {
+      const tile = [5, 13, 21, 27][seat];
+      const rect = tileRect(tile);
+      const vertical = rect.side === 'left' || rect.side === 'right';
+      const along = vertical ? spot!.y : spot!.x;
+      const start = vertical ? rect.y : rect.x;
+      const center = start + (vertical ? rect.h : rect.w) / 2;
+      expect(spot!.scale).toBe(HOUSE_SHARE_SCALE);
+      expect(along + half).toBeLessThanOrEqual(center + 0.6);
+      expect(along - half).toBeGreaterThanOrEqual(start - 0.3);
+    });
+    expect(pawnLayout([5, 5], [false, false], 0, built)[0]!.scale).not.toBe(HOUSE_SHARE_SCALE);
   });
 
   it('bỏ qua quân đã phá sản', () => {

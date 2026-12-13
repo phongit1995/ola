@@ -370,6 +370,9 @@
   display: block;
   height: calc(var(--u) * 5);
   width: auto;
+  transition:
+    width 0.24s var(--ui-out),
+    height 0.24s var(--ui-out);
   filter: drop-shadow(0 1px 0 rgba(14, 22, 34, 0.45));
 }
 .ty-s6-side-b .ty-s6-houses {
@@ -392,6 +395,30 @@
   top: 50%;
   transform: translateY(-58%);
 }
+.ty-s6-side-l .ty-s6-houses img,
+.ty-s6-side-r .ty-s6-houses img {
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 6.4);
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.ty-s6-side-b.ty-s6-shared .ty-s6-houses,
+.ty-s6-side-t.ty-s6-shared .ty-s6-houses {
+  transform: translateX(calc(-50% + var(--u) * 2.9));
+}
+.ty-s6-side-b.ty-s6-shared .ty-s6-houses img,
+.ty-s6-side-t.ty-s6-shared .ty-s6-houses img {
+  height: calc(var(--u) * 3.4);
+}
+.ty-s6-side-l.ty-s6-shared .ty-s6-houses,
+.ty-s6-side-r.ty-s6-shared .ty-s6-houses {
+  transform: translateY(calc(-50% + var(--u) * 2.9));
+}
+.ty-s6-side-l.ty-s6-shared .ty-s6-houses img,
+.ty-s6-side-r.ty-s6-shared .ty-s6-houses img {
+  width: calc(var(--u) * 4.6);
+  height: calc(var(--u) * 4.4);
+}
 .ty-s6-side-b.ty-s6-crowded .ty-s6-houses,
 .ty-s6-side-t.ty-s6-crowded .ty-s6-houses {
   transform: translateX(calc(-50% + var(--u) * 5));
@@ -399,13 +426,6 @@
 .ty-s6-side-l.ty-s6-crowded .ty-s6-houses,
 .ty-s6-side-r.ty-s6-crowded .ty-s6-houses {
   transform: translateY(calc(-58% + var(--u) * 4.6));
-}
-.ty-s6-side-l .ty-s6-houses img,
-.ty-s6-side-r .ty-s6-houses img {
-  width: calc(var(--u) * 5);
-  height: calc(var(--u) * 6.4);
-  object-fit: contain;
-  object-position: 50% 100%;
 }
 
 
@@ -515,8 +535,8 @@
 
 .ty-s6-pawn {
   position: absolute;
-  width: calc(var(--u) * 6.6 * var(--pscale, 1));
-  height: calc(var(--u) * 6.6 * var(--pscale, 1));
+  width: calc(var(--u) * 6.2 * var(--pscale, 1));
+  height: calc(var(--u) * 6.2 * var(--pscale, 1));
   transform: translate(-50%, -50%);
   transition:
     left 0.24s var(--ui-out),
@@ -602,14 +622,14 @@
 .ty-s6-board::before {
   content: '';
   position: absolute;
-  inset: calc(13.6% + var(--u) * 2.6);
+  inset: calc(13.6% + var(--u) * 3.2);
   border: calc(var(--u) * 0.35) dashed rgba(255, 211, 77, 0.35);
   border-radius: 6px;
   pointer-events: none;
 }
 .ty-s6-inner {
   position: absolute;
-  inset: calc(13.6% + var(--u) * 5.2);
+  inset: calc(13.6% + var(--u) * 6.4);
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -643,13 +663,13 @@
 }
 .ty-s6-deck-chance {
   top: calc(var(--u) * 17);
-  left: calc(var(--u) * 2.4);
+  left: calc(var(--u) * 1.6);
   background: linear-gradient(160deg, #ff9a52, var(--ui-chance));
   transform: rotate(-6deg);
 }
 .ty-s6-deck-chest {
   top: calc(var(--u) * 17);
-  right: calc(var(--u) * 2.4);
+  right: calc(var(--u) * 1.6);
   background: linear-gradient(160deg, #6cc6f5, var(--ui-chest));
   transform: rotate(6deg);
 }

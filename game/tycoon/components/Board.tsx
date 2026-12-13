@@ -4,7 +4,7 @@ import { BOARD } from '../logic/board';
 import { winThreats, type WinThreat } from '../logic/rules-hint';
 import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, SIDE_TILES, TAX_RATE } from '../logic/constants';
 import { tileRect, type Side } from '../helpers/boardGeometry';
-import { pawnLayout } from '../helpers/pawnLayout';
+import { builtTiles, pawnLayout } from '../helpers/pawnLayout';
 import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_TINTS } from '../helpers/player';
 import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
@@ -65,8 +65,11 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
   const choosingTravel = idle && myTurn && view?.phase === 'travel';
   const bankrupt = positions.map((_, seat) => Boolean(view?.players[seat]?.bankrupt));
   const tilesOf = positions.map((pos) => ((pos % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE);
-  const spots = pawnLayout(tilesOf, bankrupt, turn);
-  const occupied = new Set(tilesOf.filter((_, seat) => !bankrupt[seat]));
+  const spots = pawnLayout(tilesOf, bankrupt, turn, builtTiles(tiles));
+  const standing = new Map<number, number>();
+  tilesOf.forEach((tile, seat) => {
+    if (!bankrupt[seat]) standing.set(tile, (standing.get(tile) ?? 0) + 1);
+  });
 
   return (
     <div className="ty-s6-board" id="ty-s6-board" role="group" aria-label="Bàn cờ tỷ phú">
@@ -106,7 +109,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                 `ty-s6-side-${SIDE_CLASS[rect.side]}`,
                 `ty-s6-kind-${tile.kind}`,
                 owned ? 'ty-s6-owned' : '',
-                houses > 0 && occupied.has(tile.idx) ? 'ty-s6-crowded' : '',
+                houses > 0 && standing.has(tile.idx) ? (standing.get(tile.idx) === 1 ? 'ty-s6-shared' : 'ty-s6-crowded') : '',
                 dim ? 'ty-s6-dim' : '',
                 pickable ? 'ty-s6-pick' : '',
                 festival === tile.idx ? 'ty-s6-festive' : '',

@@ -11,6 +11,7 @@ import type { BotLevel, Move, Step, TileState, TycoonView } from '../logic/types
 import { MAX_BOTS, botName, type BotSetupItem } from '../helpers/bot';
 import { errorText, roomClosedText } from '../helpers/errorText';
 import { formatMoney } from '../helpers/format';
+import { builtTiles } from '../helpers/pawnLayout';
 import { botHistoryEntry, saveBotHistory } from '../helpers/history';
 import { avatarIconUrl } from '../helpers/player';
 import botAvatarUrl from '../assets/lobby/ill-bot.webp';
@@ -623,6 +624,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
           positions,
           bankrupt: view?.players.map((p) => p.bankrupt) ?? [],
           turn: view?.turn ?? -1,
+          built: builtTiles(get().tiles),
           commit: () => commitPosition(step.by, to),
           alive,
         });
@@ -644,6 +646,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
           positions,
           bankrupt: view?.players.map((p) => p.bankrupt) ?? [],
           turn: view?.turn ?? -1,
+          built: builtTiles(get().tiles),
           commit: () => commitPosition(step.by, to),
           alive,
         });
