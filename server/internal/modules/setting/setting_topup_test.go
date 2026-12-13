@@ -2,6 +2,7 @@ package setting
 
 import (
 	"testing"
+	"time"
 
 	"ola-chat-server/internal/models"
 )
@@ -30,7 +31,7 @@ func TestTopupConfigQuoteKen(t *testing.T) {
 		{1_000_000_000, 20, 200_000_000, 1_200_000_000},
 	}
 	for _, tc := range cases {
-		quote := cfg.QuoteKen(tc.amount)
+		quote := cfg.QuoteKen(tc.amount, time.Now())
 		if quote.Base != tc.amount || quote.BonusPercent != tc.percent || quote.Bonus != tc.bonus || quote.Total != tc.total {
 			t.Fatalf("amount %d: got %+v, want percent=%d bonus=%d total=%d", tc.amount, quote, tc.percent, tc.bonus, tc.total)
 		}
@@ -38,7 +39,7 @@ func TestTopupConfigQuoteKen(t *testing.T) {
 }
 
 func TestTopupConfigQuoteKenWithoutTiers(t *testing.T) {
-	quote := DefaultTopupConfig().QuoteKen(70_000)
+	quote := DefaultTopupConfig().QuoteKen(70_000, time.Now())
 	if quote.Total != 70_000 || quote.Bonus != 0 || quote.BonusPercent != 0 {
 		t.Fatalf("expected 1:1 without tiers, got %+v", quote)
 	}

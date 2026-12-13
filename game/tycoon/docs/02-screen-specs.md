@@ -47,7 +47,7 @@ CTA online disabled khi `lobbyPhase !== 'ready'`. Chơi với máy, Luật chơi
 
 ### 2.3 Modal Chơi với máy (`BotSetupModal`)
 
-**Trạng thái: đã dựng UI ngày 23/10/2026 (`components/BotSetupModal.tsx`).** Ảnh [mở mới 1 bot](./screens/s2-lobby/modal-bot-01-one-bot.webp) và [đủ 3 bot](./screens/s2-lobby/modal-bot-02-three-bots.webp); chỗ docs khác ảnh ở [S2 §11](./screens/s2-lobby/README.md#11-modal-chơi-với-máy). Mức độ lưu vào `SeatInfo.level` và `botMove` chơi theo mức đó từ 12/11/2026 ([05 §12](./05-gameplay-rules-and-protocol.md#12-máy-chơi-và-mức-độ-bản-chơi-với-máy)); nhãn mức ở pod S6/S9 chưa làm. Thiết kế mới dưới đây thay hoàn toàn bộ chọn số máy `1 · 2 · 3` và danh sách Bác Tỷ/Cô Ngân/Anh Tèo của đặc tả trước.
+**Trạng thái: đã dựng UI ngày 23/10/2026 (`components/BotSetupModal.tsx`).** Ảnh [mở mới 1 bot](./screens/s2-lobby/modal-bot-01-one-bot.webp) và [đủ 3 bot](./screens/s2-lobby/modal-bot-02-three-bots.webp); chỗ docs khác ảnh ở [S2 §11](./screens/s2-lobby/README.md#11-modal-chơi-với-máy). Mức độ lưu vào `SeatInfo.level` và `botMove` chơi theo mức đó từ 12/11/2026 ([05 §12](./05-gameplay-rules-and-protocol.md#12-máy-chơi-và-mức-độ-bản-chơi-với-máy)); nhãn mức ở pod S6/S9 đã làm 12/12/2026 (bàn 4 người xếp 4 cột ở màn ≤ 520 px ẩn pill vì không đủ chỗ, tên truy cập vẫn đọc mức). Thiết kế mới dưới đây thay hoàn toàn bộ chọn số máy `1 · 2 · 3` và danh sách Bác Tỷ/Cô Ngân/Anh Tèo của đặc tả trước.
 
 Mở từ nút `Chơi với máy` ở S2. Mỗi lần mở từ sảnh luôn tạo danh sách mới gồm **1 bot, tên `Bot 1`, mức `Thường`**. Thêm từng bot bằng nút bên dưới, tối đa **3 bot** (ván 2–4 người kể cả bạn). Số lượng chỉ là thông tin đọc, **không có chip, dropdown hay ô nhập chọn số lượng**. Chơi offline, không cược, không người xem ([11](./11-room-settings.md)).
 
@@ -198,7 +198,7 @@ Toast theo O6: một dòng, tự ẩn 2,5 s. Các lỗi khi bấm `Xem` ở [11 
 
 ## S5. Phòng chờ (pregame)
 
-Render trong BoardScreen với `boardMode = 'pregame'`: bàn cờ hiện mờ 40% phía dưới, panel ghế đè giữa.
+**Đã làm (11/11, chốt 12/12/2026):** màn riêng `screens/RoomScreen.tsx` trên nền phố (không render bàn mờ phía dưới như bản thiết kế đầu): header nút lùi + `Bàn của @owner` + chip số người / cược / khóa, lưới ghế, khung **Trò chuyện** liền trong màn (không cần ChatDrawer), chân màn `Thoát bàn` + nút theo vai. Lý do giữ màn riêng: chat phòng chờ luôn thấy, không phải mở thêm lớp.
 
 ### 5.1 Panel ghế (340 × auto, paper, radius 28)
 - Title `Bàn của @owner` + badge chỗ `3/4` + icon khóa; chip `Cược {bet} KEN` hoặc `Giao lưu` (11 §1.3).

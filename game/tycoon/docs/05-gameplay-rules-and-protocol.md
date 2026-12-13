@@ -1,7 +1,7 @@
 # 05 — Gameplay: luật v1, bàn 32 ô, thẻ bài, state, protocol
 
 > **Hiện trạng (15/11/2026):** server `server/internal/game/games/tycoon/` là luật chuẩn (đã đăng ký engine, phí `TYCOON_COMMISSION_PERCENT`, BXH dùng nhánh thắng của Tiến Lên). Client **đã nối online**: `store/useTycoon.ts` gọi `joinGame('tycoon')`; bản chơi với máy chạy `logic/engine.ts` (bản port 1:1 của Go) + bot `logic/bot.ts` trong session giả `practice.ts`. Parity Go ↔ TS:
-- `go generate ./internal/game/games/tycoon` sinh `game/tycoon/logic/constants.gen.ts` (hằng số + `BOARD_DATA` + `CARD_DATA`) và `testdata/parity.json` (3 ván chơi theo seed, mỗi ván tối đa 120 nước + 7 tình huống hiếm: Sinh nhật nhiều con nợ, con nợ/người rút thẻ bỏ cuộc, phạt tù bắt buộc khi thiếu tiền, phá sản chuyển đất thành thắng ngay, chủ ô bỏ cuộc lúc đang được mời mua lại, Sinh nhật thành thắng ngay) — tổng **10 ván / 496 nước** (15/11/2026). Sửa luật/giá chỉ sửa Go rồi sinh lại, không sửa tay `constants.gen.ts`.
+- `go generate ./internal/game/games/tycoon` sinh `game/tycoon/logic/constants.gen.ts` (hằng số + `BOARD_DATA` + `CARD_DATA`) và `testdata/parity.json` (3 ván chơi theo seed, mỗi ván tối đa 120 nước + 7 tình huống hiếm: Sinh nhật nhiều con nợ, con nợ/người rút thẻ bỏ cuộc, phạt tù bắt buộc khi thiếu tiền, phá sản chuyển đất thành thắng ngay, chủ ô bỏ cuộc lúc đang được mời mua lại, Sinh nhật thành thắng ngay) — tổng **10 ván / 499 nước** (12/12/2026). Sửa luật/giá chỉ sửa Go rồi sinh lại, không sửa tay `constants.gen.ts`.
 - Kiểm fixture đã commit: `logic/parity.test.ts` (vitest, chơi lại từng nước bằng `engine.ts`, so steps + mã lỗi + state) hoặc `node game/scripts/tycoon-parity.mjs` (bundle `logic/engine.ts` bằng esbuild; exit 1 nếu lệch).
 - Kiểm lớn, không commit file: `cd server && go run ./cmd/tycoongen -stress /tmp/tycoon-stress.json -games 300` rồi `node game/scripts/tycoon-parity.mjs /tmp/tycoon-stress.json` — 305 ván / 75.099 nước (có state sau mỗi nước, ~130 MB). Kết quả 01/11/2026: 0 lệch.
 
@@ -170,7 +170,7 @@ Pha `debt` (§4.5) chèn vào bất cứ chỗ nào phải trả tiền mà `cas
 | Tình huống | Kết quả | `MATCH_OVER.reason` | `rankings` |
 |---|---|---|---|
 | Thắng ngay (§4.3c) | người đó thắng (`winner`, `endReason = groups \| line \| airports`) | `win` | người thắng, rồi người còn lại theo tài sản, rồi `bankruptOrder` đảo ngược |
-| Chỉ còn 1 người chưa phá sản (`last`) | người đó thắng | `win` | người thắng, rồi `bankruptOrder` đảo ngược |
+| Chỉ còn 1 người chưa phá sản (`last`) | người đó thắng. Nếu người cuối phá sản **cho** người còn lại và số đất nhận về đủ điều kiện thắng ngay thì tính là thắng ngay (`groups`/`line`/`airports`, có `winner`), không phải `last` (sửa 12/12/2026) | `win` | người thắng, rồi `bankruptOrder` đảo ngược |
 | Hết `MAX_ROUNDS` = 30 vòng (`rounds`, kiểm tra ở END_TURN của người cuối cùng trong vòng) | xếp theo **tổng tài sản** giảm dần | `win` | người còn trong ván xếp theo tài sản giảm dần, hòa tài sản thì seat thấp hơn đứng trên; sau đó người đã phá sản/bỏ cuộc theo `bankruptOrder` đảo ngược (phá sản sau xếp trên) |
 | Hết 25 phút tính từ đầu ván (`time`) | như hết vòng | `win` | như hết vòng. Kết thúc ở **đầu lượt kế tiếp** sau khi hết giờ (không cắt giữa lượt): chỉ tính khi lượt đã chuyển sang seat khác (`isNewTurn`); nộp phạt / dùng thẻ ra tù rồi gieo, hay gieo lại khi ra đôi vẫn là lượt cũ. Bản chơi với máy đếm giờ ở client (`endByTime`); bản online server đếm |
 | 2 người, 1 người quit/forfeit | người còn lại thắng | `forfeit`/`timeout`/`disconnect` | engine quyết |
@@ -198,7 +198,7 @@ Pha `debt` (§4.5) chèn vào bất cứ chỗ nào phải trả tiền mà `cas
   "debt": null,                        // {creditor, amount, by} khi phase=debt
   "card": null,                        // {deck, id} khi phase=card (chờ ACK)
   "festival": -1,                      // idx thành phố đang có Lễ hội, -1 = chưa có
-  "bought": -1,                        // idx ô vừa mua trong lần đáp này (chưa được BUILD), -1 = không có
+  "bought": -1,                        // idx ô vừa mua trong lần đáp này (chỉ được BUILD tới Nhà), -1 = không có
   "chanceDeck": [3, 7, 0, ...],        // id còn lại theo thứ tự rút — ẨN
   "chestDeck": [...],                  // ẨN
   "rng": "<uint64 splitmix64>",        // ẨN
@@ -232,7 +232,7 @@ Giống state nhưng **bỏ** `rng`, `chanceDeck`, `chestDeck`; thêm `you`, `ch
 | `TAKEOVER` / `DECLINE` | takeover | — | luật §4.3b; lỗi `tycoon:takeover_hotel` / `tycoon:not_takeover` / `tycoon:no_cash` |
 | `FESTIVAL` / `DECLINE` | festival | idx (FESTIVAL) | luật §4.3d; lỗi `tycoon:not_street` / `tycoon:not_owner` |
 | `TRAVEL` | travel | idx | luật §4.3d; lỗi `tycoon:invalid_tile` nếu là ô đang đứng. `DECLINE` ở pha travel = không bay |
-| `CARD_ACK` | card | — | đóng thẻ; hết 6 s client tự gửi |
+| `CARD_ACK` | card | — | đóng thẻ; hết 6 s client tự gửi, chỉ khi người chơi đã tự bấm trong lượt này (lượt treo máy để server đóng thẻ khi hết giờ) |
 | `BUILD` | manage | idx | luật §4.4 |
 | `SELL_HOUSE` | manage, debt | idx | |
 | `PAY_DEBT` | debt | — | cần `cash ≥ amount` |
@@ -256,7 +256,7 @@ Thẻ "Sinh nhật" có thể khiến người **không tới lượt** thiếu 
 | `TurnKeeper` | `KeepTurn` = `turn` chưa đổi sau Apply | giữ lượt cả chuỗi pha; đôi → giữ tiếp |
 | `TurnOrder` | `NextTurn` = `state.turn` (game tự tính seat kế tiếp, bỏ qua phá sản/quit; dùng cho §6.1) | như thirteen |
 | `TurnTimer` | 30 s | mỗi MOVE hợp lệ cấp lại 30 s vì engine reset deadline sau Apply |
-| `TimeoutMover` | `MoveOnTimeout`: roll→`ROLL`, jail→`JAIL_ROLL` (lượt 3 tự nộp phạt bên trong luật), decide→`DECLINE`, takeover→`DECLINE`, festival→`FESTIVAL` ô thuê gốc cao nhất (chưa tính ×2 Lễ hội), travel→`DECLINE`, card→`CARD_ACK`, manage→`END_TURN`, debt→`SETTLE_DEBT` | engine đếm hết giờ theo **từng pha**, 3 lần liên tiếp không tự bấm → loại. Engine đã sửa (01/11): game có `QuitHandler` và còn ≥ 2 người sau khi loại thì gọi `eliminatePlayer` (ván tiếp tục), không kết thúc cả ván như trước. Một lượt treo máy (gieo → mua/bỏ → kết thúc) là đủ 3 lần |
+| `TimeoutMover` | `MoveOnTimeout`: roll→`ROLL`, jail→`JAIL_ROLL` (lượt 3 tự nộp phạt bên trong luật), decide→`DECLINE`, takeover→`DECLINE`, festival→`FESTIVAL` ô thuê gốc cao nhất (chưa tính ×2 Lễ hội), travel→`DECLINE`, card→`CARD_ACK`, manage→`END_TURN`, debt→`SETTLE_DEBT` | engine đếm hết giờ theo **từng pha**, 3 lần liên tiếp không tự bấm → loại. Engine đã sửa (01/11): game có `QuitHandler` và còn ≥ 2 người sau khi loại thì gọi `eliminatePlayer` (ván tiếp tục), không kết thúc cả ván như trước. Một lượt treo máy (gieo → mua/bỏ → kết thúc) là đủ 3 lần: client chỉ tự `END_TURN` (pha `manage`) và tự `CARD_ACK` khi người chơi đã tự gửi ít nhất một nước trong lượt đó (`actedTurn` trong store, khoá = matchId + vòng + ghế), nên lượt treo máy không bị nước tự động của client xoá bộ đếm (sửa 12/12/2026) |
 | `TimeoutSkipper` | **không implement** (skip lượt làm hỏng chuỗi pha) | |
 | `TurnSkipHandler` | không cần | |
 | `StateViewer` | `ViewFor` §5.1 | kéo theo chặn spectate (§9) |
@@ -304,7 +304,7 @@ Kết nối `joinGame('tycoon')`. Flow phòng/trận giống xiangqi (ROOM_* →
 
 ### 9.1 Bảng xếp hạng và cấp độ
 
-**Trạng thái 11/11/2026: đã làm đủ** — bảng thắng (nhánh chung Tiến Lên, item có `matches`), `board: 'level'` (bất kỳ game nào, xếp `exp DESC`), `me` có hạng thật; test sqlmock ở `game.repository_test.go`. Phần mô tả dưới giữ làm thiết kế gốc. `Repository.Leaderboard` cho `tycoon` dùng chung nhánh của Tiến Lên: đếm mọi ghế qua `game_matches` + ghế 3–4, chỉ người có ≥ 1 ván Nhất, xếp `wins DESC, losses ASC, ken DESC, username` (thắng bằng nhau thì ít ván thua hơn, tương đương ít ván hơn), bàn cược 0 vẫn tính. Mục 2–5 dưới đây (bảng `level`, `me`, hợp đồng `board`) vẫn chưa làm. UI ở [02 §S11](./02-screen-specs.md#s11-bảng-xếp-hạng).
+**Trạng thái 11/11/2026: đã làm đủ** — bảng thắng (nhánh chung Tiến Lên, item có `matches`), `board: 'level'` (bất kỳ game nào, xếp `exp DESC`), `me` có hạng thật; test sqlmock ở `game.repository_test.go`. Phần mô tả dưới giữ làm thiết kế gốc. `Repository.Leaderboard` cho `tycoon` dùng chung nhánh của Tiến Lên: đếm mọi ghế qua `game_matches` + ghế 3–4, chỉ người có ≥ 1 ván Nhất, xếp `wins DESC, losses ASC, ken DESC, username` (thắng bằng nhau thì ít ván thua hơn, tương đương ít ván hơn), bàn cược 0 vẫn tính. UI ở [02 §S11](./02-screen-specs.md#s11-bảng-xếp-hạng).
 
 **Hiện có.** `Repository.Leaderboard` (`server/internal/game/game.repository.go`) trả top 100 theo kỳ `day`/`week` (GMT+7). Caro, War God, Tiến Lên, Cờ tướng đếm thắng/thua theo `winner_id`/`loser_id`; mọi game khác, gồm `tycoon`, rơi vào nhánh xếp theo **tổng KEN thắng > 0**. Bàn Tycoon mặc định cược 0 (11 §1.4) nên với nhánh này **bàn giao lưu không bao giờ lên BXH**. EXP lưu ở `user_game_levels(user_id, game_id, exp, level)`, cộng trong `settleFinish` (một lần mỗi ván); item BXH đã có `level` nhưng chưa có bảng xếp theo EXP.
 
@@ -328,7 +328,7 @@ Kết nối `joinGame('tycoon')`. Flow phòng/trận giống xiangqi (ROOM_* →
 
 ### 9.2 Lịch sử ván
 
-**Trạng thái 11/11/2026: đã làm đủ** — migration `20261113000001`, `logic.ResultDescriber`, ván 2 người tycoon cũng có `game_match_players`, item có `endReason`/`exitReason`, người chơi có `kenDelta`/`exitReason`. `exitReason` hiện chỉ có `forfeit` (bỏ cuộc, rời ván, bị loại vì treo máy) và `bankrupt`. `MatchHistory` hiện đã tìm cả ghế 3–4 qua `game_match_players` và trả `place`, `playerCount`, `players` cho mọi game (làm cho Tiến Lên), nên Tycoon có lịch sử 2–4 người ngay. Còn thiếu: migration `end_reason` / `exit_reason` và field `endReason` / `exitReason` dưới đây. UI ở [02 §S10](./02-screen-specs.md#s10-lịch-sử).
+**Trạng thái 11/11/2026: đã làm đủ** — migration `20261113000001`, `logic.ResultDescriber`, ván 2 người tycoon cũng có `game_match_players`, item có `endReason`/`exitReason`, người chơi có `kenDelta`/`exitReason`. `exitReason` hiện chỉ có `forfeit` (bỏ cuộc, rời ván, bị loại vì treo máy) và `bankrupt`. `MatchHistory` hiện đã tìm cả ghế 3–4 qua `game_match_players` và trả `place`, `playerCount`, `players` cho mọi game (làm cho Tiến Lên), nên Tycoon có lịch sử 2–4 người ngay. UI ở [02 §S10](./02-screen-specs.md#s10-lịch-sử).
 
 **Hiện có.** `Repository.MatchHistory` (`server/internal/game/game.repository.go`) trả 100 ván `finished` gần nhất, bỏ `void`, nhưng theo mô hình **2 người**: chỉ tìm ván có mình ở `player0_id`/`player1_id`, mỗi mục một đối thủ, `outcome` thắng/thua/hòa, `kenDelta` = `game_matches.ken_delta` nếu thắng, `−bet` nếu thua. Với Tycoon:
 
@@ -426,4 +426,4 @@ Nếu máy Khó theo bảng trên vẫn chưa đạt tỷ lệ ở 12.3 thì th�
 - Mọi ván kết thúc bằng thắng ngay, phá sản hoặc hết vòng (mô phỏng không có đồng hồ); không `RuleError`, không treo.
 - 200 ván 4 người trộn mức (Dễ, Thường, Khó, Khó) chạy hết, mỗi mức có ván thắng.
 - Bản luật chơi (12.2) đủ nhanh để 3.000 ván chạy trong vitest. Nếu máy Khó dùng bước mô phỏng thì mỗi ván tốn hàng giây: vitest chỉ giữ 100 ván mỗi cặp với seed cố định, còn đo 1.000 ván chạy bằng script riêng trước khi merge.
-- Test đỏ thì chỉnh tham số trong `bot.ts` và chạy lại mô phỏng; không hạ ngưỡng và không động vào giá ở [09](./09-economy.md).
+- Test đỏ thì chỉnh tham số trong `bot.ts` và chạy lại mô phỏng; không hạ ngưỡng thêm (đã hạ Khó – Thường xuống 55% ngày 12/11/2026, xem bảng trên) và không động vào giá ở [09](./09-economy.md).

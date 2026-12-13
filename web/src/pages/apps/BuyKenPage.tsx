@@ -9,12 +9,14 @@ import {
   fillMemoTemplate,
   quoteTopupKen,
   topupBonusPercentFor,
+  topupPromotionBannerText,
   copyToClipboard,
 } from '@lib';
 import { ScreenHeader, FullScreenOverlay } from '@components';
 import type { TopupBonusTier } from '@app-types';
 import { useAuthStore } from '@ola/shared/stores/auth/authStore';
-import { useTopupConfigStore } from '@ola/shared/stores/topupConfigStore';
+import { useTopupConfigStore } from '@ola/shared/stores/topup/topupConfigStore';
+import { useTopupPromotion } from '@ola/shared/stores/topup/useTopupPromotion';
 import { SupportDialog } from './SupportDialog';
 import {
   KEN_TOPUP_MIN_AMOUNT,
@@ -102,6 +104,12 @@ export function BuyKenPage({ onClose }: { onClose: () => void }) {
   const stepAmount = config?.stepAmount ?? KEN_TOPUP_STEP_AMOUNT;
   const presetAmounts = config?.presetAmounts ?? KEN_TOPUP_PRESET_AMOUNTS;
   const bonusTiers = config?.bonusTiers ?? NO_BONUS_TIERS;
+  const promotion = useTopupPromotion(config?.promotions);
+  const promotionText = topupPromotionBannerText(
+    t,
+    promotion.active,
+    promotion.upcoming
+  );
   const bank = config?.bank;
 
   const amount =
@@ -111,7 +119,7 @@ export function BuyKenPage({ onClose }: { onClose: () => void }) {
       ? 0
       : Number(customText);
   const isValid = amount >= minAmount && amount % stepAmount === 0;
-  const quote = quoteTopupKen(amount, bonusTiers);
+  const quote = quoteTopupKen(amount, bonusTiers, promotion.active);
   const kenAmount = quote.total;
   const balance = user?.ken ?? 0;
 
@@ -177,13 +185,28 @@ export function BuyKenPage({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <>
+            {promotionText != null && (
+              <div
+                className={`mx-2 mb-2 rounded-sm px-3 py-2 text-sm font-medium ${
+                  promotion.active != null
+                    ? 'bg-ola-accent text-white'
+                    : 'border border-ola-accent/40 bg-white text-ola-accent'
+                }`}
+              >
+                {promotionText}
+              </div>
+            )}
             <div className="mx-2 rounded-sm border border-black/12 bg-white p-3">
               <span className="text-xs text-black/54">
                 {t('ken.buy.chooseAmount')}
               </span>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {presetAmounts.map((value) => {
-                  const bonusPercent = topupBonusPercentFor(value, bonusTiers);
+                  const bonusPercent = topupBonusPercentFor(
+                    value,
+                    bonusTiers,
+                    promotion.active
+                  );
                   return (
                     <button
                       key={value}

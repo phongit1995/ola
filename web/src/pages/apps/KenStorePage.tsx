@@ -7,7 +7,7 @@ import { useAppOverlayStore } from '@/store/appOverlayStore';
 import {
   selectTopupEnabled,
   useTopupConfigStore,
-} from '@ola/shared/stores/topupConfigStore';
+} from '@ola/shared/stores/topup/topupConfigStore';
 import { TransferKenDialog } from '@/pages/chat/components/TransferKenDialog';
 import { KenHistorySection } from './KenHistorySection';
 import { KEN_LOW_THRESHOLD } from '@constants';

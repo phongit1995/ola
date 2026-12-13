@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { vipIconUrl } from '@ola/shared/lib/vip';
+import botAvatarUrl from '../assets/lobby/ill-bot.webp';
 import botUrl from '../assets/lobby/ill-bot.webp';
 import closeUrl from '../assets/bot-setup/close-navy.svg';
 import minusUrl from '../assets/bot-setup/minus-circle.svg';
@@ -127,7 +127,7 @@ export function BotSetupModal() {
               const name = botName(index);
               return (
                 <li key={bot.id} className="ty-bot-row" data-bot-id={bot.id}>
-                  <img className="ty-bot-avatar" src={vipIconUrl(bot.vip)} alt="" aria-hidden="true" draggable={false} />
+                  <img className="ty-bot-avatar" src={botAvatarUrl} alt="" aria-hidden="true" draggable={false} />
                   <span className="ty-bot-name">{name}</span>
                   <LevelPicker
                     name={name}

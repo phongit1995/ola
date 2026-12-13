@@ -659,11 +659,11 @@ func (s *State) bankrupt(seat, creditor, amount int) {
 	if s.Turn == seat {
 		s.Card = nil
 	}
-	if len(s.activeSeats()) <= 1 {
-		s.finish(EndLast)
+	if toCreditor && s.checkInstantWin(creditor) {
 		return
 	}
-	if toCreditor && s.checkInstantWin(creditor) {
+	if len(s.activeSeats()) <= 1 {
+		s.finish(EndLast)
 		return
 	}
 	if s.Phase == PhaseDebt && s.Debt != nil && s.Debt.By == seat {

@@ -8211,6 +8211,82 @@ const docTemplate = `{
                 }
             }
         },
+        "/admin/users/{id}/contact": {
+            "patch": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Change a user's email, phone and date of birth; a saved email is marked verified (admin only)",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "admin-user"
+                ],
+                "summary": "Update user contact",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "User ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Contact Request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_admin_user.UpdateContactRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_admin_user_UserDetail"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    }
+                }
+            }
+        },
         "/admin/users/{id}/megaphone-tickets": {
             "get": {
                 "security": [
@@ -18628,7 +18704,7 @@ const docTemplate = `{
                         "BearerAuth": []
                     }
                 ],
-                "description": "enabled và enabledMobile cùng là kết quả bật/tắt cho đúng nền tảng và phiên bản app đang gọi, bị ẩn thì không trả bank. Thiếu X-Platform thì tính là web",
+                "description": "enabled và enabledMobile cùng là kết quả bật/tắt cho đúng nền tảng và phiên bản app đang gọi, bị ẩn thì không trả bank. Thiếu X-Platform thì tính là web. promotions là các đợt khuyến mãi chưa kết thúc (đang chạy và sắp tới), % của đợt cộng thêm vào % theo mốc",
                 "produces": [
                     "application/json"
                 ],
@@ -27258,6 +27334,25 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_modules_admin_user.UpdateContactRequest": {
+            "type": "object",
+            "properties": {
+                "dateOfBirth": {
+                    "type": "string",
+                    "example": "1990-01-01"
+                },
+                "email": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "example": "user@gmail.com"
+                },
+                "phone": {
+                    "type": "string",
+                    "maxLength": 20,
+                    "example": "0987654321"
+                }
+            }
+        },
         "internal_modules_admin_user.UpdateStatusRequest": {
             "type": "object",
             "required": [
@@ -34913,6 +35008,12 @@ const docTemplate = `{
                         "type": "integer"
                     }
                 },
+                "promotions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/internal_modules_setting.TopupPromotion"
+                    }
+                },
                 "stepAmount": {
                     "type": "integer",
                     "example": 1000
@@ -34941,6 +35042,26 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "traceId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_modules_setting.TopupPromotion": {
+            "type": "object",
+            "properties": {
+                "endAt": {
+                    "type": "string"
+                },
+                "minAmount": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "percent": {
+                    "type": "integer"
+                },
+                "startAt": {
                     "type": "string"
                 }
             }

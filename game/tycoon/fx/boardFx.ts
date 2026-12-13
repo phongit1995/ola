@@ -1,7 +1,6 @@
 import { BOARD_SIZE, JAIL_TILE } from '../logic/constants';
 import { seatColor, SEAT_TINTS } from '../helpers/player';
-import { pawnLayout, type PawnSpot } from '../helpers/pawnLayout';
-import { tileCenter } from '../helpers/boardGeometry';
+import { pawnLayout, pawnSpot, type PawnSpot } from '../helpers/pawnLayout';
 import { cubeTransform } from '../helpers/dice';
 import { playSound } from '../audio';
 import { coinFlight, coinFountain, confettiBurst, confettiRain, dust, ring, shards, sparks } from './particles';
@@ -184,6 +183,7 @@ export interface WalkOptions {
   positions: number[];
   bankrupt: boolean[];
   turn: number;
+  built?: ReadonlySet<number>;
   commit: () => void;
   alive: () => boolean;
   dir?: 1 | -1;
@@ -209,14 +209,14 @@ function fireLanding(tile: number): void {
 }
 
 // Cả quãng đường là một animation liền, không ghép từng bước, để không có khoảng hở giữa các ô.
-export async function walkPawn({ seat, from, count, positions, bankrupt, turn, commit, alive, dir = 1 }: WalkOptions): Promise<void> {
+export async function walkPawn({ seat, from, count, positions, bankrupt, turn, built, commit, alive, dir = 1 }: WalkOptions): Promise<void> {
   const pawn = pawnEl(seat);
   const tileAt = (i: number) => (((from + dir * i) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
   const to = tileAt(count);
-  const start: PawnSpot | undefined = pawnLayout(positions, bankrupt, turn)[seat];
+  const start: PawnSpot | undefined = pawnLayout(positions, bankrupt, turn, built)[seat];
   const landing = [...positions];
   landing[seat] = to;
-  const end: PawnSpot | undefined = pawnLayout(landing, bankrupt, turn)[seat];
+  const end: PawnSpot | undefined = pawnLayout(landing, bankrupt, turn, built)[seat];
   const parent = pawn?.offsetParent as HTMLElement | null;
   if (reducedMotion() || count <= 0 || !pawn || !parent || !start || !end) {
     commit();
@@ -239,7 +239,7 @@ export async function walkPawn({ seat, from, count, positions, bankrupt, turn, c
 
   const points: Point[] = [{ x: 0, y: 0 }];
   for (let i = 1; i < count; i++) {
-    const center = tileCenter(tileAt(i));
+    const center = pawnSpot(tileAt(i));
     points.push({ x: (center.x - start.x) * perX, y: (center.y - start.y) * perY });
   }
   points.push({ x: (end.x - start.x) * perX, y: (end.y - start.y) * perY });

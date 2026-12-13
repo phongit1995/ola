@@ -24,6 +24,7 @@ export const GAME_ID_LABEL: Record<string, string> = {
   'war-god': 'War God',
   'thirteen': 'Tiến Lên Miền Nam',
   'xiangqi': 'Cờ Tướng',
+  tycoon: 'Cờ Tỷ Phú',
 }
 
 export const STATUS_OPTIONS = [

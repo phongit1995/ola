@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from '
 import { useShallow } from 'zustand/react/shallow';
 import { BOARD } from '../logic/board';
 import { winThreats, type WinThreat } from '../logic/rules-hint';
-import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, TAX_RATE } from '../logic/constants';
+import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, SIDE_TILES, TAX_RATE } from '../logic/constants';
 import { tileRect, type Side } from '../helpers/boardGeometry';
-import { pawnLayout } from '../helpers/pawnLayout';
-import { seatColor, SEAT_TINTS } from '../helpers/player';
+import { builtTiles, pawnLayout } from '../helpers/pawnLayout';
+import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_TINTS } from '../helpers/player';
 import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
 import { houseArt, PIXEL_ART } from './art';
+import { groupColor } from './DeedParts';
 import { TileMark, type TileMarkName } from './TileMark';
 import { Token } from './Token';
 import { TILE_ART } from './tileArt';
@@ -64,11 +65,14 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
   const choosingTravel = idle && myTurn && view?.phase === 'travel';
   const bankrupt = positions.map((_, seat) => Boolean(view?.players[seat]?.bankrupt));
   const tilesOf = positions.map((pos) => ((pos % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE);
-  const spots = pawnLayout(tilesOf, bankrupt, turn);
-  const occupied = new Set(tilesOf.filter((_, seat) => !bankrupt[seat]));
+  const spots = pawnLayout(tilesOf, bankrupt, turn, builtTiles(tiles));
+  const standing = new Map<number, number>();
+  tilesOf.forEach((tile, seat) => {
+    if (!bankrupt[seat]) standing.set(tile, (standing.get(tile) ?? 0) + 1);
+  });
 
   return (
-    <div className={`ty-s6-board ${choosingFestival || choosingTravel ? 'ty-s6-board-pick' : ''}`} id="ty-s6-board" role="group" aria-label="Bàn cờ tỷ phú">
+    <div className="ty-s6-board" id="ty-s6-board" role="group" aria-label="Bàn cờ tỷ phú">
       <div className="ty-s6-grid" id="ty-s6-grid">
         {BOARD.map((tile) => {
           const rect = tileRect(tile.idx);
@@ -78,7 +82,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
           const property = tile.kind === 'street' || tile.kind === 'station';
           const owned = owner >= 0 && property;
           const corner = rect.side === 'corner';
-          const art = TILE_ART[tile.idx];
+          const art = corner ? TILE_ART[tile.idx] : undefined;
           const mark = MARK_BY_KIND[tile.kind];
           const text = owned ? rentLabel(tiles, tile.idx, festival) : caption(tile.idx);
           const pickable = (choosingFestival && tile.kind === 'street' && owner === you) || (choosingTravel && tile.idx !== view?.players[you]?.pos);
@@ -92,7 +96,8 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             top: `${rect.y}%`,
             width: `${rect.w}%`,
             height: `${rect.h}%`,
-            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner) } : {}),
+            ...(property ? { '--grp': groupColor(tile.idx) } : {}),
+            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
           return (
@@ -104,7 +109,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                 `ty-s6-side-${SIDE_CLASS[rect.side]}`,
                 `ty-s6-kind-${tile.kind}`,
                 owned ? 'ty-s6-owned' : '',
-                occupied.has(tile.idx) ? 'ty-s6-occupied' : '',
+                houses > 0 && standing.has(tile.idx) ? (standing.get(tile.idx) === 1 ? 'ty-s6-shared' : 'ty-s6-crowded') : '',
                 dim ? 'ty-s6-dim' : '',
                 pickable ? 'ty-s6-pick' : '',
                 festival === tile.idx ? 'ty-s6-festive' : '',
@@ -124,17 +129,13 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                   </span>
                 ) : null}
                 {text ? (
-                  <span className={`ty-s6-price ${owned ? 'ty-s6-rent' : ''}`}>
+                  <span className={`ty-s6-price ${owned ? 'ty-s6-rent' : ''}`} data-owner-dot={owned ? '' : undefined}>
                     {text}
-                    {property || tile.kind === 'go' ? <i className="ui-coin ty-s6-coin" aria-hidden="true" /> : null}
                   </span>
                 ) : null}
               </span>
               <span className="ty-s6-houses" data-houses>
                 {house ? <img src={house} alt="" draggable={false} /> : null}
-              </span>
-              <span className="ty-s6-flag" data-owner-dot>
-                {owned ? <img className="ui-sprite" src={PIXEL_ART.flag} alt="" draggable={false} /> : null}
               </span>
               {festival === tile.idx ? <img className="ty-s6-fest ui-sprite" src={PIXEL_ART.lantern} alt="" draggable={false} /> : null}
               <span className="ty-s6-trail" data-trail />
@@ -149,27 +150,11 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             </button>
           );
         })}
-        {BOARD.filter((tile) => occupied.has(tile.idx)).map((tile) => {
-          const rect = tileRect(tile.idx);
-          const owner = tiles[tile.idx]?.owner ?? -1;
-          const owned = owner >= 0 && (tile.kind === 'street' || tile.kind === 'station');
-          const text = owned ? rentLabel(tiles, tile.idx, festival) : caption(tile.idx);
-          if (!text) return null;
-          const style = { left: `${rect.x}%`, top: `${rect.y}%`, width: `${rect.w}%`, height: `${rect.h}%`, ...(owned ? { '--owner': seatColor(owner) } : {}) } as CSSProperties;
-          return (
-            <span key={`price-${tile.idx}`} className="ty-s6-pricelayer" style={style} aria-hidden="true">
-              <span className={`ty-s6-price ty-s6-price-${tile.kind} ${owned ? 'ty-s6-rent' : ''}`}>
-                {text}
-                {tile.kind === 'street' || tile.kind === 'station' || tile.kind === 'go' ? <i className="ui-coin ty-s6-coin" aria-hidden="true" /> : null}
-              </span>
-            </span>
-          );
-        })}
         {positions.map((pos, seat) => {
           const spot = spots[seat];
           if (!spot) return null;
           const active = turn === seat && idle && !view?.finished;
-          return <Token key={seat} seat={seat} tile={pos} x={spot.x} y={spot.y} z={spot.z} active={active} offer={active && view?.phase === 'decide'} />;
+          return <Token key={seat} seat={seat} tile={pos} corner={tilesOf[seat] % SIDE_TILES === 0} x={spot.x} y={spot.y} z={spot.z} scale={spot.scale} active={active} offer={active && view?.phase === 'decide'} />;
         })}
       </div>
       {children}

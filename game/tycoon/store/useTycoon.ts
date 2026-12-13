@@ -2,8 +2,7 @@ import { flushSync } from 'react-dom';
 import { create } from 'zustand';
 import type { TyIconName } from '../components/TyIcon';
 import { ARCADE_ATTENTION_REASON } from '@ola/shared/constants';
-import { vipIconUrl } from '@ola/shared/lib/vip';
-import { bridge, GAME_ERROR_CODE, joinGame, SPECTATE_LEFT_REASON, type ChatMessageData, type ErrorData, type GameReactionType, type GameSession, type MatchFoundData, type MatchOverData, type PlayerInfo, type RoomStateData, type StateData } from '../../src/sdk';
+import { bridge, createVoiceClient, GAME_ERROR_CODE, joinGame, VOICE_IDLE, type VoiceClient, type VoiceState, type VoiceTarget, SPECTATE_LEFT_REASON, type ChatMessageData, type ErrorData, type GameReactionType, type GameSession, type MatchFoundData, type MatchOverData, type PlayerInfo, type RoomStateData, type StateData } from '../../src/sdk';
 import { BOARD, cardById, GROUP_LABEL, tilesOfGroup } from '../logic/board';
 import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GAME_ID, JAIL_FINE, JAIL_MAX_TURNS, JAIL_TILE, LEVEL_NAMES, MAX_ROUNDS, TAX_RATE, TIME_LIMIT_MS, WIN_GROUPS, type Group } from '../logic/constants';
 import { housesRefund, worth } from '../logic/engine';
@@ -12,12 +11,15 @@ import type { BotLevel, Move, Step, TileState, TycoonView } from '../logic/types
 import { MAX_BOTS, botName, type BotSetupItem } from '../helpers/bot';
 import { errorText, roomClosedText } from '../helpers/errorText';
 import { formatMoney } from '../helpers/format';
+import { builtTiles } from '../helpers/pawnLayout';
 import { botHistoryEntry, saveBotHistory } from '../helpers/history';
 import { avatarIconUrl } from '../helpers/player';
+import botAvatarUrl from '../assets/lobby/ill-bot.webp';
 import { houseArt } from '../components/art';
 import { GUEST_PROFILE, type LobbyProfile } from '../helpers/profile';
 import { createPracticeSession, type PracticeSession } from '../practice';
 import { playSound, setSoundEnabled } from '../audio';
+import { bindVoiceClient, toggleVoiceMic } from '../../src/ui/voice';
 import * as fx from '../fx/boardFx';
 import { setTempo, sleep } from '../fx/runtime';
 
@@ -99,6 +101,7 @@ export interface RankRow {
   name: string;
   worth: number;
   bankrupt: boolean;
+  quit: boolean;
   kenDelta?: number;
 }
 
@@ -171,6 +174,7 @@ interface TycoonState {
   deadline: number;
   timerLeftMs: number;
   turnExpired: boolean;
+  actedTurn: string;
   movePending: boolean;
   replaying: boolean;
   matchSeq: number;
@@ -195,8 +199,13 @@ interface TycoonState {
 
   init(): void;
   dispose(): void;
-  watchMatch(matchId: string): boolean;
+  voice: VoiceState;
+  toggleMic(): void;
+  toggleSpeaker(): void;
+  togglePeerMuted(userId: string): void;
+  watchMatch(matchId: string, voice?: boolean): boolean;
   connect(): void;
+  retryOnline(): void;
   session(): TycoonSession | null;
   leaveRoom(): void;
   setReady(ready: boolean): void;
@@ -232,6 +241,10 @@ interface TycoonState {
   clearToast(): void;
   showNotice(notice: NoticeState): void;
   closeNotice(notice: NoticeState): void;
+}
+
+export function turnKey(matchId: string, view: TycoonView | null): string {
+  return view ? `${matchId}:${view.round}:${view.turn}` : '';
 }
 
 const SOUND_KEY = 'ola:tycoon:sound';
@@ -272,7 +285,7 @@ function writePref(key: string, value: string): void {
   try {
     localStorage.setItem(key, value);
   } catch {
-    // WebView chặn storage thì chỉ không nhớ được lựa chọn.
+    return;
   }
 }
 
@@ -358,6 +371,34 @@ export const useTycoon = create<TycoonState>((set, get) => {
     feedSeat: -1,
     revealing: false,
     reactionAt: 0,
+    voice: null as VoiceClient | null,
+    matchRoomId: '',
+    matchRoomVoice: false,
+    watchVoice: false,
+  };
+
+  const voiceTarget = (s: TycoonState): VoiceTarget | null => {
+    if (s.practice) return null;
+    if (s.boardMode !== 'playing') return s.room?.voice ? { roomId: s.room.roomId, speak: true } : null;
+    if (!s.matchId || s.result) return null;
+    if (s.spectating) return refs.watchVoice ? { matchId: s.matchId, speak: false } : null;
+    if (!refs.matchRoomId || !refs.matchRoomVoice) return null;
+    return { roomId: refs.matchRoomId, matchId: s.matchId, speak: true };
+  };
+
+  const attachVoice = (session: TycoonSession): void => {
+    refs.voice?.destroy();
+    const client = createVoiceClient(session);
+    refs.voice = client;
+    refs.sessionUnsubs.push(
+      bindVoiceClient(client, {
+        target: () => voiceTarget(get()),
+        current: () => get().voice,
+        apply: (state) => set({ voice: state }),
+        notify: (text) => get().showToast(text),
+        watch: (listener) => useTycoon.subscribe(listener),
+      }),
+    );
   };
 
   const matchSession = (): TycoonSession | null => refs.practice ?? refs.session;
@@ -583,6 +624,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
           positions,
           bankrupt: view?.players.map((p) => p.bankrupt) ?? [],
           turn: view?.turn ?? -1,
+          built: builtTiles(get().tiles),
           commit: () => commitPosition(step.by, to),
           alive,
         });
@@ -604,6 +646,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
           positions,
           bankrupt: view?.players.map((p) => p.bankrupt) ?? [],
           turn: view?.turn ?? -1,
+          built: builtTiles(get().tiles),
           commit: () => commitPosition(step.by, to),
           alive,
         });
@@ -827,6 +870,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
         name: players[seat]?.name ?? '?',
         worth: worth(state, seat),
         bankrupt: state.players[seat]?.bankrupt ?? false,
+        quit: state.players[seat]?.quit ?? false,
       }));
       const spectator = get().spectating;
       if (aborted) {
@@ -942,6 +986,14 @@ export const useTycoon = create<TycoonState>((set, get) => {
     setTempo(get().speed);
     const epoch = refs.replayEpoch;
     const sameMatch = data.matchId === get().matchId;
+    const room = get().room;
+    if (room && !spectating) {
+      refs.matchRoomId = room.roomId;
+      refs.matchRoomVoice = room.voice === true;
+    } else if (!sameMatch && !data.resumed) {
+      refs.matchRoomId = '';
+      refs.matchRoomVoice = false;
+    }
     set({
       boardMode: 'playing',
       setupOpen: false,
@@ -1054,6 +1106,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       deadline: 0,
       timerLeftMs: 0,
       turnExpired: false,
+      actedTurn: '',
       movePending: false,
       replaying: false,
       log: [],
@@ -1202,7 +1255,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     const session = createPracticeSession({ user: { id: profile.id, username: profile.username, vipType: profile.vipType }, bots: lineup, speed: () => get().speed });
     const seats: SeatInfo[] = [
       { id: session.players[0].id, name: 'Bạn', avatar: avatarIconUrl(null), bot: false },
-      ...lineup.map((item, index) => ({ id: session.players[index + 1].id, name: botName(index), avatar: vipIconUrl(item.vip), bot: true, level: item.level })),
+      ...lineup.map((item, index) => ({ id: session.players[index + 1].id, name: botName(index), avatar: botAvatarUrl, bot: true, level: item.level })),
     ];
     refs.practice = session;
     set({ practice: true, lastBots: lineup.map((item) => ({ ...item })) });
@@ -1225,6 +1278,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     reactionFx: null,
     reactionReadyAt: 0,
     soundOn: readSound(),
+    voice: VOICE_IDLE,
     speed: readPref(SPEED_KEY) === '2' ? 2 : 1,
     rulesOpen: false,
     setupOpen: false,
@@ -1247,6 +1301,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     deadline: 0,
     timerLeftMs: 0,
     turnExpired: false,
+    actedTurn: '',
     movePending: false,
     replaying: false,
     matchSeq: 0,
@@ -1289,11 +1344,21 @@ export const useTycoon = create<TycoonState>((set, get) => {
           }
           refs.session = session;
           bindSession(session);
+          attachVoice(session);
         })
         .catch(() => {
           refs.connecting = false;
           if (!refs.disposed) set({ online: 'offline' });
         });
+    },
+
+    retryOnline() {
+      if (get().online !== 'offline') return;
+      if (refs.session) {
+        set({ online: 'connecting' });
+        return;
+      }
+      get().connect();
     },
 
     session() {
@@ -1328,11 +1393,24 @@ export const useTycoon = create<TycoonState>((set, get) => {
       if (roomId && trimmed) refs.session?.sendRoomChat(roomId, trimmed);
     },
 
-    watchMatch(matchId: string) {
+    watchMatch(matchId: string, voice = false) {
       const session = refs.session;
       if (!session || !matchId || get().online !== 'ready' || get().boardMode === 'playing') return false;
+      refs.watchVoice = voice;
       session.spectateJoin(matchId);
       return true;
+    },
+
+    toggleMic() {
+      toggleVoiceMic(refs.voice, get().voice, get().showToast);
+    },
+
+    toggleSpeaker() {
+      refs.voice?.setSpeaker(!get().voice.speakerOn);
+    },
+
+    togglePeerMuted(userId: string) {
+      refs.voice?.setPeerMuted(userId, !get().voice.mutedIds.includes(userId));
     },
 
     dispose() {
@@ -1340,6 +1418,8 @@ export const useTycoon = create<TycoonState>((set, get) => {
       leaveToLobby();
       refs.sessionUnsubs.forEach((off) => off());
       refs.sessionUnsubs = [];
+      refs.voice?.destroy();
+      refs.voice = null;
       refs.session?.disconnect();
       refs.session = null;
       if (refs.toastTimer) clearTimeout(refs.toastTimer);
@@ -1408,6 +1488,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       const { boardMode, myTurn, movePending, replaying, result, turnExpired } = get();
       if (boardMode !== 'playing' || !myTurn || movePending || replaying || result || turnExpired || moves.length === 0) return;
       playSound('click');
+      set({ actedTurn: turnKey(get().matchId, get().view) });
       refs.pendingMoves = moves.slice(1);
       refs.batchLevels = new Map();
       sendNow(moves[0]);

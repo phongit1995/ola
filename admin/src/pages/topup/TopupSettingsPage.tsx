@@ -6,7 +6,7 @@ import { errorMessage } from '@/lib/apiError'
 import { findBankByBin } from '@/lib/banks'
 import { settingValue } from '@/lib/appSetting'
 import { cleanPlatformRules } from '@/lib/platformRules'
-import type { TopupBankSetting, TopupBonusTierSetting, TopupSetting } from '@/types'
+import type { TopupBankSetting, TopupBonusTierSetting, TopupPromotionSetting, TopupSetting } from '@/types'
 import {
   DEFAULT_BANK,
   DEFAULT_TOPUP,
@@ -16,12 +16,20 @@ import {
 } from './constants'
 import {
   bankAccountLabel,
+  overlappingPromotions,
   parsePresetAmounts,
+  promotionPayload,
   sameSettingValue,
   topupSettingsFormValues,
   topupSettingsTabOf,
 } from './utils'
-import { TopupDisplayPanel, TopupBankPanel, TopupAmountsPanel, TopupIntegrationsPanel } from './TopupSettingsPanels'
+import {
+  TopupDisplayPanel,
+  TopupBankPanel,
+  TopupAmountsPanel,
+  TopupPromotionsPanel,
+  TopupIntegrationsPanel,
+} from './TopupSettingsPanels'
 import type { TopupSettingsFormValues, TopupTab } from './types'
 
 export function TopupSettingsPage() {
@@ -65,7 +73,12 @@ function TopupSettingsForm({ topup, bank }: { topup: TopupSetting; bank: TopupBa
     setErrorTabs(tabs)
   }
 
-  async function persist(values: TopupSettingsFormValues, presetAmounts: number[], bonusTiers: TopupBonusTierSetting[]) {
+  async function persist(
+    values: TopupSettingsFormValues,
+    presetAmounts: number[],
+    bonusTiers: TopupBonusTierSetting[],
+    promotions: TopupPromotionSetting[],
+  ) {
     const bankBin = values.bankBin ?? ''
     const bankPayload: TopupBankSetting = {
       bankBin,
@@ -82,6 +95,7 @@ function TopupSettingsForm({ topup, bank }: { topup: TopupSetting; bank: TopupBa
       minAmount: values.minAmount,
       stepAmount: values.stepAmount,
       bonusTiers,
+      promotions,
       presetAmounts,
     }
     try {
@@ -113,11 +127,17 @@ function TopupSettingsForm({ topup, bank }: { topup: TopupSetting; bank: TopupBa
       message.error('Mỗi mốc thưởng chỉ được khai báo một lần')
       return
     }
+    const promotions = promotionPayload(values.promotions)
+    if (overlappingPromotions(promotions)) {
+      setTab('promotions')
+      message.error('Các đợt khuyến mãi không được trùng giờ nhau')
+      return
+    }
 
     const accountChanged =
       (values.bankBin ?? '') !== (saved.bankBin ?? '') || values.accountNumber.trim() !== saved.accountNumber.trim()
     if (!accountChanged) {
-      void persist(values, presetAmounts, bonusTiers)
+      void persist(values, presetAmounts, bonusTiers, promotions)
       return
     }
     modal.confirm({
@@ -136,7 +156,7 @@ function TopupSettingsForm({ topup, bank }: { topup: TopupSetting; bank: TopupBa
       okText: 'Lưu tài khoản mới',
       okButtonProps: { danger: true },
       cancelText: 'Huỷ',
-      onOk: () => persist(values, presetAmounts, bonusTiers),
+      onOk: () => persist(values, presetAmounts, bonusTiers, promotions),
       onCancel: () => setTab('bank'),
     })
   }
@@ -164,6 +184,7 @@ function TopupSettingsForm({ topup, bank }: { topup: TopupSetting; bank: TopupBa
     display: <TopupDisplayPanel />,
     bank: <TopupBankPanel />,
     amounts: <TopupAmountsPanel />,
+    promotions: <TopupPromotionsPanel />,
     integrations: <TopupIntegrationsPanel />,
   }
 
@@ -198,7 +219,7 @@ function TopupSettingsForm({ topup, bank }: { topup: TopupSetting; bank: TopupBa
               ? `Có thay đổi chưa lưu ở: ${TOPUP_SETTINGS_TAB_ORDER.filter((t) => dirtyTabs.has(t))
                   .map((t) => TOPUP_SETTINGS_TAB_LABEL[t])
                   .join(', ')}`
-              : 'Một nút lưu cho cả 4 tab.'}
+              : `Một nút lưu cho cả ${TOPUP_SETTINGS_TAB_ORDER.length} tab.`}
           </Typography.Text>
         </Space>
       </Form>

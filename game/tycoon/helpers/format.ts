@@ -2,6 +2,18 @@ export function formatKen(value: number): string {
   return value.toLocaleString('vi-VN');
 }
 
+function trimmed(value: number): string {
+  const digits = value < 10 ? 1 : 0;
+  const factor = 10 ** digits;
+  return (Math.floor(value * factor) / factor).toLocaleString('vi-VN', { maximumFractionDigits: digits });
+}
+
+export function formatKenShort(value: number): string {
+  if (value >= 1_000_000) return `${trimmed(value / 1_000_000)}\u00a0tr`;
+  if (value >= 10_000) return `${Math.floor(value / 1000)}k`;
+  return formatKen(value);
+}
+
 export function formatMoney(value: number): string {
   return `${Math.abs(value).toLocaleString('vi-VN')}\u00a0tr`;
 }

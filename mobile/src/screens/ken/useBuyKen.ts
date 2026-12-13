@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { buildVietQrImageUrl, fillMemoTemplate, quoteTopupKen } from '@ola/shared/lib';
 import { useAuthStore } from '@ola/shared/stores/auth/authStore';
-import { selectTopupVisibleOnMobile, useTopupConfigStore } from '@ola/shared/stores/topupConfigStore';
+import { selectTopupVisibleOnMobile, useTopupConfigStore } from '@ola/shared/stores/topup/topupConfigStore';
+import { useTopupPromotion } from '@ola/shared/stores/topup/useTopupPromotion';
 import type { TopupBonusTier } from '@ola/shared/types';
 import {
   KEN_TOPUP_MIN_AMOUNT,
@@ -27,6 +28,7 @@ export function useBuyKen() {
   const stepAmount = config?.stepAmount ?? KEN_TOPUP_STEP_AMOUNT;
   const presetAmounts = config?.presetAmounts ?? KEN_TOPUP_PRESET_AMOUNTS;
   const bonusTiers = config?.bonusTiers ?? NO_BONUS_TIERS;
+  const promotion = useTopupPromotion(config?.promotions);
   const bank = config?.bank;
 
   const amount =
@@ -36,7 +38,7 @@ export function useBuyKen() {
         ? 0
         : Number(customText);
   const isValid = amount >= minAmount && amount % stepAmount === 0;
-  const quote = quoteTopupKen(amount, bonusTiers);
+  const quote = quoteTopupKen(amount, bonusTiers, promotion.active);
   const kenAmount = quote.total;
   const balance = user?.ken ?? 0;
 
@@ -73,6 +75,7 @@ export function useBuyKen() {
     stepAmount,
     presetAmounts,
     bonusTiers,
+    promotion,
     amount,
     isValid,
     quote,

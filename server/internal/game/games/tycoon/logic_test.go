@@ -328,6 +328,24 @@ func TestBankruptToBankReleasesTilesAndFestival(t *testing.T) {
 	}
 }
 
+func TestLastRivalBankruptcyKeepsInstantWinReason(t *testing.T) {
+	s := testState(2)
+	for _, idx := range []int{1, 3, 5, 7, 9} {
+		s.Tiles[idx] = TileState{Owner: 0}
+	}
+	s.Tiles[11] = TileState{Owner: 1}
+	s.Tiles[31] = TileState{Owner: 0, Houses: 3}
+	s.Players[1].Cash = 100
+	s.Players[1].Pos = 29
+	s.Turn = 1
+	s.Phase = PhaseCard
+	s.Card = &CardRef{Deck: "chance", ID: "ch02"}
+	s = play(t, s, 1, Move{Type: MoveCardAck})
+	if !s.Finished || s.EndReason == nil || *s.EndReason != EndGroups || s.Winner != 0 {
+		t.Fatalf("finished %v reason %v winner %d", s.Finished, s.EndReason, s.Winner)
+	}
+}
+
 func TestBirthdayDebtorsPlayOutOfTurn(t *testing.T) {
 	s := play(t, birthdayScenario(), 0, Move{Type: MoveCardAck})
 	if !s.Players[3].Bankrupt || s.Players[0].Cash != StartCash+3 {

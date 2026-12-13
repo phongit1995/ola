@@ -11,7 +11,7 @@ const bridgeCalls = vi.hoisted(() => [] as Array<[string, unknown[]]>);
 const walks = vi.hoisted(() => [] as Array<{ seat: number; from: number; count: number; dir?: number; commit: () => void }>);
 
 vi.mock('../../src/sdk', async () => {
-  const actual = { ...(await import('../../src/sdk/protocol')), ...(await import('../../src/sdk/progression')) };
+  const actual = { ...(await import('../../src/sdk/protocol')), ...(await import('../../src/sdk/progression')), ...(await import('../../src/sdk/voice')) };
   const session = new Proxy(
     {},
     {
@@ -50,7 +50,7 @@ vi.mock('../fx/boardFx', () =>
 vi.mock('../fx/runtime', () => ({ setTempo: () => undefined, sleep: () => Promise.resolve() }));
 vi.mock('../audio', () => ({ playSound: () => undefined, setSoundEnabled: () => undefined }));
 
-import { useTycoon } from './useTycoon';
+import { turnKey, useTycoon } from './useTycoon';
 
 const emit = (event: string, data: unknown): void => {
   sessionHandlers.get(event)?.forEach((handler) => handler(data));
@@ -138,6 +138,39 @@ describe('useTycoon online session', () => {
     sendState(next, 0, { type: 'ROLL' });
     await vi.waitFor(() => expect(useTycoon.getState().view?.moveCount).toBe(next.moveCount));
     expect(useTycoon.getState().movePending).toBe(false);
+  });
+
+  it('remembers that I acted only for the current turn', async () => {
+    await connect();
+    const first = startOn(0);
+    await startMatch(first);
+    const acted = () => useTycoon.getState().actedTurn === turnKey(currentMatch, useTycoon.getState().view);
+    expect(acted()).toBe(false);
+    useTycoon.getState().sendMove({ type: 'ROLL' });
+    expect(acted()).toBe(true);
+
+    const rolled = applyMove(first, 0, { type: 'ROLL' });
+    const other = { ...rolled, turn: 1, phase: 'roll' as const };
+    sendState(other, 0, { type: 'ROLL' });
+    await vi.waitFor(() => expect(useTycoon.getState().view?.turn).toBe(1));
+    expect(acted()).toBe(false);
+  });
+
+  it('joins voice only for rooms that enabled it and keeps it during the match', async () => {
+    vi.stubGlobal('RTCPeerConnection', class {});
+    await connect();
+    const room = { roomId: 'r1', ownerId: 'me', youId: 'me', bet: 0, locked: false, members: [{ id: 'me', name: 'test5', owner: true, ready: true }] };
+    emit('onRoomState', { ...room, voice: false });
+    expect(calls('requestVoiceToken')).toEqual([]);
+
+    emit('onRoomState', { ...room, voice: true });
+    await vi.waitFor(() => expect(calls('requestVoiceToken')).toEqual([[{ roomId: 'r1' }]]));
+
+    await startMatch(startOn(0));
+    expect(useTycoon.getState().boardMode).toBe('playing');
+    expect(calls('requestVoiceToken')).toHaveLength(1);
+    expect(useTycoon.getState().voice.status).toBe('connecting');
+    vi.unstubAllGlobals();
   });
 
   it('walks the pawn tile by tile for card moves and jail, never jumping', async () => {

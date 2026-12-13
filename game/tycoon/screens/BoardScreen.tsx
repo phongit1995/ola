@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ActionDock } from '../components/ActionDock';
+import { SelfMicButton, SpeakerMenuItem } from '../components/VoiceControls';
 import { AssetsSheet } from '../components/AssetsSheet';
 import { Board } from '../components/Board';
 import { BoardCenter } from '../components/BoardCenter';
@@ -16,7 +17,7 @@ import { LogSheet } from '../components/LogSheet';
 import { attachParticles } from '../fx/particles';
 import { MAX_ROUNDS, TIME_LIMIT_MS } from '../logic/constants';
 import { canBuild } from '../logic/rules-hint';
-import { logLineText, useTycoon } from '../store/useTycoon';
+import { logLineText, turnKey, useTycoon } from '../store/useTycoon';
 import bgUrl from '../assets/lobby/bg-board-pixel.webp';
 import logoUrl from '../assets/lobby/logo.webp';
 
@@ -59,7 +60,8 @@ function ConnectionBanner() {
   return (
     <div className="ty-net-banner" role="status">
       <UiAvatar src={players[Number(seat)]?.avatar} size={20} />
-      @{players[Number(seat)]?.name ?? '?'} mất kết nối · còn {left}s
+      @{players[Number(seat)]?.name ?? '?'}
+      {away.length > 1 ? ` và ${away.length - 1} người khác` : ''} mất kết nối · còn {left}s
     </div>
   );
 }
@@ -103,7 +105,19 @@ function useBoardFit(screen: RefObject<HTMLDivElement | null>, chrome: RefObject
   }, [chrome, screen]);
 }
 
+function useCloseOnOutsidePress(onClose: () => void): void {
+  useEffect(() => {
+    const press = (event: PointerEvent) => {
+      if (event.target instanceof Element && event.target.closest('.ty-board-menu')) return;
+      onClose();
+    };
+    document.addEventListener('pointerdown', press, true);
+    return () => document.removeEventListener('pointerdown', press, true);
+  }, [onClose]);
+}
+
 function BoardMenu({ onClose }: { onClose: () => void }) {
+  useCloseOnOutsidePress(onClose);
   const { speed, spectating, practice, matchBet, spectators, setSpeed, setRulesOpen, exitMatch, forfeitMatch } = useTycoon(
     useShallow((s) => ({
       speed: s.speed,
@@ -148,6 +162,7 @@ function BoardMenu({ onClose }: { onClose: () => void }) {
           ))}
         </span>
       </div>
+      <SpeakerMenuItem />
       <button
         type="button"
         role="menuitem"
@@ -213,11 +228,21 @@ function useAutoUpgrade(): void {
 const AUTO_END_MS = 700;
 
 function useAutoEndTurn(): void {
-  const { view, you, myTurn, replaying, movePending, turnExpired, sheet, sendMove } = useTycoon(
-    useShallow((s) => ({ view: s.view, you: s.you, myTurn: s.myTurn, replaying: s.replaying, movePending: s.movePending, turnExpired: s.turnExpired, sheet: s.sheet, sendMove: s.sendMove })),
+  const { view, you, myTurn, replaying, movePending, turnExpired, sheet, sendMove, acted } = useTycoon(
+    useShallow((s) => ({
+      view: s.view,
+      you: s.you,
+      myTurn: s.myTurn,
+      replaying: s.replaying,
+      movePending: s.movePending,
+      turnExpired: s.turnExpired,
+      sheet: s.sheet,
+      sendMove: s.sendMove,
+      acted: s.actedTurn === turnKey(s.matchId, s.view),
+    })),
   );
   const me = view?.players[you];
-  const ready = !!view && !!me && myTurn && view.phase === 'manage' && !view.finished && !me.bankrupt && !replaying && !movePending && !turnExpired && !sheet;
+  const ready = !!view && !!me && myTurn && acted && view.phase === 'manage' && !view.finished && !me.bankrupt && !replaying && !movePending && !turnExpired && !sheet;
   const moveCount = view?.moveCount ?? -1;
   useEffect(() => {
     if (!ready) return;
@@ -242,6 +267,7 @@ export function BoardScreen() {
       toggleSound: s.toggleSound,
       openSheet: s.openSheet,
       skipReplay: s.skipReplay,
+      selfId: s.players[s.you]?.id ?? '',
     })),
   );
   const [menuOpen, setMenuOpen] = useState(false);
@@ -272,7 +298,7 @@ export function BoardScreen() {
     <div ref={screen} className="ty-screen ty-board-screen" style={{ '--ty-board-bg': `url(${bgUrl})` } as CSSProperties}>
       <header ref={top} className="ty-s6-top">
         <img className="ty-s6-logo" src={logoUrl} alt="Cờ Tỷ Phú" draggable={false} />
-        <span className="ui-chip ty-s6-roundchip" aria-label={`Vòng ${round} trên ${MAX_ROUNDS}`}>
+        <span className={`ui-chip ty-s6-roundchip${round >= MAX_ROUNDS - 2 && !state.result ? ' ty-s6-roundchip-late' : ''}`} aria-label={`Vòng ${round} trên ${MAX_ROUNDS}`}>
           <span id="ty-s6-round">
             {round >= MAX_ROUNDS ? 'Vòng cuối' : 'Vòng'} {round}/{MAX_ROUNDS}
           </span>
@@ -283,9 +309,9 @@ export function BoardScreen() {
             </>
           )}
         </span>
-        <UiIconButton icon={state.soundOn ? 'volume-on' : 'volume-off'} label={state.soundOn ? 'Tắt âm' : 'Bật âm'} size="sm" aria-pressed={state.soundOn} onClick={state.toggleSound} />
+        <UiIconButton icon={state.soundOn ? 'volume-on' : 'volume-off'} label={state.soundOn ? 'Tắt âm' : 'Bật âm'} aria-pressed={state.soundOn} onClick={state.toggleSound} />
         <div className="ty-board-menu">
-          <UiIconButton icon="more" label="Thêm tùy chọn" size="sm" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />
+          <UiIconButton icon="more" label="Thêm tùy chọn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />
           {menuOpen ? <BoardMenu onClose={() => setMenuOpen(false)} /> : null}
         </div>
       </header>
@@ -305,18 +331,18 @@ export function BoardScreen() {
       </div>
 
       <footer ref={foot} className="ty-s6-foot">
-        <UiIconButton icon="deed" label="Tài sản" size="sm" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })} />
+        <UiIconButton icon="deed" label="Tài sản" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })} />
         <button type="button" className="ty-s6-ticker" aria-label="Xem toàn bộ diễn biến" onClick={() => state.openSheet({ kind: 'log' })}>
           <span key={latest?.seq} className={`ty-log-${latest?.tone ?? 'neutral'}`}>
             {latest ? logLineText(latest) : 'Ván mới bắt đầu'}
           </span>
         </button>
-        <UiIconButton icon="history" label="Diễn biến" size="sm" onClick={() => state.openSheet({ kind: 'log' })} />
+        <UiIconButton icon="history" label="Diễn biến" onClick={() => state.openSheet({ kind: 'log' })} />
+        {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
         {state.practice || state.spectating ? null : (
           <UiIconButton
             icon="chat"
             label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
-            size="sm"
             className={state.chatUnread ? 'ty-chat-unread' : undefined}
             onClick={() => state.openSheet({ kind: 'chat' })}
           />

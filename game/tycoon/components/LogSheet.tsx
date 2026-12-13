@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { formatMoney } from '../helpers/format';
-import { seatColor } from '../helpers/player';
+import { seatColor, seatTextColor } from '../helpers/player';
 import { useTycoon, type LogKind, type LogLine } from '../store/useTycoon';
 import { BottomSheet } from './BottomSheet';
 import { TyIcon, type TyIconName } from './TyIcon';
@@ -40,7 +40,7 @@ function LogRow({ line, you }: { line: LogLine; you: number }) {
   const who = line.who && line.text.startsWith(line.who) ? line.who : null;
   const rest = who ? line.text.slice(who.length) : line.text;
   return (
-    <li className={`ty-logx-row ${line.seat === you ? 'ty-logx-row-me' : ''}`} style={{ '--seat': line.seat != null ? seatColor(line.seat) : 'var(--ty-navy)' } as CSSProperties}>
+    <li className={`ty-logx-row ${line.seat === you ? 'ty-logx-row-me' : ''}`} style={{ '--seat': line.seat != null ? seatColor(line.seat) : 'var(--ty-navy)', '--seat-ink': line.seat != null ? seatTextColor(line.seat) : 'var(--ty-navy)' } as CSSProperties}>
       <LogIcon line={line} />
       <span className="ty-logx-text">
         {who ? <b>{who}</b> : null}

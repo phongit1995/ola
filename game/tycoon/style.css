@@ -524,7 +524,7 @@ button:focus-visible,
 
 .ty-lb-profile {
   grid-area: profile;
-  min-width: 108px;
+  min-width: 148px;
 }
 
 .ty-lb-avatar {
@@ -798,6 +798,43 @@ button:focus-visible,
   height: 40px;
 }
 
+.ty-lb-btn:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  color: color-mix(in srgb, var(--ty-lb-navy) 55%, var(--ty-lb-paper));
+}
+.ty-lb-btn:disabled img {
+  opacity: 0.55;
+}
+
+.ty-lb-offline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -2px 0 0;
+  padding: 4px 4px 4px 16px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.92);
+  color: var(--ty-lb-navy);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.ty-lb-retry {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ty-lb-navy);
+  background: var(--ty-lb-paper);
+  color: var(--ty-lb-navy);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(31, 42, 68, 0.35);
+}
+
 .ty-lb-btn-text {
   width: auto;
   align-self: center;
@@ -981,7 +1018,7 @@ button:focus-visible,
 /* ---------- Room list S3 ---------- */
 
 .ty-rooms {
-  --ty-rooms-cols: minmax(0, 1fr) 76px 54px 86px;
+  --ty-rooms-cols: minmax(0, 1fr) 76px 50px 80px;
   --ty-rooms-raise: 0 3px 0 rgba(31, 42, 68, 0.35);
   align-items: stretch;
   padding: calc(28px + var(--ty-safe-top)) 12px calc(14px + var(--ty-safe-bottom));
@@ -1124,14 +1161,14 @@ button:focus-visible,
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-right: 6px;
+  gap: 4px;
+  padding-right: 4px;
 }
 
 .ty-room-avatar {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   border-radius: 28%;
   object-fit: contain;
 }
@@ -1146,12 +1183,10 @@ button:focus-visible,
 }
 
 .ty-room-lock {
-  position: absolute;
-  left: 18px;
-  bottom: -4px;
+  flex: none;
   width: 15px;
   height: 20px;
-  filter: drop-shadow(0 0 1px var(--ui-white)) drop-shadow(0 0 1px var(--ui-white));
+  margin-left: auto;
 }
 
 .ty-room-row-full .ty-room-avatar,
@@ -1178,6 +1213,9 @@ button:focus-visible,
 }
 
 .ty-room-bet b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1185,7 +1223,7 @@ button:focus-visible,
 
 .ty-room-seats {
   justify-self: center;
-  min-width: 46px;
+  min-width: 42px;
   height: 27px;
   display: inline-flex;
   align-items: center;
@@ -1439,7 +1477,10 @@ button:focus-visible,
 
 @media (max-width: 380px) {
   .ty-rooms {
-    --ty-rooms-cols: minmax(0, 1fr) 70px 50px 80px;
+    --ty-rooms-cols: minmax(0, 1fr) 68px 44px 80px;
+  }
+  .ty-room-act {
+    font-size: 14px;
   }
 
   .ty-room-row,
@@ -1454,10 +1495,6 @@ button:focus-visible,
   .ty-room-avatar {
     width: 28px;
     height: 28px;
-  }
-
-  .ty-room-lock {
-    left: 16px;
   }
 
   .ty-room-bet {
@@ -1683,6 +1720,11 @@ button:focus-visible,
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.ty-room-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ty-room-switch {
@@ -2567,6 +2609,10 @@ button:focus-visible,
   font-size: 14px;
 }
 
+.ty-hist-banner .ty-btn {
+  flex: none;
+  white-space: nowrap;
+}
 .ty-hist-banner {
   flex: none;
   display: flex;
@@ -3742,7 +3788,46 @@ button:focus-visible,
 .ty-wait-actions {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
   gap: 10px;
+}
+.ty-wait-actions:has(.ty-wait-mic) {
+  grid-template-columns: auto minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+.ty-wait-mic {
+  width: 48px;
+  height: 48px;
+}
+.ty-wait-start {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ty-wait-start small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.ty-wait-av {
+  position: relative;
+  display: inline-flex;
+}
+.ty-room-voice {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ty-jade);
+}
+.ty-room-voice + .ty-visually-hidden + .ty-room-lock {
+  margin-left: 0;
+}
+.ty-room-owner .ty-room-voice {
+  margin-left: auto;
+}
+.ty-chip-svg {
+  width: 14px;
+  height: 14px;
 }
 @media (max-height: 700px) {
   .ty-wait-seat {
@@ -3759,4 +3844,35 @@ button:focus-visible,
   --ink: var(--ty-navy);
   border-color: var(--ty-navy-60);
   opacity: 0.85;
+}
+
+.ty-crash {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  background: #63c8f8;
+  font-family: var(--ty-font);
+  color: var(--ty-navy);
+}
+.ty-crash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 320px;
+  padding: 24px 20px;
+  text-align: center;
+}
+.ty-crash-card h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 900;
+}
+.ty-crash-card p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
 }

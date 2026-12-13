@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import kenUrl from '../assets/lobby/ken.png';
 import { formatKen } from '../helpers/format';
-import { ROOM_PASSWORD_MAX_LENGTH, ROOM_PLAYER_OPTIONS, createRoomError, formatBetInput, parseBetInput } from '../helpers/room';
+import { readVoiceFlag, writeVoiceFlag } from '../../src/ui/voice';
+import { ROOM_PASSWORD_MAX_LENGTH, ROOM_PLAYER_OPTIONS, VOICE_CREATE_ROOM_KEY, createRoomError, formatBetInput, parseBetInput } from '../helpers/room';
 import { useRoomList } from '../store/useRoomList';
 import { useTycoon } from '../store/useTycoon';
 import { ModalCloseButton, PasswordInput, RoomFieldError, SwitchRow } from './RoomFields';
@@ -11,7 +12,7 @@ import { useDialogFocus } from './useDialogFocus';
 const BET_MAX_DIGITS = 12;
 
 export function CreateRoomModal() {
-  const { ken, maxBet } = useTycoon(useShallow((s) => ({ ken: s.profile?.ken ?? 0, maxBet: s.profile?.maxBet ?? null })));
+  const { ken, maxBet, canVoice } = useTycoon(useShallow((s) => ({ ken: s.profile?.ken ?? 0, maxBet: s.profile?.maxBet ?? null, canVoice: s.profile?.vipType != null })));
   const { players, error, errorSeq, pending, setPlayers, setError, close, submit } = useRoomList(
     useShallow((s) => ({
       players: s.createPlayers,
@@ -28,6 +29,7 @@ export function CreateRoomModal() {
   const [locked, setLocked] = useState(false);
   const [password, setPassword] = useState('');
   const [allowSpectators, setAllowSpectators] = useState(false);
+  const [voice, setVoice] = useState(() => readVoiceFlag(VOICE_CREATE_ROOM_KEY));
   const betRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
@@ -71,12 +73,13 @@ export function CreateRoomModal() {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
-    const input = { maxPlayers: players, bet, password: locked ? password : '', allowSpectators };
+    const input = { maxPlayers: players, bet, password: locked ? password : '', allowSpectators, voice: canVoice && voice };
     const invalid = createRoomError(input, locked, ken, maxBet);
     if (invalid) {
       setError(invalid);
       return;
     }
+    if (canVoice) writeVoiceFlag(VOICE_CREATE_ROOM_KEY, voice);
     void submit(input);
   };
 
@@ -174,6 +177,14 @@ export function CreateRoomModal() {
             hint="Người ngoài bàn xem được ván, không thao tác được"
             checked={allowSpectators}
             onChange={setAllowSpectators}
+          />
+
+          <SwitchRow
+            label="Nói chuyện bằng giọng nói"
+            hint={canVoice ? 'Người chơi trong bàn bật mic nói chuyện, người xem chỉ nghe' : 'Cần VIP để mở voice cho bàn'}
+            checked={canVoice && voice}
+            disabled={!canVoice}
+            onChange={setVoice}
           />
         </fieldset>
 

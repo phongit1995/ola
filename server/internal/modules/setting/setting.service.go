@@ -69,6 +69,7 @@ type TopupConfig struct {
 	StepAmount    int              `json:"stepAmount"`
 	PresetAmounts []int            `json:"presetAmounts"`
 	BonusTiers    []TopupBonusTier `json:"bonusTiers"`
+	Promotions    []TopupPromotion `json:"promotions"`
 }
 
 type TopupQuote struct {
@@ -86,6 +87,7 @@ func DefaultTopupConfig() TopupConfig {
 		StepAmount:    1_000,
 		PresetAmounts: []int{10_000, 20_000, 50_000, 100_000, 200_000, 500_000},
 		BonusTiers:    []TopupBonusTier{},
+		Promotions:    []TopupPromotion{},
 	}
 }
 
@@ -121,8 +123,11 @@ func (c TopupConfig) BonusPercentFor(amountVnd int64) int {
 	return percent
 }
 
-func (c TopupConfig) QuoteKen(amountVnd int64) TopupQuote {
+func (c TopupConfig) QuoteKen(amountVnd int64, at time.Time) TopupQuote {
 	percent := c.BonusPercentFor(amountVnd)
+	if promotion := c.PromotionAt(at); promotion != nil && amountVnd >= int64(promotion.MinAmount) {
+		percent += promotion.Percent
+	}
 	bonus := amountVnd * int64(percent) / 100
 	return TopupQuote{Base: amountVnd, BonusPercent: percent, Bonus: bonus, Total: amountVnd + bonus}
 }
@@ -309,6 +314,7 @@ func (s *Service) GetTopup() (TopupConfig, error) {
 		cfg.StepAmount = 1_000
 	}
 	cfg.BonusTiers = normalizeBonusTiers(cfg.BonusTiers)
+	cfg.Promotions = normalizeTopupPromotions(cfg.Promotions)
 	if cfg.MinAmount%cfg.StepAmount != 0 {
 		cfg.MinAmount = (cfg.MinAmount/cfg.StepAmount + 1) * cfg.StepAmount
 	}
@@ -331,7 +337,17 @@ func (s *Service) GetTopup() (TopupConfig, error) {
 }
 
 func (s *Service) KeepStoredPlatforms(key string, value models.JSONB) (models.JSONB, error) {
-	if _, ok := value["platforms"]; ok {
+	return s.KeepStoredFields(key, value, "platforms")
+}
+
+func (s *Service) KeepStoredFields(key string, value models.JSONB, fields ...string) (models.JSONB, error) {
+	missing := make([]string, 0, len(fields))
+	for _, field := range fields {
+		if _, ok := value[field]; !ok {
+			missing = append(missing, field)
+		}
+	}
+	if len(missing) == 0 {
 		return value, nil
 	}
 	current, err := s.repo.Get(key)
@@ -341,15 +357,15 @@ func (s *Service) KeepStoredPlatforms(key string, value models.JSONB) (models.JS
 	if current == nil {
 		return value, nil
 	}
-	platforms, ok := current.Value["platforms"]
-	if !ok {
-		return value, nil
+	merged := make(models.JSONB, len(value)+len(missing))
+	for field, item := range value {
+		merged[field] = item
 	}
-	merged := make(models.JSONB, len(value)+1)
-	for key, item := range value {
-		merged[key] = item
+	for _, field := range missing {
+		if stored, ok := current.Value[field]; ok {
+			merged[field] = stored
+		}
 	}
-	merged["platforms"] = platforms
 	return merged, nil
 }
 
@@ -549,7 +565,7 @@ func ValidateTopupValue(value models.JSONB) error {
 		}
 		seen[tier.MinAmount] = true
 	}
-	return nil
+	return validateTopupPromotions(cfg.Promotions)
 }
 
 func ValidateUsernameChangeValue(value models.JSONB) error {

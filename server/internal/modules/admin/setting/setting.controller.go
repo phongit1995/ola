@@ -201,7 +201,7 @@ func (ctrl *Controller) PutMany(c *gin.Context) (interface{}, error) {
 func (ctrl *Controller) prepareValue(key string, value models.JSONB) (models.JSONB, error) {
 	switch key {
 	case setting.KeyTopup:
-		kept, err := ctrl.service.KeepStoredPlatforms(setting.KeyTopup, value)
+		kept, err := ctrl.service.KeepStoredFields(setting.KeyTopup, value, "platforms", "promotions")
 		if err != nil {
 			return nil, utils.ServiceError(err)
 		}

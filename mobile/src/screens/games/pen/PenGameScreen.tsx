@@ -16,7 +16,7 @@ import { formatKen, toApiError } from '@ola/shared/lib';
 import { PenService, SocketService } from '@ola/shared/services';
 import { useAuthStore } from '@ola/shared/stores/auth/authStore';
 import { useToastStore } from '@ola/shared/stores/toast/toastStore';
-import { selectTopupVisibleOnMobile, useTopupConfigStore } from '@ola/shared/stores/topupConfigStore';
+import { selectTopupVisibleOnMobile, useTopupConfigStore } from '@ola/shared/stores/topup/topupConfigStore';
 import {
   PEN_SHOTS_PAGE,
   PEN_SHOTS_PAGE_MOBILE,

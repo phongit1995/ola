@@ -12,7 +12,10 @@ export interface CreateRoomInput {
   bet: number;
   password: string;
   allowSpectators: boolean;
+  voice: boolean;
 }
+
+export const VOICE_CREATE_ROOM_KEY = 'tycoon.voice.createRoom';
 
 export interface FieldError {
   field: CreateRoomField;

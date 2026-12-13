@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 
 	"ola-chat-server/internal/models"
@@ -116,7 +117,7 @@ func (s *Service) ProcessTransaction(wtx WebhookTransaction) error {
 		row.Status = models.TopupTxStatusFailed
 		row.Note = ptr("invalid amount")
 	default:
-		quote := topupCfg.QuoteKen(amount)
+		quote := topupCfg.QuoteKen(amount, time.Now())
 		row.BonusKen = quote.Bonus
 		row.BonusPercent = quote.BonusPercent
 		capture, u, lookupErr := s.matchUser(bankCfg.MemoTemplate, row.Description)

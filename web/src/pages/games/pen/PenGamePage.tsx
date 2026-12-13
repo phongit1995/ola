@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAppOverlayStore } from '@/store/appOverlayStore';
-import { selectTopupEnabled, useTopupConfigStore } from '@ola/shared/stores/topupConfigStore';
+import { selectTopupEnabled, useTopupConfigStore } from '@ola/shared/stores/topup/topupConfigStore';
 import { AnimatedKen, FullScreenOverlay } from '@components';
 import { formatKen, playKenShotFailSound, toApiError, toast } from '@lib';
 import { PenService, SocketService } from '@services';

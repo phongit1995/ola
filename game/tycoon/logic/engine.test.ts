@@ -342,6 +342,23 @@ describe('tycoon engine', () => {
     expect(rankings(done)[0]).toBe(1);
   });
 
+  it('credits an instant win when the last rival goes bankrupt to the winner', () => {
+    const s = newGame(12345, 2);
+    for (const t of [1, 3, 5, 7, 9]) s.tiles[t] = { owner: 0, houses: 0 };
+    s.tiles[11] = { owner: 1, houses: 0 };
+    s.tiles[31] = { owner: 0, houses: 3 };
+    s.players[1].cash = 100;
+    s.players[1].pos = 29;
+    s.turn = 1;
+    s.phase = 'card';
+    s.card = { deck: 'chance', id: 'ch02' };
+    const next = play(s, 1, { type: 'CARD_ACK' });
+    expect(next.finished).toBe(true);
+    expect(next.endReason).toBe('groups');
+    expect(next.winner).toBe(0);
+    expect(rankings(next)).toEqual([0, 1]);
+  });
+
   it('turns a quitter into a bank bankruptcy', () => {
     const s = withPhase(newGame(1, 3), 'decide');
     s.turn = 1;

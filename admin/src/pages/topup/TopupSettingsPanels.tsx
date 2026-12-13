@@ -1,11 +1,20 @@
-import { Button, Col, Form, Input, InputNumber, Row, Select, Space, Switch, Typography } from 'antd'
+import { Button, Card, Col, DatePicker, Form, Input, InputNumber, Row, Select, Space, Switch, Tag, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import dayjs from 'dayjs'
 import { PlatformRulesTable } from '@/components/PlatformRulesTable'
 import { env } from '@/config/env'
 import { VIETQR_BANKS } from '@/lib/banks'
-import { BONUS_PERCENT_MAX, NEW_TIER, TOPUP_MEMO_PREVIEW_USERNAME } from './constants'
-import { formatThousands, parseThousands, topupMemoPreview } from './utils'
-import type { TopupSettingsFormValues } from './types'
+import {
+  BONUS_PERCENT_MAX,
+  NEW_TIER,
+  PROMOTION_GRACE_MINUTES,
+  PROMOTION_NAME_MAX,
+  PROMOTION_STATUS_META,
+  PROMOTION_TIME_FORMAT,
+  TOPUP_MEMO_PREVIEW_USERNAME,
+} from './constants'
+import { formatThousands, newPromotionRow, parseThousands, promotionStatus, topupMemoPreview } from './utils'
+import type { TopupPromotionFormRow, TopupSettingsFormValues } from './types'
 
 export function TopupDisplayPanel() {
   return (
@@ -168,6 +177,82 @@ export function TopupAmountsPanel() {
               Thêm mốc thưởng
             </Button>
           </>
+        )}
+      </Form.List>
+    </>
+  )
+}
+
+export function TopupPromotionsPanel() {
+  const form = Form.useFormInstance<TopupSettingsFormValues>()
+  const rows = Form.useWatch('promotions', form) as TopupPromotionFormRow[] | undefined
+  const now = dayjs()
+  return (
+    <>
+      <Typography.Paragraph type="secondary" style={{ marginBottom: 12 }}>
+        Đặt lịch trước, tới giờ hệ thống tự áp dụng và tự tắt. % khuyến mãi cộng dồn với thưởng theo mốc: mốc 10% +
+        khuyến mãi 20% thì nạp 100.000đ nhận 130.000 KEN. Tiền về trễ tối đa {PROMOTION_GRACE_MINUTES} phút sau giờ kết
+        thúc vẫn được tính. App hiện băng rôn ở màn Nạp KEN khi đợt đang chạy hoặc sắp tới. Các đợt không được trùng
+        giờ nhau. Giờ theo máy đang mở trang này.
+      </Typography.Paragraph>
+      <Form.List name="promotions">
+        {(fields, { add, remove }) => (
+          <Space direction="vertical" size={12} style={{ width: '100%' }}>
+            {fields.map((field) => {
+              const status = promotionStatus(rows?.[field.name]?.range, now)
+              return (
+                <Card
+                  key={field.key}
+                  size="small"
+                  title={status ? <Tag color={PROMOTION_STATUS_META[status].color}>{PROMOTION_STATUS_META[status].label}</Tag> : null}
+                  extra={<Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={() => remove(field.name)} />}
+                >
+                  <Form.Item name={[field.name, 'name']} label="Tên đợt (hiện trên app)" style={{ marginBottom: 12 }}>
+                    <Input placeholder="Khuyến mãi nạp KEN" maxLength={PROMOTION_NAME_MAX} showCount />
+                  </Form.Item>
+                  <Form.Item
+                    name={[field.name, 'range']}
+                    label="Thời gian"
+                    rules={[{ required: true, message: 'Chọn giờ bắt đầu và kết thúc' }]}
+                    style={{ marginBottom: 12 }}
+                  >
+                    <DatePicker.RangePicker showTime={{ format: 'HH:mm' }} format={PROMOTION_TIME_FORMAT} style={{ width: '100%' }} />
+                  </Form.Item>
+                  <Row gutter={12}>
+                    <Col span={10}>
+                      <Form.Item
+                        name={[field.name, 'percent']}
+                        label="Thưởng thêm"
+                        rules={[{ required: true, message: 'Nhập % thưởng' }]}
+                        style={{ marginBottom: 0 }}
+                      >
+                        <InputNumber min={1} max={BONUS_PERCENT_MAX} precision={0} addonAfter="%" style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                    <Col span={14}>
+                      <Form.Item
+                        name={[field.name, 'minAmount']}
+                        label="Áp dụng khi nạp từ (VNĐ, 0 = mọi mức)"
+                        style={{ marginBottom: 0 }}
+                      >
+                        <InputNumber<number>
+                          min={0}
+                          precision={0}
+                          step={10_000}
+                          style={{ width: '100%' }}
+                          formatter={formatThousands}
+                          parser={parseThousands}
+                        />
+                      </Form.Item>
+                    </Col>
+                  </Row>
+                </Card>
+              )
+            })}
+            <Button type="dashed" icon={<PlusOutlined />} onClick={() => add(newPromotionRow())}>
+              Thêm đợt khuyến mãi
+            </Button>
+          </Space>
         )}
       </Form.List>
     </>
