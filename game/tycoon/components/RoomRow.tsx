@@ -1,5 +1,5 @@
 import kenUrl from '../assets/lobby/ken.png';
-import { formatKen } from '../helpers/format';
+import { formatKen, formatKenShort } from '../helpers/format';
 import { avatarIconUrl } from '../helpers/player';
 import { roomAction, roomSeatsLabel, type TycoonRoom } from '../helpers/room';
 import { RoomIcon } from './RoomIcon';
@@ -36,9 +36,9 @@ export function RoomRow({ room, pendingId, onJoin, onWatch }: RoomRowProps) {
           </>
         ) : null}
       </span>
-      <span className="ty-room-bet">
-        <b>{formatKen(room.bet)}</b>
-        <span className="ty-visually-hidden"> KEN</span>
+      <span className="ty-room-bet" title={`${formatKen(room.bet)} KEN`}>
+        <b aria-hidden="true">{formatKenShort(room.bet)}</b>
+        <span className="ty-visually-hidden">{formatKen(room.bet)} KEN</span>
         <img src={kenUrl} alt="" draggable={false} />
       </span>
       <span className={action === 'join' ? 'ty-room-seats' : 'ty-room-seats ty-room-seats-off'}>

@@ -5,7 +5,7 @@ import { winThreats, type WinThreat } from '../logic/rules-hint';
 import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, SIDE_TILES, TAX_RATE } from '../logic/constants';
 import { tileRect, type Side } from '../helpers/boardGeometry';
 import { pawnLayout } from '../helpers/pawnLayout';
-import { seatColor, SEAT_INKS, SEAT_TINTS } from '../helpers/player';
+import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_TINTS } from '../helpers/player';
 import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
 import { houseArt, PIXEL_ART } from './art';
@@ -69,7 +69,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
   const occupied = new Set(tilesOf.filter((_, seat) => !bankrupt[seat]));
 
   return (
-    <div className={`ty-s6-board ${choosingFestival || choosingTravel ? 'ty-s6-board-pick' : ''}`} id="ty-s6-board" role="group" aria-label="Bàn cờ tỷ phú">
+    <div className="ty-s6-board" id="ty-s6-board" role="group" aria-label="Bàn cờ tỷ phú">
       <div className="ty-s6-grid" id="ty-s6-grid">
         {BOARD.map((tile) => {
           const rect = tileRect(tile.idx);
@@ -94,7 +94,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             width: `${rect.w}%`,
             height: `${rect.h}%`,
             ...(property ? { '--grp': groupColor(tile.idx) } : {}),
-            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner] } : {}),
+            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
           return (
@@ -151,7 +151,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
           const spot = spots[seat];
           if (!spot) return null;
           const active = turn === seat && idle && !view?.finished;
-          return <Token key={seat} seat={seat} tile={pos} corner={tilesOf[seat] % SIDE_TILES === 0} x={spot.x} y={spot.y} z={spot.z} active={active} offer={active && view?.phase === 'decide'} />;
+          return <Token key={seat} seat={seat} tile={pos} corner={tilesOf[seat] % SIDE_TILES === 0} x={spot.x} y={spot.y} z={spot.z} scale={spot.scale} active={active} offer={active && view?.phase === 'decide'} />;
         })}
       </div>
       {children}

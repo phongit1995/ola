@@ -24,12 +24,31 @@ describe('pawnLayout', () => {
     expect(spots[3]!.y + PAWN_SIZE / 2).toBeLessThan(tileRect(28).y);
   });
 
-  it('nhiều quân cùng ô thì xếp dọc theo đường, người tới lượt nằm trên cùng', () => {
+  it('nhiều quân ở ô cạnh thì thu nhỏ, xếp 2x2 trên đường, không quân nào che quân nào, người tới lượt nằm trên cùng', () => {
     const spots = pawnLayout([20, 20, 20, 20], noneOut, 2);
+    const size = PAWN_SIZE * spots[0]!.scale;
+    expect(spots[0]!.scale).toBeLessThan(1);
+    spots.forEach((a, i) =>
+      spots.slice(i + 1).forEach((b) => {
+        expect(Math.max(Math.abs(a!.x - b!.x), Math.abs(a!.y - b!.y))).toBeGreaterThanOrEqual(size * 0.85);
+      }),
+    );
     const ys = spots.map((spot) => spot!.y);
     expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(tileRect(20).h);
-    expect(ys.reduce((sum, y) => sum + y, 0) / 4).toBeCloseTo(tileCenter(20).y);
+    expect(ys.reduce((sum, y) => sum + y, 0) / 4).toBeCloseTo(pawnSpot(20).y);
     expect(spots[2]!.z).toBe(Math.max(...spots.map((spot) => spot!.z)));
+  });
+
+  it('nhiều quân ở ô góc xếp một hàng gọn trong ô, chừa tên và chữ dưới', () => {
+    const spots = pawnLayout([8, 8, 8, 8], noneOut, 0);
+    const rect = tileRect(8);
+    const size = PAWN_SIZE * spots[0]!.scale;
+    spots.forEach((spot) => {
+      expect(spot!.y).toBeCloseTo(pawnSpot(8).y);
+      expect(spot!.x - size / 2).toBeGreaterThanOrEqual(rect.x - 0.5);
+      expect(spot!.x + size / 2).toBeLessThanOrEqual(rect.x + rect.w + 0.5);
+    });
+    expect(size).toBeLessThan(CORNER / 3);
   });
 
   it('quân ở ô góc đứng giữa ô góc', () => {

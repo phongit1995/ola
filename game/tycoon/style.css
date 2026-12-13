@@ -1213,6 +1213,9 @@ button:focus-visible,
 }
 
 .ty-room-bet b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -3791,9 +3794,20 @@ button:focus-visible,
 .ty-wait-actions:has(.ty-wait-mic) {
   grid-template-columns: auto minmax(0, 0.8fr) minmax(0, 1.2fr);
 }
-.ty-wait-mic.ui-btn-sm {
+.ty-wait-mic {
   width: 48px;
   height: 48px;
+}
+.ty-wait-start {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ty-wait-start small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
 }
 .ty-wait-av {
   position: relative;

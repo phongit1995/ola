@@ -10,7 +10,7 @@ export function SelfMicButton({ userId, className = '' }: { userId: string; clas
   return (
     <button
       type="button"
-      className={`ui-btn ui-btn-icon ui-btn-sm ty-mic ty-mic-${view.state}${view.speaking ? ' ty-mic-speaking' : ''} ${className}`}
+      className={`ui-btn ui-btn-icon ty-mic ty-mic-${view.state}${view.speaking ? ' ty-mic-speaking' : ''} ${className}`}
       aria-pressed={voice.micOn}
       aria-label={view.label}
       disabled={view.busy}

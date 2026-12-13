@@ -152,7 +152,18 @@ export function RoomScreen() {
               startRoom();
             }}
           >
-            {canStart ? 'Bắt đầu' : room.members.length < MIN_PLAYERS ? 'Chờ thêm người' : `Bắt đầu (${readyGuests}/${guests.length} sẵn sàng)`}
+            {canStart ? (
+              'Bắt đầu'
+            ) : room.members.length < MIN_PLAYERS ? (
+              'Chờ thêm người'
+            ) : (
+              <span className="ty-wait-start">
+                Bắt đầu
+                <small>
+                  {readyGuests}/{guests.length} sẵn sàng
+                </small>
+              </span>
+            )}
           </UiButton>
         ) : (
           <UiButton

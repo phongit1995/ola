@@ -83,6 +83,8 @@ export function AssetsSheet({ seat }: { seat: number }) {
               const buildHint = street && manageAllowed && view.phase === 'manage' ? canBuild(view, seat, idx) : null;
               const sellHint = street && manageAllowed ? canSell(view, seat, idx) : null;
               const here = view.players[seat]?.pos === idx;
+              const showControls = street && manageAllowed && (here || level > 0);
+              const blocked = here && level < MAX_HOUSES && buildHint && !buildHint.ok ? buildHint : level > 0 && sellHint && !sellHint.ok ? sellHint : null;
               return (
                 <div key={idx} className="ty-holding-row">
                   <button type="button" className="ty-holding-name" onClick={() => openSheet({ kind: 'tile', idx })}>
@@ -95,7 +97,7 @@ export function AssetsSheet({ seat }: { seat: number }) {
                     </span>
                     {art ? <img className="ty-holding-house" src={art} alt="" draggable={false} /> : null}
                   </button>
-                  {street && manageAllowed && (here || level > 0) ? (
+                  {showControls ? (
                     <span className="ty-holding-controls">
                       {level > 0 ? (
                         <UiButton
@@ -125,6 +127,7 @@ export function AssetsSheet({ seat }: { seat: number }) {
                       ) : null}
                     </span>
                   ) : null}
+                  {showControls && blocked && !busy ? <small className="ty-holding-why">{blocked.reason}</small> : null}
                 </div>
               );
             })}

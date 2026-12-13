@@ -118,7 +118,7 @@ function Feed() {
         return (
           <li key={item.seq} className={`ty-s6-fline ty-s6-fline-${item.tone} ${i === items.length - 1 ? 'ty-s6-fline-new' : 'ty-s6-fline-old'}`}>
             {avatar ? <img src={avatar} alt="" draggable={false} /> : null}
-            <span>{item.text}</span>
+            <span>{item.text.replace(/ · /g, '\u00a0· ')}</span>
           </li>
         );
       })}
@@ -155,7 +155,7 @@ function CardBox() {
         <div className="ty-s6-cfront">
           <header>{label}</header>
           <img className="ty-s6-cart" src={cardArt(card)} alt="" draggable={false} />
-          <p>{(card?.text ?? '').replace(/ tr(?=[.,!)]|$)/g, '\u00a0tr')}</p>
+          <p>{(card?.text ?? '').replace(/(\d) tr(?!\p{L})/gu, '$1\u00a0tr')}</p>
           {amount != null ? <MoneyBadge amount={amount} signed className={amount < 0 ? 'ty-s6-camt-neg' : 'ty-s6-camt-pos'} /> : null}
           {canAck ? (
             <UiButton tone="gold" size="sm" disabled={movePending} onClick={() => sendMove({ type: 'CARD_ACK' })}>

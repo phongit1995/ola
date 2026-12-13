@@ -45,7 +45,7 @@ function PodCash({ value }: { value: number }) {
 }
 
 export function PlayerPods() {
-  const { players, view, cash, you, moneyFloats, matchBet, betFloat, result, openSheet } = useTycoon(
+  const { players, view, cash, you, moneyFloats, matchBet, betFloat, result, openSheet, awaySeats } = useTycoon(
     useShallow((s) => ({
       players: s.players,
       view: s.view,
@@ -56,6 +56,7 @@ export function PlayerPods() {
       betFloat: s.betFloat,
       result: s.result,
       openSheet: s.openSheet,
+      awaySeats: s.awaySeats,
     })),
   );
   if (!view) return null;
@@ -69,6 +70,7 @@ export function PlayerPods() {
         const owned = view.tiles.filter((tile) => tile.owner === seat).length;
         const level = info.bot && info.level ? BOT_LEVEL_LABEL[info.level] : null;
         const out = player.bankrupt ? outLabel(player) : null;
+        const away = seat !== you && !player.bankrupt && awaySeats[seat] != null;
         return (
           <div key={info.id} className="ty-s6-podwrap">
             <button
@@ -77,7 +79,7 @@ export function PlayerPods() {
               data-pod={seat}
               style={{ '--seat': seatColor(seat), '--soft': SEAT_TINTS[seat] } as CSSProperties}
               onClick={() => openSheet({ kind: 'assets', seat })}
-              aria-label={`${name}${level ? `, máy mức ${level}` : ''}, tiền mặt ${formatMoney(money)}, ${owned} ô, tổng tài sản ${formatMoney(worthOf(view, seat))}${out ? `, ${out.toLowerCase()}` : ''}`}
+              aria-label={`${name}${level ? `, máy mức ${level}` : ''}, tiền mặt ${formatMoney(money)}, ${owned} ô, tổng tài sản ${formatMoney(worthOf(view, seat))}${out ? `, ${out.toLowerCase()}` : ''}${away ? ', đang mất kết nối' : ''}`}
             >
               <span className="ty-s6-av">
                 <img src={info.avatar} alt="" draggable={false} />
@@ -87,7 +89,7 @@ export function PlayerPods() {
                 <b className="ty-s6-pod-name">
                   <img className="ty-s6-pod-vip" src={info.avatar} alt="" draggable={false} />
                   <span>{name}</span>
-                  {level ? <span className="ty-bot-level">{level}</span> : null}
+                  {level ? <span className="ty-bot-tag">{level}</span> : null}
                 </b>
                 <span className="ty-s6-cash">
                   <span className="ty-s6-cash-num">
@@ -115,6 +117,11 @@ export function PlayerPods() {
                   <span className="ty-s6-pod-tag">
                     <TyIcon name="flag" size={10} />
                     {owned}
+                  </span>
+                ) : null}
+                {away ? (
+                  <span className="ty-s6-pod-tag ty-s6-pod-tag-away">
+                    <TyIcon name="wifi-off" size={10} />
                   </span>
                 ) : null}
                 {player.inJail && !player.bankrupt ? (

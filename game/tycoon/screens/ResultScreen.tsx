@@ -38,7 +38,7 @@ export function ResultScreen() {
   const nameOf = (row: RankRow) => (row.seat === you ? 'Bạn' : row.name);
   const levelOf = (row: RankRow) => {
     const level = players[row.seat]?.level;
-    return players[row.seat]?.bot && level ? <span className="ty-bot-level">{BOT_LEVEL_LABEL[level]}</span> : null;
+    return players[row.seat]?.bot && level ? <span className="ty-bot-tag">{BOT_LEVEL_LABEL[level]}</span> : null;
   };
   const worthText = (row: RankRow) => outLabel(row) ?? formatMoney(row.worth);
   const podium = PODIUM_ORDER.map((i) => result.rows[i]).filter(Boolean);

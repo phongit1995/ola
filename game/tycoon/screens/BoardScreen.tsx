@@ -60,7 +60,8 @@ function ConnectionBanner() {
   return (
     <div className="ty-net-banner" role="status">
       <UiAvatar src={players[Number(seat)]?.avatar} size={20} />
-      @{players[Number(seat)]?.name ?? '?'} mất kết nối · còn {left}s
+      @{players[Number(seat)]?.name ?? '?'}
+      {away.length > 1 ? ` và ${away.length - 1} người khác` : ''} mất kết nối · còn {left}s
     </div>
   );
 }
@@ -308,9 +309,9 @@ export function BoardScreen() {
             </>
           )}
         </span>
-        <UiIconButton icon={state.soundOn ? 'volume-on' : 'volume-off'} label={state.soundOn ? 'Tắt âm' : 'Bật âm'} size="sm" aria-pressed={state.soundOn} onClick={state.toggleSound} />
+        <UiIconButton icon={state.soundOn ? 'volume-on' : 'volume-off'} label={state.soundOn ? 'Tắt âm' : 'Bật âm'} aria-pressed={state.soundOn} onClick={state.toggleSound} />
         <div className="ty-board-menu">
-          <UiIconButton icon="more" label="Thêm tùy chọn" size="sm" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />
+          <UiIconButton icon="more" label="Thêm tùy chọn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />
           {menuOpen ? <BoardMenu onClose={() => setMenuOpen(false)} /> : null}
         </div>
       </header>
@@ -330,19 +331,18 @@ export function BoardScreen() {
       </div>
 
       <footer ref={foot} className="ty-s6-foot">
-        <UiIconButton icon="deed" label="Tài sản" size="sm" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })} />
+        <UiIconButton icon="deed" label="Tài sản" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })} />
         <button type="button" className="ty-s6-ticker" aria-label="Xem toàn bộ diễn biến" onClick={() => state.openSheet({ kind: 'log' })}>
           <span key={latest?.seq} className={`ty-log-${latest?.tone ?? 'neutral'}`}>
             {latest ? logLineText(latest) : 'Ván mới bắt đầu'}
           </span>
         </button>
-        <UiIconButton icon="history" label="Diễn biến" size="sm" onClick={() => state.openSheet({ kind: 'log' })} />
+        <UiIconButton icon="history" label="Diễn biến" onClick={() => state.openSheet({ kind: 'log' })} />
         {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
         {state.practice || state.spectating ? null : (
           <UiIconButton
             icon="chat"
             label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
-            size="sm"
             className={state.chatUnread ? 'ty-chat-unread' : undefined}
             onClick={() => state.openSheet({ kind: 'chat' })}
           />
