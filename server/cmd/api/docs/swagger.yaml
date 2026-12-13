@@ -4441,6 +4441,20 @@ definitions:
       total:
         type: integer
     type: object
+  internal_modules_admin_user.UpdateContactRequest:
+    properties:
+      dateOfBirth:
+        example: "1990-01-01"
+        type: string
+      email:
+        example: user@gmail.com
+        maxLength: 255
+        type: string
+      phone:
+        example: "0987654321"
+        maxLength: 20
+        type: string
+    type: object
   internal_modules_admin_user.UpdateStatusRequest:
     properties:
       isActive:
@@ -9656,6 +9670,10 @@ definitions:
         items:
           type: integer
         type: array
+      promotions:
+        items:
+          $ref: '#/definitions/internal_modules_setting.TopupPromotion'
+        type: array
       stepAmount:
         example: 1000
         type: integer
@@ -9675,6 +9693,19 @@ definitions:
       timestamp:
         type: string
       traceId:
+        type: string
+    type: object
+  internal_modules_setting.TopupPromotion:
+    properties:
+      endAt:
+        type: string
+      minAmount:
+        type: integer
+      name:
+        type: string
+      percent:
+        type: integer
+      startAt:
         type: string
     type: object
   internal_modules_setting.UsernameChangeConfigResponse:
@@ -22213,6 +22244,56 @@ paths:
       summary: Sửa hạn và khoá của một khung avatar trong kho user (admin)
       tags:
       - admin-avatar-frame
+  /admin/users/{id}/contact:
+    patch:
+      consumes:
+      - application/json
+      description: Change a user's email, phone and date of birth; a saved email is
+        marked verified (admin only)
+      parameters:
+      - description: User ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Contact Request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_admin_user.UpdateContactRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_admin_user_UserDetail'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+      security:
+      - BearerAuth: []
+      summary: Update user contact
+      tags:
+      - admin-user
   /admin/users/{id}/megaphone-tickets:
     get:
       description: 'Tất cả vé kèm trạng thái: usable, used, expired, revoked.'
@@ -28810,7 +28891,8 @@ paths:
     get:
       description: enabled và enabledMobile cùng là kết quả bật/tắt cho đúng nền tảng
         và phiên bản app đang gọi, bị ẩn thì không trả bank. Thiếu X-Platform thì
-        tính là web
+        tính là web. promotions là các đợt khuyến mãi chưa kết thúc (đang chạy và
+        sắp tới), % của đợt cộng thêm vào % theo mốc
       parameters:
       - description: web | android | ios
         in: header

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { formatKen, formatVnd, topupBonusPercentFor, withAlpha } from '@ola/shared/lib';
+import { formatKen, formatVnd, topupBonusPercentFor, topupPromotionBannerText, withAlpha } from '@ola/shared/lib';
 import type { RootStackParamList } from '@navigation/types';
 import { ROOT_ROUTES } from '@navigation/routes';
 import { ScreenHeader } from '@components/ui/ScreenHeader';
@@ -22,6 +22,7 @@ export function BuyKenScreen({ navigation }: Props) {
   const { t } = useTranslation();
   const colors = useThemeColors();
   const vm = useBuyKen();
+  const promotionText = topupPromotionBannerText(t, vm.promotion.active, vm.promotion.upcoming);
   const [supportOpen, setSupportOpen] = useState(false);
   useBlockScreenCapture();
 
@@ -64,6 +65,23 @@ export function BuyKenScreen({ navigation }: Props) {
           </View>
         ) : (
           <>
+            {promotionText != null && (
+              <View
+                className="mx-2 mb-2 rounded-sm px-3 py-2"
+                style={
+                  vm.promotion.active != null
+                    ? { backgroundColor: KEN_ACCENT }
+                    : { backgroundColor: '#ffffff', borderWidth: 1, borderColor: withAlpha(KEN_ACCENT, 0.4) }
+                }
+              >
+                <Text
+                  className="text-sm font-medium"
+                  style={{ color: vm.promotion.active != null ? '#ffffff' : KEN_ACCENT }}
+                >
+                  {promotionText}
+                </Text>
+              </View>
+            )}
             <View
               className="mx-2 rounded-sm bg-white p-3"
               style={{ borderWidth: 1, borderColor: DIVIDER }}
@@ -74,7 +92,7 @@ export function BuyKenScreen({ navigation }: Props) {
               <View className="mt-2 flex-row flex-wrap" style={{ marginHorizontal: -4 }}>
                 {vm.presetAmounts.map((value) => {
                   const selected = vm.amount === value && vm.customText == null;
-                  const bonusPercent = topupBonusPercentFor(value, vm.bonusTiers);
+                  const bonusPercent = topupBonusPercentFor(value, vm.bonusTiers, vm.promotion.active);
                   return (
                     <View key={value} style={{ width: '33.33%', padding: 4 }}>
                       <Pressable

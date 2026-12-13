@@ -1,6 +1,8 @@
 package setting
 
 import (
+	"time"
+
 	"ola-chat-server/internal/utils"
 
 	"github.com/gin-gonic/gin"
@@ -17,7 +19,7 @@ func NewController(service *Service, logger *zap.SugaredLogger) *Controller {
 }
 
 // @Summary      Cấu hình nạp KEN (bank nhận tiền VietQR + mệnh giá) cho app
-// @Description  enabled và enabledMobile cùng là kết quả bật/tắt cho đúng nền tảng và phiên bản app đang gọi, bị ẩn thì không trả bank. Thiếu X-Platform thì tính là web
+// @Description  enabled và enabledMobile cùng là kết quả bật/tắt cho đúng nền tảng và phiên bản app đang gọi, bị ẩn thì không trả bank. Thiếu X-Platform thì tính là web. promotions là các đợt khuyến mãi chưa kết thúc (đang chạy và sắp tới), % của đợt cộng thêm vào % theo mốc
 // @Tags         settings
 // @Produce      json
 // @Security     BearerAuth
@@ -56,6 +58,7 @@ func (ctrl *Controller) topupConfigFor(client Client) (TopupConfigResponse, erro
 		StepAmount:    topup.StepAmount,
 		PresetAmounts: topup.PresetAmounts,
 		BonusTiers:    topup.BonusTiers,
+		Promotions:    topup.UpcomingPromotions(time.Now()),
 	}
 	if enabled && bank.AccountNumber != "" {
 		resp.Bank = &TopupBankInfo{

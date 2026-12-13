@@ -21,6 +21,7 @@ type TopupConfigResponse struct {
 	StepAmount    int              `json:"stepAmount" example:"1000"`
 	PresetAmounts []int            `json:"presetAmounts"`
 	BonusTiers    []TopupBonusTier `json:"bonusTiers"`
+	Promotions    []TopupPromotion `json:"promotions"`
 	Bank          *TopupBankInfo   `json:"bank,omitempty"`
 }
 

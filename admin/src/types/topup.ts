@@ -90,6 +90,14 @@ export interface TopupBonusTierSetting {
   percent: number
 }
 
+export interface TopupPromotionSetting {
+  name: string
+  startAt: string
+  endAt: string
+  percent: number
+  minAmount: number
+}
+
 export interface TopupSetting {
   enabled: boolean
   enabledMobile?: boolean
@@ -98,4 +106,5 @@ export interface TopupSetting {
   stepAmount: number
   presetAmounts: number[]
   bonusTiers: TopupBonusTierSetting[]
+  promotions?: TopupPromotionSetting[]
 }
