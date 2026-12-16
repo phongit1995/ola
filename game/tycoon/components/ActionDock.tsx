@@ -7,7 +7,7 @@ import { useTycoon } from '../store/useTycoon';
 import { UiAvatar, UiButton } from './Ui';
 
 export function ActionDock() {
-  const { view, you, players, myTurn, replaying, movePending, turnExpired, practice, sendMove } = useTycoon(
+  const { view, you, players, myTurn, replaying, movePending, turnExpired, practice, spectating, result, sendMove, setReviewing } = useTycoon(
     useShallow((s) => ({
       view: s.view,
       you: s.you,
@@ -17,10 +17,23 @@ export function ActionDock() {
       movePending: s.movePending,
       turnExpired: s.turnExpired,
       practice: s.practice,
+      spectating: s.spectating,
+      result: s.result,
       sendMove: s.sendMove,
+      setReviewing: s.setReviewing,
     })),
   );
   if (!view) return <div className="ty-dock" />;
+  if (result) {
+    return (
+      <div className="ty-dock">
+        <UiButton tone="gold" size="lg" block onClick={() => setReviewing(false)}>
+          Xem kết quả
+        </UiButton>
+      </div>
+    );
+  }
+  if (view.finished) return <div className="ty-dock ty-dock-wait"><span className="ty-dock-wait-text">Ván đã kết thúc</span></div>;
   const me = view.players[you];
   const busy = movePending || replaying;
   const canAct = myTurn && !busy && !me?.bankrupt && !turnExpired;
@@ -37,7 +50,7 @@ export function ActionDock() {
     </div>
   );
 
-  if (!myTurn || view.finished || me?.bankrupt) return waiting(view.turn, me?.bankrupt ? 'Bạn đã phá sản, đang xem tiếp' : `${players[view.turn]?.name ?? '?'} đang đi`);
+  if (!myTurn || me?.bankrupt) return waiting(view.turn, me?.bankrupt ? 'Bạn đã phá sản, đang xem tiếp' : `${spectating ? 'Đang xem · ' : ''}${players[view.turn]?.name ?? '?'} đang đi`);
   if (turnExpired) return <div className="ty-dock ty-dock-wait"><span className="ty-dock-wait-text ty-dock-warn">{practice ? 'Hết giờ, máy đi thay bạn…' : 'Hết giờ, hệ thống đang đi thay bạn…'}</span></div>;
   if (!canAct) return waiting(you, 'Bạn đang đi');
 

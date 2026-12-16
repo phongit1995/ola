@@ -5,7 +5,7 @@ import { winThreats, type WinThreat } from '../logic/rules-hint';
 import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, SIDE_TILES, TAX_RATE } from '../logic/constants';
 import { tileRect, type Side } from '../helpers/boardGeometry';
 import { builtTiles, pawnLayout } from '../helpers/pawnLayout';
-import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_TINTS } from '../helpers/player';
+import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_SOFT_COLORS } from '../helpers/player';
 import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
 import { houseArt, PIXEL_ART } from './art';
@@ -97,7 +97,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             width: `${rect.w}%`,
             height: `${rect.h}%`,
             ...(property ? { '--grp': groupColor(tile.idx) } : {}),
-            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
+            ...(owned ? { '--own': SEAT_SOFT_COLORS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
           return (

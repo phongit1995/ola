@@ -355,7 +355,7 @@ Khi màn dư chỗ (6.1 mục 2), dòng sự kiện thành thẻ Diễn biến n
 | Turn announce `ĐẾN LƯỢT BẠN` | giữa vùng trong, đè lên cụm lượt 1.2 s |
 | O7 `Vòng cuối!` | giữa vùng trong, 2.5 s |
 | O6 toast | mép trên vùng trong, đè lên hai chồng thẻ (z trên), rộng tối đa 240, tự ẩn 2.5 s |
-| O4 mất kết nối | dải 100% × 36 dính ngay dưới header, đè lên hàng ô trên; không đẩy layout |
+| O4 mất kết nối | viên 40 cao nằm trong header, tạm che logo + chip vòng; không đè ô nào trên bàn, không đẩy layout |
 | Tiền bay `+200` / `−120` | bay lên từ dòng tiền của pod tương ứng |
 | S7, S8, sheet diễn biến | bottom sheet đè toàn màn |
 | O3, O5, S9 | modal giữa màn |
@@ -407,7 +407,10 @@ Bottom sheet max 70%.
 ## S9. Kết quả
 
 Modal 340 × auto, radius 28, không đóng khi tap backdrop.
-- Title theo hạng của mình: `Tỷ phú số 1!` gold / `Hạng 2` / `Hạng 3` / `Phá sản` coral; dòng lý do (`@username sở hữu trọn 3 nhóm màu — thắng ngay` / `… trọn thành phố một cạnh bàn — thắng ngay` / `… cả 4 sân bay — thắng ngay` / `Bạn đã phá sản` / `Hết 30 vòng — xếp hạng theo tổng tài sản` / `Hết 25 phút — xếp hạng theo tổng tài sản` / `Chỉ còn một tỷ phú trụ lại` / `Bạn đã bỏ cuộc`).
+- Trước modal (16/12/2026): `MATCH_OVER` online mang luôn nước đi cuối (server không gửi `STATE` riêng) nên client phát lại `state.steps` của nước đó trước, rồi hiện banner `{TÊN} THẮNG!` kèm dòng lý do 4,4 s (thắng ngay, các ô thắng sáng trên bàn) hoặc 3,4 s (cách kết thúc khác). Banner không đổi theo tốc độ ×2 và không tua được.
+- Title theo hạng của mình: `Tỷ phú số 1!` gold / `Hạng 2` / `Hạng 3` / `Phá sản` / `Bỏ cuộc` / `Bị loại` (hết giờ 3 lần liên tiếp) coral.
+- Khung lý do dưới title (`helpers/endStory.ts`): câu lý do 15/800, chip tên các ô thắng (thắng ngay), câu giải thích 13/600. Câu lý do: `{tên} gom trọn 3 nhóm màu` / `… gom trọn thành phố một cạnh bàn` / `… gom đủ 4 sân bay` / `Bạn đã phá sản` (kèm nợ ai, bao nhiêu) / `Hết 30 vòng` · `Hết 25 phút` (kèm tài sản người thắng và của mình) / `{tên} bỏ cuộc` · `hết giờ 3 lần liên tiếp` · `mất kết nối quá lâu` · `phá sản` / `Bạn đã bỏ cuộc` / `Bạn hết giờ 3 lần liên tiếp nên bị loại`.
+- Nút chữ `Xem lại bàn` ẩn modal để xem ô, tài sản và sổ diễn biến; dock đổi thành nút gold `Xem kết quả` để quay lại.
 - Bảng 2–4 hàng: hạng, avatar VIP + `@username` (cả hàng của mình), tổng tài sản 15/800, chip XP `+50` (từ `expGains`). Hàng mình viền màu ghế.
 - Bàn có cược: mỗi hàng thêm `±KEN` (hạng 1 jade, còn lại coral); bàn 0 không hiện (11 §1.3).
 - Nút `Chơi lại` CTA vàng (→ `ROOM_READY`, về S5 nếu phòng còn) + `Đóng` (→ S3).
@@ -537,7 +540,7 @@ Modal 360, đầu coral dính trên cùng: icon tiền, `Thiếu tiền` / `Cầ
 
 ## O4. Banner mất kết nối
 
-Top banner 100% × 44: ic-wifi-off + icon VIP + `@username mất kết nối · 23s`; nhiều người rớt → gộp `2 người mất kết nối`. Tắt khi `OPPONENT_RECONNECTED` hoặc người đó bị quit (step `bankrupt`).
+Viên trong header (che logo + chip vòng, chừa nút loa và nút ⋯): icon VIP + `@username` (dài thì cắt `…`) + `mất kết nối · 23s`; nhiều người rớt → gộp `2 người mất kết nối · 4s` theo người sắp hết giờ nhất. Không hiện `0s`. Tắt khi `OPPONENT_RECONNECTED` hoặc người đó đã `bankrupt` trong state (hết hạn nối lại, bỏ cuộc hay phá sản); dùng chung `helpers/awaySeats.ts` với tag trên pod. Khán giả: không có dải `Đang xem`, thay bằng `Đang xem · {tên} đang đi` ở dock; số người xem nằm trong menu ⋯.
 
 ## O5. NoticeModal
 

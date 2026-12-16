@@ -291,8 +291,8 @@ export const BOARD_DATA = [
   },
   {
     "idx": 14,
-    "name": "Khí vận",
-    "kind": "chest"
+    "name": "Cơ hội",
+    "kind": "chance"
   },
   {
     "idx": 15,
@@ -348,8 +348,8 @@ export const BOARD_DATA = [
   },
   {
     "idx": 20,
-    "name": "Cơ hội",
-    "kind": "chance"
+    "name": "Khí vận",
+    "kind": "chest"
   },
   {
     "idx": 21,

@@ -4,11 +4,12 @@ import type { TyIconName } from '../components/TyIcon';
 import { ARCADE_ATTENTION_REASON } from '@ola/shared/constants';
 import { bridge, createVoiceClient, GAME_ERROR_CODE, joinGame, VOICE_IDLE, type VoiceClient, type VoiceState, type VoiceTarget, SPECTATE_LEFT_REASON, type ChatMessageData, type ErrorData, type GameReactionType, type GameSession, type MatchFoundData, type MatchOverData, type PlayerInfo, type RoomStateData, type StateData } from '../../src/sdk';
 import { BOARD, cardById, GROUP_LABEL, tilesOfGroup } from '../logic/board';
-import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GAME_ID, JAIL_FINE, JAIL_MAX_TURNS, JAIL_TILE, LEVEL_NAMES, MAX_ROUNDS, TAX_RATE, TIME_LIMIT_MS, WIN_GROUPS, type Group } from '../logic/constants';
+import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GAME_ID, JAIL_FINE, JAIL_MAX_TURNS, JAIL_TILE, LEVEL_NAMES, MAX_ROUNDS, TAX_RATE, type Group } from '../logic/constants';
 import { housesRefund, worth } from '../logic/engine';
-import { currentRent, winningTiles } from '../logic/rules-hint';
+import { currentRent } from '../logic/rules-hint';
 import type { BotLevel, Move, Step, TileState, TycoonView } from '../logic/types';
 import { MAX_BOTS, botName, type BotSetupItem } from '../helpers/bot';
+import { endStory, hasUnseenFinale, quitText, TIMEOUT_LIMIT } from '../helpers/endStory';
 import { errorText, roomClosedText } from '../helpers/errorText';
 import { formatMoney } from '../helpers/format';
 import { builtTiles } from '../helpers/pawnLayout';
@@ -21,7 +22,7 @@ import { createPracticeSession, type PracticeSession } from '../practice';
 import { playSound, setSoundEnabled } from '../audio';
 import { bindVoiceClient, toggleVoiceMic } from '../../src/ui/voice';
 import * as fx from '../fx/boardFx';
-import { setTempo, sleep } from '../fx/runtime';
+import { hold, setTempo, sleep } from '../fx/runtime';
 
 type TycoonSession = GameSession<TycoonView, Move>;
 
@@ -112,6 +113,9 @@ export interface MatchResultState {
   rows: RankRow[];
   myPlace: number;
   reasonText: string;
+  detail?: string;
+  winTiles?: number[];
+  eliminated?: boolean;
   kenDelta?: number;
   exp?: number;
   spectator?: boolean;
@@ -191,6 +195,7 @@ interface TycoonState {
   sheet: Sheet;
 
   result: MatchResultState | null;
+  reviewing: boolean;
   winFx: { seat: number; tiles: number[] } | null;
   toast: string | null;
   notice: NoticeState | null;
@@ -234,6 +239,7 @@ interface TycoonState {
   exitMatch(): void;
 
   closeResult(): void;
+  setReviewing(on: boolean): void;
   playAgain(): void;
 
   showToast(text: string): void;
@@ -253,8 +259,8 @@ const SKIP_TEMPO = 8;
 const CATCHUP_TEMPO = 4;
 const TOAST_MS = 2400;
 const BET_FLOAT_MS = 1800;
-const RESULT_REVEAL_MS = 900;
-const WIN_REVEAL_MS = 2400;
+const RESULT_REVEAL_MS = 3400;
+const WIN_REVEAL_MS = 4400;
 const SPECTATE_ENDED_TEXT = 'Đã thôi xem ván';
 const SCREEN_IN_MS = 260;
 const REACTION_COOLDOWN_MS = 1500;
@@ -370,6 +376,9 @@ export const useTycoon = create<TycoonState>((set, get) => {
     timedOut: false,
     feedSeat: -1,
     revealing: false,
+    forfeitedMatchId: '',
+    bankruptText: '',
+    timeouts: 0,
     reactionAt: 0,
     voice: null as VoiceClient | null,
     matchRoomId: '',
@@ -571,6 +580,16 @@ export const useTycoon = create<TycoonState>((set, get) => {
   const stampTile = (tile: number, by: number, group: Group | undefined): Promise<void> =>
     fx.stampDeed(tile, by, () => commitTiles(withOwner(tile, by)), group ? tilesOfGroup(group) : null);
 
+  const quitReport = (): NoticeState => ({
+    kind: 'notice',
+    tone: 'danger',
+    icon: 'warning',
+    kicker: 'Bạn bị loại',
+    title: quitText(refs.forfeitedMatchId === get().matchId),
+    body: 'Đất của bạn trở về ngân hàng. Bạn có thể xem tiếp ván hoặc về sảnh.',
+    okLabel: 'Xem tiếp',
+  });
+
   const bankruptReport = (creditor: number, amount?: number): NoticeState => {
     const { view, tiles, cash, positions, you } = get();
     const pos = (((positions[you] ?? 0) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
@@ -764,9 +783,12 @@ export const useTycoon = create<TycoonState>((set, get) => {
       }
       case 'bankrupt': {
         const lost = step.tiles ?? [];
-        const report = step.by === you ? bankruptReport(step.creditor ?? -1, step.amount) : null;
-        pushLog(`${seatName(step.by)} phá sản`, step.by === you ? 'down' : 'neutral', { kind: 'bankrupt', seat: step.by });
-        await fx.bankruptSeat(step.by, seatName(step.by), lost);
+        const quit = Boolean(refs.incoming?.players[step.by]?.quit);
+        const report = step.by !== you ? null : quit ? quitReport() : bankruptReport(step.creditor ?? -1, step.amount);
+        if (report && !quit) refs.bankruptText = report.body;
+        const out = quit ? 'rời ván' : 'phá sản';
+        pushLog(`${seatName(step.by)} ${out}`, step.by === you ? 'down' : 'neutral', { kind: 'bankrupt', seat: step.by });
+        await fx.bankruptSeat(step.by, `${seatName(step.by)} ${out}`, lost);
         if (!alive()) return;
         if (report && !refs.incoming?.finished) get().showNotice(report);
         flushSync(() =>
@@ -840,16 +862,18 @@ export const useTycoon = create<TycoonState>((set, get) => {
 
   const seatOf = (userId: string | undefined): number => (userId ? get().players.findIndex((p) => p.id === userId) : -1);
 
-  const reasonFor = (state: TycoonView, winnerName: string): string => {
-    const human = state.players[get().you];
-    if (human?.quit) return 'Bạn đã bỏ cuộc';
-    if (state.endReason === 'groups') return `${winnerName} sở hữu trọn ${WIN_GROUPS} nhóm màu — thắng ngay`;
-    if (state.endReason === 'line') return `${winnerName} sở hữu trọn thành phố một cạnh bàn — thắng ngay`;
-    if (state.endReason === 'airports') return `${winnerName} sở hữu cả 4 sân bay — thắng ngay`;
-    if (human?.bankrupt) return 'Bạn đã phá sản';
-    if (state.endReason === 'time') return `Hết ${TIME_LIMIT_MS / 60000} phút — xếp hạng theo tổng tài sản`;
-    if (state.endReason === 'rounds') return `Hết ${MAX_ROUNDS} vòng — xếp hạng theo tổng tài sản`;
-    return 'Chỉ còn một tỷ phú trụ lại';
+  const replayFinale = async (state: TycoonView, epoch: number): Promise<void> => {
+    refs.incoming = state;
+    set({ deadline: 0, timerLeftMs: 0, turnExpired: false });
+    const openCard = get().cardFx;
+    if (openCard) {
+      flushSync(() => set({ replaying: true }));
+      await fx.flyCardBack(openCard.deck);
+      if (epoch !== refs.replayEpoch) return;
+      flushSync(() => set({ cardFx: null }));
+    }
+    await replaySteps(state.steps, epoch, false);
+    if (epoch === refs.replayEpoch) refs.incoming = null;
   };
 
   const handleMatchOver = (data: MatchOverData<TycoonView>) => {
@@ -859,9 +883,13 @@ export const useTycoon = create<TycoonState>((set, get) => {
       if (epoch !== refs.replayEpoch) return;
       setTempo(get().speed);
       const state = data.state;
+      const aborted = data.reason === 'aborted';
+      if (!aborted && hasUnseenFinale(get().view, state)) {
+        await replayFinale(state, epoch);
+        if (epoch !== refs.replayEpoch) return;
+      }
       snapState(state);
       const { you, players, practice } = get();
-      const aborted = data.reason === 'aborted';
       const ranked = (data.rankings ?? []).slice().sort((x, y) => x.place - y.place).map((entry) => seatOf(entry.userId)).filter((seat) => seat >= 0);
       const order = ranked.length > 0 ? ranked : state.players.map((_, seat) => seat).sort((x, y) => worth(state, y) - worth(state, x));
       const rows: RankRow[] = order.map((seat, i) => ({
@@ -888,16 +916,17 @@ export const useTycoon = create<TycoonState>((set, get) => {
         return;
       }
       const myPlace = spectator ? 0 : (rows.find((row) => row.seat === you)?.place ?? rows.length);
-      const winnerName = state.winner === you ? 'Bạn' : players[state.winner]?.name ?? '';
+      const forfeited = refs.forfeitedMatchId === data.matchId;
+      const story = endStory({ state, you, order, nameOf: seatName, reason: data.reason, forfeited, bankruptText: refs.bankruptText });
       const profile = get().profile ?? GUEST_PROFILE;
       if (practice) saveBotHistory(profile.id, botHistoryEntry(state, order, you, profile, get().lastBots, Date.now()));
-      const winTiles = state.winner >= 0 ? winningTiles(state, state.winner, state.endReason) : [];
+      const revealMs = story.tiles.length > 0 ? WIN_REVEAL_MS : RESULT_REVEAL_MS;
       refs.revealing = true;
-      if (winTiles.length > 0) {
-        set({ winFx: { seat: state.winner, tiles: winTiles } });
-        void fx.winBanner(`${winnerName === 'Bạn' ? 'BẠN' : winnerName.toUpperCase()} THẮNG!`);
-        await new Promise((resolve) => setTimeout(resolve, WIN_REVEAL_MS));
-      } else await sleep(RESULT_REVEAL_MS);
+      setTempo(1);
+      pushLog(`Hết ván: ${story.headline}`, myPlace === 1 ? 'up' : 'neutral', { kind: 'info', feed: 'Ván đã kết thúc' });
+      set({ sheet: null, ...(story.tiles.length > 0 ? { winFx: { seat: state.winner, tiles: story.tiles } } : {}) });
+      void fx.winBanner(story.banner, story.headline, revealMs - 300);
+      await hold(revealMs);
       refs.revealing = false;
       if (epoch !== refs.replayEpoch || get().boardMode !== 'playing') return;
       playSound(myPlace === 1 || spectator ? 'win' : 'lose');
@@ -911,7 +940,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       const rowsWithKen = practice || spectator || bet <= 0 || !data.winnerId ? rows : rows.map((row) => ({ ...row, kenDelta: row.place === 1 ? (data.kenDelta ?? 0) : -bet }));
       if (!practice && !spectator) bridge.refreshUser();
       set({
-        result: { matchId: data.matchId, rows: rowsWithKen, myPlace, reasonText: reasonFor(state, winnerName), ...(spectator ? { spectator } : { kenDelta, exp }) },
+        result: { matchId: data.matchId, rows: rowsWithKen, myPlace, reasonText: story.headline, detail: story.detail, winTiles: story.tiles, eliminated: Boolean(state.players[you]?.quit) && !forfeited, ...(spectator ? { spectator } : { kenDelta, exp }) },
         myTurn: false,
         replaying: false,
         sheet: null,
@@ -936,6 +965,11 @@ export const useTycoon = create<TycoonState>((set, get) => {
     const next = refs.pendingMoves.shift();
     if (next && state.turn === get().you && !get().turnExpired) sendNow(next);
     else refs.pendingMoves = [];
+  };
+
+  const countTimeout = (timedOut: boolean) => {
+    refs.timeouts = timedOut ? refs.timeouts + 1 : 0;
+    if (refs.timeouts === TIMEOUT_LIMIT - 1) get().announce(`Bạn hết giờ ${refs.timeouts} lần liên tiếp, thêm lần nữa sẽ bị loại`, 'down');
   };
 
   const handleState = (data: StateData<TycoonView, Move>) => {
@@ -972,6 +1006,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
         if (stale()) return;
       }
       settle(next, data.deadline, turnChanged);
+      if (data.lastBy === get().you && !get().practice) countTimeout(data.autoMoved === true && !next.finished);
     });
   };
 
@@ -986,6 +1021,10 @@ export const useTycoon = create<TycoonState>((set, get) => {
     setTempo(get().speed);
     const epoch = refs.replayEpoch;
     const sameMatch = data.matchId === get().matchId;
+    if (!sameMatch) {
+      refs.bankruptText = '';
+      refs.timeouts = 0;
+    }
     const room = get().room;
     if (room && !spectating) {
       refs.matchRoomId = room.roomId;
@@ -1006,6 +1045,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       ...(sameMatch ? {} : { log: [] }),
       winFx: null,
       result: null,
+      reviewing: false,
       awaySeats: {},
       sheet: null,
       spectating,
@@ -1119,6 +1159,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       barsOn: false,
       sheet: null,
       result: null,
+      reviewing: false,
       winFx: null,
       awaySeats: {},
       selfDisconnected: false,
@@ -1318,6 +1359,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     sheet: null,
 
     result: null,
+    reviewing: false,
     winFx: null,
     toast: null,
     notice: null,
@@ -1495,7 +1537,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     },
 
     openSheet(sheet: Sheet) {
-      if (get().result) return;
+      if (get().result && !get().reviewing) return;
       set(sheet?.kind === 'chat' ? { sheet, chatUnread: false } : { sheet });
     },
 
@@ -1531,6 +1573,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
           refs.replayEpoch += 1;
           refs.pendingMoves = [];
           set({ replaying: false, movePending: false, myTurn: false, deadline: 0 });
+          refs.forfeitedMatchId = get().matchId;
           session.forfeit(get().matchId);
         },
       });
@@ -1570,6 +1613,10 @@ export const useTycoon = create<TycoonState>((set, get) => {
       });
     },
 
+    setReviewing(on: boolean) {
+      if (get().result) set({ reviewing: on, sheet: null });
+    },
+
     closeResult() {
       if (get().practice) {
         leaveToLobby();
@@ -1598,6 +1645,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     },
 
     announce(text: string, tone: LogLine['tone']) {
+      if (refs.incoming?.finished) return;
       pushLog(text, tone, { kind: 'info' });
       get().showToast(text);
     },

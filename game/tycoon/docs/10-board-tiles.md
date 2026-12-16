@@ -10,14 +10,14 @@ Bàn có **32 ô**, mỗi cạnh 8 ô (tính cả 1 góc). Đi **thuận kim đ�
 |---|---|---|---|---|---|
 | Thành phố | `street` | 16 (8 nhóm × 2) | xem §2 | có | có, nếu chưa lên Khách sạn |
 | Sân bay | `station` | 4 | 6, 10, 22, 26 (mỗi cạnh một ô) | có | không |
-| Cơ hội | `chance` | 4 | 4, 18, 20, 29 | — | — |
-| Khí vận | `chest` | 3 | 2, 14, 28 | — | — |
+| Cơ hội | `chance` | 4 | 4, 14, 18, 29 | — | — |
+| Khí vận | `chest` | 3 | 2, 20, 28 | — | — |
 | Thuế | `tax` | 1 | 12 | — | — |
 | Góc | `go` · `jail` · `festival` · `travel` | 4 | 0 Xuất phát · 8 Nhà tù · 16 Lễ hội · 24 Du lịch | — | — |
 
 Tổng: 16 + 4 + 4 + 3 + 1 + 4 = 32.
 
-Đổi ngày 20/10/2026 cho gần ZingPlay: Bãi đỗ xe → **Lễ hội**, Vào tù → **Du lịch**, Nhà máy điện → **Thuế**, Nhà máy nước → **Cơ hội**. Không còn ô tiện ích. Sau đó 4 sân bay đổi tên chung "Sân bay" và dời khỏi giữa cạnh: 4 → 6, 12 → 10, 20 → 22, 28 → 26 (ô thẻ / Thuế đổi chỗ ngược lại, thành phố giữ nguyên).
+Đổi ngày 20/10/2026 cho gần ZingPlay: Bãi đỗ xe → **Lễ hội**, Vào tù → **Du lịch**, Nhà máy điện → **Thuế**, Nhà máy nước → **Cơ hội**. Không còn ô tiện ích. Sau đó 4 sân bay đổi tên chung "Sân bay" và dời khỏi giữa cạnh: 4 → 6, 12 → 10, 20 → 22, 28 → 26 (ô thẻ / Thuế đổi chỗ ngược lại, thành phố giữ nguyên). Ngày 16/12/2026 hoán đổi ô 14 và 20 (14 → Cơ hội, 20 → Khí vận) vì cột phải có hai ô Cơ hội kẹp ô Huế làm người chơi tưởng vẽ trùng; mỗi cạnh giờ không có hai ô thẻ cùng loại. Mô phỏng 10.000 ván mỗi cấu hình: tỉ lệ phân thắng bại trước 30 vòng 86,1 / 92,8 / 92,8% (trước 86,2 / 92,8 / 92,7%).
 
 ## 2. Toàn bộ 32 ô
 
@@ -39,13 +39,13 @@ Tiền thuê thành phố theo cấp: đất trống / Nhà / Biệt thự / Kh�
 | 11 | hàng trên → | Phú Quốc | thành phố | Miền Tây (hồng) | 160 | 16 / 90 / 320 / 690 | 100 |
 | 12 | hàng trên → | Thuế thu nhập | thuế | — | — | đóng 10% tổng tài sản | — |
 | 13 | hàng trên → | Quy Nhơn | thành phố | Nam Trung Bộ (cam) | 180 | 18 / 100 / 340 / 720 | 100 |
-| 14 | hàng trên → | Khí vận | thẻ | — | — | rút thẻ Khí vận | — |
+| 14 | hàng trên → | Cơ hội | thẻ | — | — | rút thẻ Cơ hội | — |
 | 15 | hàng trên → | Nha Trang | thành phố | Nam Trung Bộ (cam) | 200 | 20 / 105 / 360 / 750 | 100 |
 | 16 | góc trên-phải | Lễ hội | góc | — | — | chọn 1 thành phố của mình, thuê ô đó ×2 | — |
 | 17 | cột phải ↓ | Hội An | thành phố | Di sản miền Trung (đỏ) | 220 | 22 / 130 / 470 / 1000 | 150 |
 | 18 | cột phải ↓ | Cơ hội | thẻ | — | — | rút thẻ Cơ hội | — |
 | 19 | cột phải ↓ | Huế | thành phố | Di sản miền Trung (đỏ) | 240 | 24 / 135 / 490 / 1040 | 150 |
-| 20 | cột phải ↓ | Cơ hội | thẻ | — | — | rút thẻ Cơ hội | — |
+| 20 | cột phải ↓ | Khí vận | thẻ | — | — | rút thẻ Khí vận | — |
 | 21 | cột phải ↓ | Hạ Long | thành phố | Duyên hải Bắc Bộ (vàng) | 260 | 26 / 145 / 500 / 1060 | 150 |
 | 22 | cột phải ↓ | Sân bay | sân bay | Sân bay | 200 | theo số sân bay | — |
 | 23 | cột phải ↓ | Hải Phòng | thành phố | Duyên hải Bắc Bộ (vàng) | 280 | 28 / 150 / 520 / 1100 | 150 |

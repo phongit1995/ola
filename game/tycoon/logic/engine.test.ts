@@ -75,7 +75,8 @@ describe('tycoon engine', () => {
   it('lays out 32 tiles with corners every 8 and 16 two-city groups', () => {
     expect(BOARD).toHaveLength(BOARD_SIZE);
     expect([0, 8, 16, 24].map((idx) => BOARD[idx].kind)).toEqual(['go', 'jail', 'festival', 'travel']);
-    expect(BOARD.filter((t) => t.kind === 'chance')).toHaveLength(4);
+    expect(BOARD.filter((t) => t.kind === 'chance').map((t) => t.idx)).toEqual([4, 14, 18, 29]);
+    expect(BOARD.filter((t) => t.kind === 'chest').map((t) => t.idx)).toEqual([2, 20, 28]);
     expect(BOARD.filter((t) => t.kind === 'tax').map((t) => t.idx)).toEqual([12]);
     expect(BOARD.filter((t) => t.kind === 'station').map((t) => t.idx)).toEqual([6, 10, 22, 26]);
     const streets = BOARD.filter((t) => t.kind === 'street');

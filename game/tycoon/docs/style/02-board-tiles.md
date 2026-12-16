@@ -43,13 +43,13 @@ Cột "Glyph màu" là `fill` của `tg-*`. `art/{slug}` là tranh pixel 16-bit 
 | 11 | hàng trên → | Phú Quốc | street | pink | paper | tranh `art/{slug}` | — | — |
 | 12 | hàng trên → | Thuế thu nhập | tax | — | paper | `tg-tax` | gold `#F2B807`, `%` coral | — |
 | 13 | hàng trên → | Quy Nhơn | street | orange `#F2994A` | paper | tranh `art/{slug}` | — | — |
-| 14 | hàng trên → | Khí vận | chest | — | paper | `tg-chest` | chest-deep `#0D95EE` | — |
+| 14 | hàng trên → | Cơ hội | chance | — | paper | `tg-chance` | chance-deep `#E0560E` | — |
 | 15 | hàng trên → | Nha Trang | street | orange | paper | tranh `art/{slug}` | — | — |
 | 16 | góc trên-phải | Lễ hội | festival | — | festival-bg | tranh `art/le-hoi` (fallback `tg-festival`) | gold | — |
 | 17 | cột phải ↓ | Hội An | street | red `#D64545` | paper | tranh `art/{slug}` | — | — |
 | 18 | cột phải ↓ | Cơ hội | chance | — | paper | `tg-chance` | chance-deep `#E0560E` | — |
 | 19 | cột phải ↓ | Huế | street | red | paper | tranh `art/{slug}` | — | — |
-| 20 | cột phải ↓ | Cơ hội | chance | — | paper | `tg-chance` | chance-deep `#E0560E` | — |
+| 20 | cột phải ↓ | Khí vận | chest | — | paper | `tg-chest` | chest-deep `#0D95EE` | — |
 | 21 | cột phải ↓ | Hạ Long | street | yellow `#F2D04E` | paper | tranh `art/{slug}` | — | — |
 | 22 | cột phải ↓ | Sân bay | station | — | paper | tranh `art/san-bay` | — | — |
 | 23 | cột phải ↓ | Hải Phòng | street | yellow | paper | tranh `art/{slug}` | — | — |

@@ -141,13 +141,13 @@ Union là nguồn duy nhất; không nhận tên icon từ server.
 | # | File | Ô | Màu (01 §2.2) | Mô tả hình |
 |---|---|---|---|---|
 | 1 | `tg-go` | 0 | jade | mũi tên thẳng chỉ lên, thân to đầu nhọn (ô Xuất phát) |
-| 2 | `tg-chest` | 2, 14, 28 | chest-deep | gió: 3 nét cong xoắn đầu (Khí vận) |
+| 2 | `tg-chest` | 2, 20, 28 | chest-deep | gió: 3 nét cong xoắn đầu (Khí vận) |
 | 3 | `tg-tax` | 12 | gold + coral | túi tiền thắt miệng, mặt túi có dấu `%` (vẽ bằng path) |
 | 4 | `tg-train` | — (không dùng) | navy | đầu tàu nhìn trước: hộp + 2 bánh + đèn tròn |
 | 5 | `tg-plane` | chip/log sân bay (trên bàn dùng tranh pixel) | navy | máy bay nhìn trên, cánh thẳng |
 | 6 | `tg-ship` | — (không dùng) | navy | thân tàu + 1 ống khói + 2 sóng |
 | 7 | `tg-bus` | — (không dùng) | navy | xe buýt nhìn trước: hộp bo + 2 đèn + kính |
-| 8 | `tg-chance` | 4, 18, 20, 29 | chance-deep | dấu hỏi đậm vẽ bằng path (không text) |
+| 8 | `tg-chance` | 4, 14, 18, 29 | chance-deep | dấu hỏi đậm vẽ bằng path (không text) |
 | 9 | `tg-festival` | 16 (fallback khi tắt tranh) | gold | ngôi sao 5 cánh đặc (Lễ hội); cũng dùng làm huy hiệu trên ô đang có Lễ hội |
 | 10 | `tg-travel` | 24 | cam + sky-deep | vali cam (thân chữ nhật + quai chữ U) có máy bay nhỏ bay chéo phía trước |
 | 11 | `tg-jail` | 8 (fallback khi tắt tranh), chip pod | navy | 3 song dọc + 2 thanh ngang (bản fill) |
