@@ -1,24 +1,27 @@
 import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { pawnArt } from '../components/art';
+import { groupColor } from '../components/DeedParts';
+import { TyIcon } from '../components/TyIcon';
 import { KenBadge, UiAvatar, UiButton } from '../components/Ui';
 import { useDialogFocus } from '../components/useDialogFocus';
 import { formatMoney } from '../helpers/format';
 import { BOT_LEVEL_LABEL, outLabel, resultTitle, SEAT_SOFT_COLORS, seatColor } from '../helpers/player';
+import { shortName } from '../helpers/tiles';
 import { useTycoon, type RankRow } from '../store/useTycoon';
 
 const REVEAL_MS = 350;
 const PODIUM_ORDER = [1, 0, 2];
 
 export function ResultScreen() {
-  const { result, you, players, closeResult, playAgain } = useTycoon(
-    useShallow((s) => ({ result: s.result, you: s.you, players: s.players, closeResult: s.closeResult, playAgain: s.playAgain })),
+  const { result, reviewing, you, players, closeResult, playAgain, setReviewing } = useTycoon(
+    useShallow((s) => ({ result: s.result, reviewing: s.reviewing, you: s.you, players: s.players, closeResult: s.closeResult, playAgain: s.playAgain, setReviewing: s.setReviewing })),
   );
   const [pending, setPending] = useState(true);
   const titleId = useId();
   const reasonId = useId();
   const resultRef = useDialogFocus<HTMLDivElement>({
-    enabled: !!result,
+    enabled: !!result && !reviewing,
     initialFocusDelayMs: REVEAL_MS + 25,
     onEscape: () => {
       if (!pending) closeResult();
@@ -31,10 +34,10 @@ export function ResultScreen() {
     return () => clearTimeout(timer);
   }, [result?.matchId]);
 
-  if (!result) return null;
+  if (!result || reviewing) return null;
   const winner = result.rows[0];
   const mine = result.rows.find((row) => row.seat === you);
-  const title = result.aborted ? 'Ván bị huỷ' : result.spectator ? `@${winner?.name ?? '?'} thắng` : resultTitle(result.myPlace, mine ? outLabel(mine) : null);
+  const title = result.aborted ? 'Ván bị huỷ' : result.spectator ? `@${winner?.name ?? '?'} thắng` : resultTitle(result.myPlace, result.eliminated ? 'Bị loại' : mine ? outLabel(mine) : null);
   const nameOf = (row: RankRow) => (row.seat === you ? 'Bạn' : row.name);
   const levelOf = (row: RankRow) => {
     const level = players[row.seat]?.level;
@@ -43,6 +46,7 @@ export function ResultScreen() {
   const worthText = (row: RankRow) => outLabel(row) ?? formatMoney(row.worth);
   const podium = PODIUM_ORDER.map((i) => result.rows[i]).filter(Boolean);
   const rest = result.rows.slice(3);
+  const winTiles = result.winTiles ?? [];
   return (
     <div className="ui-modal-layer ty-result-layer">
       <div className="ui-scrim" aria-hidden="true" />
@@ -52,9 +56,19 @@ export function ResultScreen() {
           <h2 className="ty-result-title" id={titleId}>
             {title}
           </h2>
-          <p className="ty-result-reason" id={reasonId}>
-            {result.reasonText}
-          </p>
+          <div className="ty-result-why" id={reasonId}>
+            <b className="ty-result-reason">{result.reasonText}</b>
+            {winTiles.length > 0 ? (
+              <span className="ty-result-tiles">
+                {winTiles.map((idx) => (
+                  <span key={idx} style={{ '--grp': groupColor(idx) } as CSSProperties}>
+                    {shortName(idx)}
+                  </span>
+                ))}
+              </span>
+            ) : null}
+            {result.detail ? <span className="ty-result-detail">{result.detail}</span> : null}
+          </div>
           {result.kenDelta != null || result.exp != null ? (
             <p className="ty-result-gain">
               {result.kenDelta != null ? <KenBadge amount={result.kenDelta} signed className={`ui-chip ${result.kenDelta >= 0 ? 'ty-result-ken-up' : 'ty-result-ken-down'}`} /> : null}
@@ -99,6 +113,9 @@ export function ResultScreen() {
             ))}
           </ol>
         ) : null}
+        <button type="button" className="ty-result-review" disabled={pending} onClick={() => setReviewing(true)}>
+          <TyIcon name="eye" size={16} /> Xem lại bàn
+        </button>
         <div className="ui-actions">
           <UiButton tone={result.spectator ? 'gold' : undefined} disabled={pending} onClick={closeResult}>
             {result.spectator ? 'Về danh sách bàn' : 'Về sảnh'}

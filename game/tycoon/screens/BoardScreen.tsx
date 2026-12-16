@@ -14,6 +14,7 @@ import { KenBadge, UiAvatar, UiIconButton } from '../components/Ui';
 import { PlayerPods } from '../components/PlayerPods';
 import { TileSheet } from '../components/TileSheet';
 import { LogSheet } from '../components/LogSheet';
+import { awayOpponents, awayText } from '../helpers/awaySeats';
 import { attachParticles } from '../fx/particles';
 import { MAX_ROUNDS, TIME_LIMIT_MS } from '../logic/constants';
 import { canBuild } from '../logic/rules-hint';
@@ -28,11 +29,11 @@ const FLOW_GAPS = 4;
 const BOARD_FRAME = 12;
 
 function ConnectionBanner() {
-  const { awaySeats, selfDisconnected, players, you, spectating, spectators, result } = useTycoon(
-    useShallow((s) => ({ awaySeats: s.awaySeats, selfDisconnected: s.selfDisconnected, players: s.players, you: s.you, spectating: s.spectating, spectators: s.spectators, result: s.result })),
+  const { awaySeats, selfDisconnected, players, you, view } = useTycoon(
+    useShallow((s) => ({ awaySeats: s.awaySeats, selfDisconnected: s.selfDisconnected, players: s.players, you: s.you, view: s.view })),
   );
   const [now, setNow] = useState(() => Date.now());
-  const away = Object.entries(awaySeats).filter(([seat]) => Number(seat) !== you);
+  const away = awayOpponents(awaySeats, view?.players ?? [], you);
   useEffect(() => {
     if (away.length === 0) return;
     const timer = setInterval(() => setNow(Date.now()), 500);
@@ -46,22 +47,19 @@ function ConnectionBanner() {
       </div>
     );
   }
-  if (away.length === 0) {
-    if (!spectating || result) return null;
-    return (
-      <div className="ty-net-banner ty-net-banner-watch" role="status">
-        <TyIcon name="eye" size={16} />
-        Đang xem · {spectators} người xem
-      </div>
-    );
-  }
-  const [seat, deadline] = away[0];
-  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  if (away.length === 0) return null;
+  const first = players[away[0].seat];
   return (
     <div className="ty-net-banner" role="status">
-      <UiAvatar src={players[Number(seat)]?.avatar} size={20} />
-      @{players[Number(seat)]?.name ?? '?'}
-      {away.length > 1 ? ` và ${away.length - 1} người khác` : ''} mất kết nối · còn {left}s
+      {away.length === 1 ? (
+        <>
+          <UiAvatar src={first?.avatar} size={20} />
+          <span className="ty-net-banner-name">@{first?.name ?? '?'}</span>
+        </>
+      ) : (
+        <TyIcon name="wifi-off" size={16} />
+      )}
+      <span className="ty-net-banner-text">{awayText(away, now)}</span>
     </div>
   );
 }
@@ -258,6 +256,7 @@ export function BoardScreen() {
       you: s.you,
       log: s.log,
       result: s.result,
+      reviewing: s.reviewing,
       sheet: s.sheet,
       soundOn: s.soundOn,
       replaying: s.replaying,
@@ -280,6 +279,7 @@ export function BoardScreen() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const round = Math.min(state.view?.round ?? 1, MAX_ROUNDS);
   const latest = state.log[state.log.length - 1];
+  const browsable = !state.result || state.reviewing;
 
   useLayoutEffect(() => {
     chrome.current = [top.current, pods.current, foot.current];
@@ -314,6 +314,7 @@ export function BoardScreen() {
           <UiIconButton icon="more" label="Thêm tùy chọn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} />
           {menuOpen ? <BoardMenu onClose={() => setMenuOpen(false)} /> : null}
         </div>
+        {state.result ? null : <ConnectionBanner />}
       </header>
 
       <div className="ty-s6-boardwrap" onPointerDownCapture={state.replaying ? state.skipReplay : undefined}>
@@ -339,7 +340,7 @@ export function BoardScreen() {
         </button>
         <UiIconButton icon="history" label="Diễn biến" onClick={() => state.openSheet({ kind: 'log' })} />
         {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
-        {state.practice || state.spectating ? null : (
+        {state.practice || state.spectating || state.result ? null : (
           <UiIconButton
             icon="chat"
             label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
@@ -349,15 +350,14 @@ export function BoardScreen() {
         )}
       </footer>
 
-      <ConnectionBanner />
       <canvas ref={canvas} className="ty-s6-fx" aria-hidden="true" />
       <div className="ty-s6-vignette" id="ty-s6-vignette" />
       <div className="ty-s6-banner" id="ty-s6-banner" hidden />
       <img className="ty-s6-bust" id="ty-s6-bust" alt="" hidden />
 
-      {!state.result && state.sheet?.kind === 'tile' ? <TileSheet key={state.sheet.idx} idx={state.sheet.idx} /> : null}
-      {!state.result && state.sheet?.kind === 'assets' ? <AssetsSheet seat={state.sheet.seat} /> : null}
-      {!state.result && state.sheet?.kind === 'log' ? <LogSheet /> : null}
+      {browsable && state.sheet?.kind === 'tile' ? <TileSheet key={state.sheet.idx} idx={state.sheet.idx} /> : null}
+      {browsable && state.sheet?.kind === 'assets' ? <AssetsSheet seat={state.sheet.seat} /> : null}
+      {browsable && state.sheet?.kind === 'log' ? <LogSheet /> : null}
       {!state.result && state.sheet?.kind === 'chat' ? <ChatSheet /> : null}
       <ReactionBubbles />
       {!state.result ? <BuyModal /> : null}

@@ -56,10 +56,10 @@ Mã màu Cơ hội, Khí vận, Lễ hội đo từ ảnh mẫu. Cơ hội đổ
 ### 1.4 Ghế (4)
 
 ```css
---ty-seat-0: #F2B807;  --ty-seat-0-soft: #FBE9A6;
---ty-seat-1: #2F9BD6;  --ty-seat-1-soft: #BFE2F5;
---ty-seat-2: #E4573D;  --ty-seat-2-soft: #F8C9BF;
---ty-seat-3: #8E5BD9;  --ty-seat-3-soft: #DCCBF4;
+--ty-seat-0: #F2B807;  --ty-seat-0-soft: #FBE08A;
+--ty-seat-1: #2F9BD6;  --ty-seat-1-soft: #AEDBF5;
+--ty-seat-2: #45B82E;  --ty-seat-2-soft: #BDE9AE;
+--ty-seat-3: #8E5BD9;  --ty-seat-3-soft: #D3BDF3;
 ```
 
 `-soft` dùng làm nền chip tên trong chat/log (chữ navy), nền pod khi tới lượt (10% blend). Ghế 0 trùng gold CTA là cố ý: người tạo bàn luôn seat 0, "chủ bàn = vàng" dễ nhớ; để không nhầm với CTA, pod seat 0 luôn kèm avatar + tên, CTA không bao giờ nằm cạnh pod.

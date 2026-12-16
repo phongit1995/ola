@@ -34,12 +34,17 @@ function vignette(tint: string, opacity: number, duration: number): void {
   animate(el, [{ opacity: 0 }, { opacity, offset: 0.3 }, { opacity: 0 }], { duration, easing: 'ease-out' });
 }
 
-async function sweepBanner(text: string, tone: 'gold' | 'danger', duration: number): Promise<void> {
+async function sweepBanner(text: string, tone: 'gold' | 'danger', duration: number, note = ''): Promise<void> {
   const el = byId('ty-s6-banner');
   if (!el) return;
   const owns = claim(el);
-  el.className = `ty-s6-banner ty-s6-banner-${tone}`;
+  el.className = `ty-s6-banner ty-s6-banner-${tone}${note ? ' ty-s6-banner-noted' : ''}`;
   el.textContent = text;
+  if (note) {
+    const small = document.createElement('small');
+    small.textContent = note;
+    el.append(small);
+  }
   el.hidden = false;
   if (reducedMotion()) {
     await hold(duration * 0.7);
@@ -628,7 +633,7 @@ export async function jailDoorOpen(othersInside: boolean): Promise<void> {
   else await animate(byId('ty-s6-bars'), [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: 240, easing: 'ease-in' });
 }
 
-export async function bankruptSeat(seat: number, name: string, tiles: number[]): Promise<void> {
+export async function bankruptSeat(seat: number, text: string, tiles: number[]): Promise<void> {
   const pod = podEl(seat);
   const pawn = pawnEl(seat);
   const unit = boardUnit();
@@ -638,7 +643,7 @@ export async function bankruptSeat(seat: number, name: string, tiles: number[]):
   shards(seatPoint(seat), 12, seatColor(seat));
   animate(pod, [-5, 5, -4, 4, -2, 0].map((px) => ({ translate: `${px}px 0` })), { duration: 340, easing: 'linear' });
   animate(pod?.querySelector('[data-crack]'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
-  void sweepBanner(`${name.toUpperCase()} PHÁ SẢN`, 'danger', 1200);
+  void sweepBanner(text.toUpperCase(), 'danger', 1200);
   popBust('loc-sad', seat, 1100);
   await animate(
     pawn?.querySelector('[data-pawn-body]'),
@@ -741,8 +746,8 @@ export function celebrateResult(won: boolean, winnerSeat: number): void {
   confettiRain([seatColor(winnerSeat), '#FFD34D', '#FFFFFF', '#E4573D', '#39ABEF'], won ? 110 : 60);
 }
 
-export function winBanner(text: string): Promise<void> {
+export function winBanner(text: string, note: string, duration: number): Promise<void> {
   playSound('fanfare');
   shakeBoard(boardUnit() * 0.5);
-  return sweepBanner(text, 'gold', 1800);
+  return sweepBanner(text, 'gold', duration, note);
 }

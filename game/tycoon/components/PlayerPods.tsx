@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { reducedMotion, scaled } from '../fx/runtime';
 import { worthOf } from '../logic/rules-hint';
 import kenUrl from '../assets/lobby/ken.png';
+import { awayOpponents } from '../helpers/awaySeats';
 import { formatDelta, formatKen, formatMoney } from '../helpers/format';
 import { BOT_LEVEL_LABEL, outLabel, seatColor, SEAT_TINTS } from '../helpers/player';
 import { useTycoon } from '../store/useTycoon';
@@ -60,6 +61,7 @@ export function PlayerPods() {
     })),
   );
   if (!view) return null;
+  const awaySet = new Set(awayOpponents(awaySeats, view.players, you).map((item) => item.seat));
   return (
     <div className="ty-s6-pods" data-count={players.length} style={{ '--pods': players.length } as CSSProperties}>
       {players.map((info, seat) => {
@@ -70,7 +72,7 @@ export function PlayerPods() {
         const owned = view.tiles.filter((tile) => tile.owner === seat).length;
         const level = info.bot && info.level ? BOT_LEVEL_LABEL[info.level] : null;
         const out = player.bankrupt ? outLabel(player) : null;
-        const away = seat !== you && !player.bankrupt && awaySeats[seat] != null;
+        const away = awaySet.has(seat);
         return (
           <div key={info.id} className="ty-s6-podwrap">
             <button

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MatchFoundData, MatchOverData, PlayerInfo, SpectateJoinedData, StateData, UserInfoData } from '../../src/sdk';
 import { ARCADE_ATTENTION_REASON } from '@ola/shared/constants';
-import { applyMove, newGame } from '../logic/engine';
+import { applyMove, newGame, quitPlayer } from '../logic/engine';
 import type { GameState, Move, TycoonView } from '../logic/types';
 import { viewFor } from '../logic/view';
 
@@ -47,7 +47,7 @@ vi.mock('../fx/boardFx', () =>
     ],
   ),
 );
-vi.mock('../fx/runtime', () => ({ setTempo: () => undefined, sleep: () => Promise.resolve() }));
+vi.mock('../fx/runtime', () => ({ setTempo: () => undefined, sleep: () => Promise.resolve(), hold: () => Promise.resolve() }));
 vi.mock('../audio', () => ({ playSound: () => undefined, setSoundEnabled: () => undefined }));
 
 import { turnKey, useTycoon } from './useTycoon';
@@ -253,6 +253,39 @@ describe('useTycoon online session', () => {
     expect(result.exp).toBe(35);
     expect(result.kenDelta).toBeUndefined();
     expect(result.rows.every((row) => row.kenDelta === undefined)).toBe(true);
+  });
+
+  it('plays the winning move that only arrives inside MATCH_OVER', async () => {
+    await connect();
+    const state = startOn(1);
+    state.tiles = state.tiles.map((t, idx) => ([1, 3, 5].includes(idx) ? { owner: 1, houses: 0 } : t));
+    state.players[1].pos = 7;
+    state.phase = 'decide';
+    await startMatch(state);
+    const over = applyMove(state, 1, { type: 'BUY' });
+    expect(over.endReason).toBe('line');
+    emit('onMatchOver', { matchId: currentMatch, winnerId: 'p2', reason: 'win', state: view(over, 0), rankings: [{ userId: 'p2', place: 1 }, { userId: 'me', place: 2 }, { userId: 'p3', place: 3 }] } satisfies MatchOverData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().result).not.toBeNull());
+    const s = useTycoon.getState();
+    expect(s.log.some((line) => line.text.startsWith('test2 mua '))).toBe(true);
+    expect(s.result).toMatchObject({ reasonText: 'test2 gom trọn thành phố một cạnh bàn', winTiles: [1, 3, 5, 7] });
+    s.setReviewing(true);
+    expect(useTycoon.getState().toast).toBeNull();
+    expect(useTycoon.getState()).toMatchObject({ reviewing: true, boardMode: 'playing' });
+  });
+
+  it('tells a timed out player the real reason and warns before it happens', async () => {
+    await connect();
+    const state = startOn(0);
+    await startMatch(state);
+    for (const moveCount of [1, 2]) {
+      emit('onState', { matchId: currentMatch, state: view({ ...state, moveCount, steps: [] }, 0), turn: 0, deadline: Date.now() + 30_000, lastBy: 0, autoMoved: true });
+    }
+    await vi.waitFor(() => expect(useTycoon.getState().log.some((line) => line.text.includes('thêm lần nữa sẽ bị loại'))).toBe(true));
+    const out = quitPlayer({ ...state, moveCount: 2 }, 0);
+    emit('onState', { matchId: currentMatch, state: view(out, 0), turn: out.turn, deadline: Date.now() + 30_000, lastBy: 0 });
+    await vi.waitFor(() => expect(useTycoon.getState().notice).not.toBeNull());
+    expect(useTycoon.getState().notice?.title).toBe('Bạn hết giờ 3 lần liên tiếp nên bị loại');
   });
 
   it('shows the bet in the match and KEN for every row of a bet result', async () => {
