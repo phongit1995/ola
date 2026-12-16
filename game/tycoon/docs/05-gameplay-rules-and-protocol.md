@@ -33,13 +33,13 @@ Loại ô (`kind`): `go`, `street`, `station`, `chance`, `chest`, `tax`, `jail`,
 | 11 | hàng trên → | Phú Quốc | street | Hồng | 160 | 16 / 90 / 320 / 690 | 100 |
 | 12 | hàng trên → | Thuế thu nhập | tax | — | — | đóng 10% tổng tài sản | — |
 | 13 | hàng trên → | Quy Nhơn | street | Cam | 180 | 18 / 100 / 340 / 720 | 100 |
-| 14 | hàng trên → | Khí vận | chest | — | — | — | — |
+| 14 | hàng trên → | Cơ hội | chance | — | — | — | — |
 | 15 | hàng trên → | Nha Trang | street | Cam | 200 | 20 / 105 / 360 / 750 | 100 |
 | 16 | góc trên-phải | Lễ hội | festival | — | — | chọn 1 thành phố của mình, thuê ô đó ×2 | — |
 | 17 | cột phải ↓ | Hội An | street | Đỏ | 220 | 22 / 130 / 470 / 1.000 | 150 |
 | 18 | cột phải ↓ | Cơ hội | chance | — | — | — | — |
 | 19 | cột phải ↓ | Huế | street | Đỏ | 240 | 24 / 135 / 490 / 1.040 | 150 |
-| 20 | cột phải ↓ | Cơ hội | chance | — | — | — | — |
+| 20 | cột phải ↓ | Khí vận | chest | — | — | — | — |
 | 21 | cột phải ↓ | Hạ Long | street | Vàng | 260 | 26 / 145 / 500 / 1.060 | 150 |
 | 22 | cột phải ↓ | Sân bay | station | Sân bay | 200 | 25 / 50 / 100 / 200 (theo số sân bay sở hữu) | — |
 | 23 | cột phải ↓ | Hải Phòng | street | Vàng | 280 | 28 / 150 / 520 / 1.100 | 150 |
@@ -163,7 +163,7 @@ Pha `debt` (§4.5) chèn vào bất cứ chỗ nào phải trả tiền mà `cas
 - Người phá sản không còn lượt; nếu đang là lượt của họ, chuyển lượt luôn.
 
 ### 4.6 Người chơi rời ván / hết giờ liên tiếp
-- Engine gọi `OnPlayerQuit` khi FORFEIT, hết grace reconnect 30 s, hoặc 3 lần hết giờ liên tiếp (engine `MaxConsecutiveTimeouts`). Game xử lý y hệt phá sản với chủ nợ = ngân hàng (đất về vô chủ) để tránh người còn lại được lợi bất công từ việc một người thoát.
+- Engine gọi `OnPlayerQuit` khi FORFEIT, hết grace reconnect 30 s, hoặc 3 lần hết giờ liên tiếp (engine `MaxConsecutiveTimeouts`). Game xử lý y hệt phá sản với chủ nợ = ngân hàng (đất về vô chủ) để tránh người còn lại được lợi bất công từ việc một người thoát. Client báo trước khi người chơi online hết giờ 2 lần liên tiếp, và ghi `rời ván` thay vì `phá sản` cho người thoát.
 - Nếu còn ≥ 2 người hoạt động, ván tiếp tục (`QuitHandler`); engine chỉ kết thúc ván khi `Result` báo over.
 
 ### 4.7 Kết thúc ván

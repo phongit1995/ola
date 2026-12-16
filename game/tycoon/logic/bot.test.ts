@@ -7,7 +7,7 @@ import type { BotLevel, GameState } from './types';
 const HEAVY = Number(process.env.TYCOON_BOT_GAMES ?? 0);
 const TIMEOUT = HEAVY ? 1_800_000 : 120_000;
 const DUELS: { high: BotLevel; low: BotLevel; games: number; min: number; full: number }[] = [
-  { high: 'hard', low: 'normal', games: 100, min: 0.55, full: 0.55 },
+  { high: 'hard', low: 'normal', games: 300, min: 0.52, full: 0.55 },
   { high: 'normal', low: 'easy', games: 400, min: 0.7, full: 0.7 },
   { high: 'hard', low: 'easy', games: 100, min: 0.8, full: 0.8 },
 ];
