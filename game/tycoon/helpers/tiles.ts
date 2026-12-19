@@ -1,6 +1,7 @@
 import { BOARD, tilesOfGroup } from '../logic/board';
 import { FESTIVAL_MULTIPLIER, LEVEL_NAMES, STATION_RENT } from '../logic/constants';
 import type { TileState } from '../logic/types';
+import { tileRect, type Side } from './boardGeometry';
 
 export const TILE_SHORT_NAME: Record<number, string> = {
   5: 'Ban Mê',
@@ -10,6 +11,13 @@ export const TILE_SHORT_NAME: Record<number, string> = {
 
 export function shortName(idx: number): string {
   return TILE_SHORT_NAME[idx] ?? BOARD[idx]?.name ?? '';
+}
+
+const STATION_SIDE: Partial<Record<Side, string>> = { left: 'cạnh trái', top: 'cạnh trên', right: 'cạnh phải', bottom: 'cạnh dưới' };
+
+export function placeName(idx: number): string {
+  const tile = BOARD[idx];
+  return tile.kind === 'station' ? `${tile.name} ${STATION_SIDE[tileRect(idx).side] ?? ''}`.trim() : tile.name;
 }
 
 export function levelLabel(level: number): string {

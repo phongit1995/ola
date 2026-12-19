@@ -3,6 +3,7 @@ import { JAIL_FINE, JAIL_MAX_TURNS, JAIL_TILE } from '../logic/constants';
 import { formatMoney } from '../helpers/format';
 import { useTycoon } from '../store/useTycoon';
 import { TileThumb } from './DeedParts';
+import { DialogClock } from './DialogClock';
 import { UiButton, UiModal } from './Ui';
 
 export function JailModal() {
@@ -13,7 +14,7 @@ export function JailModal() {
       cash: s.cash,
       myTurn: s.myTurn,
       replaying: s.replaying,
-      movePending: s.movePending,
+      movePending: s.movePending || s.selfDisconnected,
       turnExpired: s.turnExpired,
       sendMove: s.sendMove,
     })),
@@ -28,6 +29,7 @@ export function JailModal() {
     <UiModal
       kicker={`Ở tù · lần ${turn}/${JAIL_MAX_TURNS}`}
       title="Bạn đang ở tù"
+      aside={<DialogClock />}
       icon={<TileThumb idx={JAIL_TILE} className="ty-buy-thumb" />}
       actions={
         <>

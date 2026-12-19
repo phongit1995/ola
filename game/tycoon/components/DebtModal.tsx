@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { BOARD } from '../logic/board';
 import { LEVEL_NAMES } from '../logic/constants';
@@ -7,32 +7,36 @@ import { canSell } from '../logic/rules-hint';
 import { formatMoney } from '../helpers/format';
 import { SeatTag, TileThumb } from './DeedParts';
 import { houseArt } from './art';
-import { TurnRing, URGENT_SECONDS } from './TurnRing';
+import { DialogClock } from './DialogClock';
 import { MoneyBadge, UiButton } from './Ui';
 import { useDialogFocus } from './useDialogFocus';
 import { useTycoon, type NoticeState } from '../store/useTycoon';
 
+const DEBT_ROWS = 3;
+
 export function DebtModal() {
-  const { view, you, cash, movePending, replaying, turnExpired, deadline, timerLeftMs, sendMove, showNotice, closeNotice } = useTycoon(
+  const { view, you, movePending, offline, replaying, turnExpired, sendMove, showNotice, closeNotice } = useTycoon(
     useShallow((s) => ({
       view: s.view,
       you: s.you,
-      cash: s.cash,
       movePending: s.movePending,
+      offline: s.selfDisconnected,
       replaying: s.replaying,
       turnExpired: s.turnExpired,
-      deadline: s.deadline,
-      timerLeftMs: s.timerLeftMs,
       sendMove: s.sendMove,
       showNotice: s.showNotice,
       closeNotice: s.closeNotice,
     })),
   );
   const titleId = useId();
-  const ref = useDialogFocus<HTMLDivElement>();
   const confirmRef = useRef<NoticeState | null>(null);
   const debt = view?.phase === 'debt' && view.debt?.by === you ? view.debt : null;
+  const [selling, setSelling] = useState(false);
   const debtKey = debt ? `${debt.by}:${debt.creditor}:${debt.amount}:${debt.reason}` : null;
+  const processing = movePending || replaying;
+  if (!processing && selling) setSelling(false);
+  const hidden = !debt || (processing && !selling);
+  const ref = useDialogFocus<HTMLDivElement>({ enabled: !hidden });
   useEffect(
     () => () => {
       if (confirmRef.current) closeNotice(confirmRef.current);
@@ -40,14 +44,18 @@ export function DebtModal() {
     },
     [debtKey, closeNotice],
   );
-  if (!view || !debt) return null;
-  const myCash = cash[you] ?? view.players[you].cash;
-  const busy = movePending || replaying || turnExpired;
+  if (!view || !debt || hidden) return null;
+  const myCash = view.players[you].cash;
+  const busy = processing || offline || turnExpired;
+  const sell = (tile: number) => {
+    setSelling(true);
+    sendMove({ type: 'SELL_HOUSE', tile });
+  };
   const houses = view.tiles.map((t, idx) => ({ idx, ...t })).filter((t) => t.owner === you && t.houses > 0);
   const liquidation = houses.reduce((sum, t) => sum + housesRefund(t.idx, t.houses), 0);
   const canPay = myCash >= debt.amount;
   const hopeless = myCash + liquidation < debt.amount;
-  const seconds = Math.max(0, Math.ceil(timerLeftMs / 1000));
+  const missing = Math.max(0, debt.amount - myCash);
   const scale = Math.max(debt.amount, myCash + liquidation, 1);
   const cashPart = Math.min(100, (myCash / scale) * 100);
   const sellPart = Math.min(100 - cashPart, (liquidation / scale) * 100);
@@ -72,18 +80,21 @@ export function DebtModal() {
       <div ref={ref} className="ui-panel ui-modal ty-debt" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
         <header className="ty-debt-head">
           <span className="ty-debt-title">
-            <span className="ui-kicker">Thiếu tiền · trả</span>
+            <span className="ui-kicker">
+              Phải trả {formatMoney(debt.amount)} cho
+            </span>
             <SeatTag seat={debt.creditor} />
           </span>
-          {deadline > 0 ? (
-            <span className={`ty-debt-clock ${seconds <= URGENT_SECONDS ? 'ty-debt-clock-late' : ''}`} role="timer" aria-label={`Còn ${seconds} giây`}>
-              <TurnRing leftMs={timerLeftMs} />
-              <b>{seconds}</b>
-            </span>
-          ) : null}
+          <DialogClock />
         </header>
-        <h2 id={titleId} className="ty-debt-amount">
-          <MoneyBadge amount={debt.amount} />
+        <h2 id={titleId} className={`ty-debt-amount ${canPay ? 'ty-debt-amount-ok' : ''}`}>
+          {canPay ? (
+            'Đủ tiền trả'
+          ) : (
+            <>
+              Còn thiếu <MoneyBadge amount={missing} />
+            </>
+          )}
         </h2>
 
         <div className="ty-debt-meter" aria-hidden="true">
@@ -93,15 +104,15 @@ export function DebtModal() {
         </div>
         <p className="ty-debt-legend">
           <span>
-            <i className="ty-debt-dot-cash" /> Tiền {formatMoney(myCash)}
+            <i className="ty-debt-dot-cash" /> Đang có {formatMoney(myCash)}
           </span>
           <span>
-            <i className="ty-debt-dot-sell" /> Bán nhà +{formatMoney(liquidation)}
+            <i className="ty-debt-dot-sell" /> Bán hết nhà +{formatMoney(liquidation)}
           </span>
         </p>
 
         {houses.length > 0 ? (
-          <ul className="ty-debt-list">
+          <ul className={`ty-debt-list ${houses.length > DEBT_ROWS ? 'ty-debt-list-more' : ''}`}>
             {houses.map((t) => {
               const hint = canSell(view, you, t.idx);
               const art = houseArt(t.houses);
@@ -113,7 +124,7 @@ export function DebtModal() {
                     <small>{LEVEL_NAMES[t.houses]}</small>
                   </span>
                   {art ? <img className="ty-debt-house" src={art} alt="" draggable={false} /> : null}
-                  <UiButton size="sm" price={Math.floor(levelCost(t.idx, t.houses) / 2)} disabled={busy || !hint.ok} title={hint.ok ? undefined : hint.reason} aria-label={`Bán một cấp ${BOARD[t.idx].name}`} onClick={() => sendMove({ type: 'SELL_HOUSE', tile: t.idx })}>
+                  <UiButton size="sm" gain={Math.floor(levelCost(t.idx, t.houses) / 2)} disabled={busy || !hint.ok} title={hint.ok ? undefined : hint.reason} aria-label={`Bán một cấp ${BOARD[t.idx].name}, nhận ${formatMoney(Math.floor(levelCost(t.idx, t.houses) / 2))}`} onClick={() => sell(t.idx)}>
                     Bán
                   </UiButton>
                 </li>

@@ -12,9 +12,9 @@ import { MAX_BOTS, botName, type BotSetupItem } from '../helpers/bot';
 import { endStory, hasUnseenFinale, quitText, TIMEOUT_LIMIT } from '../helpers/endStory';
 import { errorText, roomClosedText } from '../helpers/errorText';
 import { formatMoney } from '../helpers/format';
-import { builtTiles } from '../helpers/pawnLayout';
 import { botHistoryEntry, saveBotHistory } from '../helpers/history';
 import { avatarIconUrl } from '../helpers/player';
+import { shortName } from '../helpers/tiles';
 import botAvatarUrl from '../assets/lobby/ill-bot.webp';
 import { houseArt } from '../components/art';
 import { GUEST_PROFILE, type LobbyProfile } from '../helpers/profile';
@@ -42,6 +42,7 @@ export interface DiceFx {
   rolling: boolean;
   double: boolean;
   showTotal: boolean;
+  stuck: boolean;
   seq: number;
 }
 
@@ -50,6 +51,7 @@ export interface FeedLine {
   text: string;
   tone: LogLine['tone'];
   seat: number;
+  money?: number;
 }
 
 export interface CardFx {
@@ -244,6 +246,7 @@ interface TycoonState {
 
   showToast(text: string): void;
   announce(text: string, tone: LogLine['tone']): void;
+  warnWin(text: string, feed: string, seat: number): void;
   clearToast(): void;
   showNotice(notice: NoticeState): void;
   closeNotice(notice: NoticeState): void;
@@ -259,16 +262,17 @@ const SKIP_TEMPO = 8;
 const CATCHUP_TEMPO = 4;
 const TOAST_MS = 2400;
 const BET_FLOAT_MS = 1800;
-const RESULT_REVEAL_MS = 3400;
-const WIN_REVEAL_MS = 4400;
+const RESULT_REVEAL_MS = 3000;
+const WIN_REVEAL_MS = 3800;
+const BANNER_SWEEP_MS = 500;
 const SPECTATE_ENDED_TEXT = 'Đã thôi xem ván';
 const SCREEN_IN_MS = 260;
 const REACTION_COOLDOWN_MS = 1500;
-const STEP_MS = { land: 300, debt: 320, round: 240 };
+const STEP_MS = { stuck: 600, land: 180, debt: 320, round: 240 };
 const SILENT_PAY_REASONS = new Set(['buy', 'takeover', 'build', 'sell', 'fine']);
 
 function emptyDice(): DiceFx {
-  return { values: [1, 1], rolling: false, double: false, showTotal: false, seq: 0 };
+  return { values: [1, 1], rolling: false, double: false, showTotal: false, stuck: false, seq: 0 };
 }
 
 function readSound(): boolean {
@@ -366,6 +370,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     queuedStates: 0,
     pendingMoves: [] as Move[],
     batchLevels: new Map<string, BatchLevel>(),
+    takeoverPaid: 0,
     replayChain: Promise.resolve(),
     replayEpoch: 0,
     timer: 0 as ReturnType<typeof setInterval> | 0,
@@ -463,7 +468,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       line.seat = seat;
       line.who = seatName(seat);
     }
-    set((state) => ({ log: [...state.log.slice(-79), line], feed: { seq, text: feed ?? logLineText(line), tone, seat: refs.feedSeat } }));
+    set((state) => ({ log: [...state.log.slice(-79), line], feed: { seq, text: feed ?? text, tone, seat: line.kind === 'info' && line.seat != null ? line.seat : refs.feedSeat, money: line.money } }));
   };
 
   const floatMoney = (seat: number, amount: number) => {
@@ -507,7 +512,6 @@ export const useTycoon = create<TycoonState>((set, get) => {
   };
 
   const snapState = (state: TycoonView) => {
-    const previousTurn = get().view?.turn;
     const myTurn = state.turn === get().you && !state.finished;
     flushSync(() =>
       set({
@@ -520,7 +524,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
         myTurn,
         barsOn: barsFor(state),
         cardFx: state.phase === 'card' && state.card ? get().cardFx ?? { deck: state.card.deck, id: state.card.id, seq: nextSeq() } : null,
-        diceFx: { ...get().diceFx, rolling: false, showTotal: previousTurn === state.turn && get().diceFx.showTotal },
+        diceFx: { ...get().diceFx, rolling: false, showTotal: false },
         deadline: 0,
         timerLeftMs: 0,
         turnExpired: false,
@@ -623,13 +627,16 @@ export const useTycoon = create<TycoonState>((set, get) => {
         const values = step.dice ?? [1, 1];
         const double = Boolean(step.double);
         const rolled = `${seatName(step.by)} gieo ${values[0]} + ${values[1]}${double ? ' (đôi!)' : ''}`;
+        const { matchId } = get();
+        flushSync(() => set({ diceFx: { values, rolling: true, double, showTotal: false, stuck: jailLeft != null, seq: nextSeq() } }));
+        await fx.rollDice(values);
+        if (get().matchId !== matchId) return;
         if (jailLeft != null) pushLog(`${rolled}, chưa ra tù · còn ${jailLeft} lượt`, step.by === you ? 'down' : 'neutral', { kind: 'jail', seat: step.by, feed: `${seatName(step.by)} chưa ra tù · còn ${jailLeft} lượt` });
         else pushLog(rolled, 'neutral', { kind: 'dice', seat: step.by });
-        flushSync(() => set({ diceFx: { values, rolling: true, double, showTotal: false, seq: nextSeq() } }));
-        await fx.rollDice(values);
         if (!alive()) return;
         flushSync(() => set((state) => ({ diceFx: { ...state.diceFx, rolling: false, showTotal: true } })));
         await fx.revealDiceTotal(double);
+        if (jailLeft != null) await hold(STEP_MS.stuck);
         return;
       }
       case 'move': {
@@ -643,7 +650,6 @@ export const useTycoon = create<TycoonState>((set, get) => {
           positions,
           bankrupt: view?.players.map((p) => p.bankrupt) ?? [],
           turn: view?.turn ?? -1,
-          built: builtTiles(get().tiles),
           commit: () => commitPosition(step.by, to),
           alive,
         });
@@ -665,7 +671,6 @@ export const useTycoon = create<TycoonState>((set, get) => {
           positions,
           bankrupt: view?.players.map((p) => p.bankrupt) ?? [],
           turn: view?.turn ?? -1,
-          built: builtTiles(get().tiles),
           commit: () => commitPosition(step.by, to),
           alive,
         });
@@ -681,15 +686,16 @@ export const useTycoon = create<TycoonState>((set, get) => {
         const amount = step.amount ?? 0;
         const from = step.by;
         const to = step.target ?? -1;
-        const label = reasonLabel(step.reason, amount, step.tile);
+        const payerPos = step.reason === 'rent' && from >= 0 ? get().positions[from] : undefined;
+        const rentTile = payerPos != null ? ((payerPos % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE : undefined;
+        const label = reasonLabel(step.reason, amount, step.tile ?? rentTile);
+        if (step.reason === 'takeover') refs.takeoverPaid = amount;
         if (SILENT_PAY_REASONS.has(step.reason ?? '')) {
           // Bước mua/nâng ngay sau đã tự ghi diễn biến, không ghi trùng.
         } else if (from >= 0 && to >= 0) pushLog(`${seatName(from)} trả ${seatName(to)} ${label}`, from === you ? 'down' : to === you ? 'up' : 'neutral', { kind: 'pay', seat: from, money: -amount });
         else if (from >= 0) pushLog(`${seatName(from)} trả ${label}`, from === you ? 'down' : 'neutral', { kind: 'pay', seat: from, money: -amount });
         else if (to >= 0) pushLog(step.reason === 'salary' ? `${seatName(to)} qua Xuất phát` : `${seatName(to)} nhận tiền ${label}`, to === you ? 'up' : 'neutral', { kind: 'pay', seat: to, money: amount });
-        const payerPos = step.reason === 'rent' && from >= 0 ? get().positions[from] : undefined;
-        const rentTile = payerPos != null ? ((payerPos % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE : undefined;
-        if (rentTile != null) fx.tileCallout(rentTile, to, `${seatName(from)} trả thuê`, formatMoney(amount), from === you ? 'down' : to === you ? 'up' : 'neutral');
+        if (rentTile != null) fx.tileCallout(rentTile, to, `${seatName(from)} trả thuê`, `${shortName(rentTile)} · ${formatMoney(amount)}`, from === you ? 'down' : to === you ? 'up' : 'neutral');
         await fx.payMoney({ from, to, amount, reason: step.reason, tile: step.tile, debit: () => addCash(from, -amount), credit: () => addCash(to, amount), alive });
         return;
       }
@@ -706,8 +712,8 @@ export const useTycoon = create<TycoonState>((set, get) => {
         if (tile < 0) return;
         const houses = step.houses ?? 0;
         const group = completedGroup(tile, step.by);
-        pushLog(`${seatName(step.by)} mua lại ${BOARD[tile].name} của ${seatName(step.target ?? -1)}${groupNote(group)}`, step.by === you ? 'up' : step.target === you ? 'down' : 'neutral', { kind: 'takeover', seat: step.by, level: houses });
-        fx.tileCallout(tile, step.by, step.target === you ? `${seatName(step.by)} mua lại ô của bạn` : `${seatName(step.by)} mua lại`, levelName(houses), step.target === you ? 'down' : step.by === you ? 'up' : 'neutral', houseArt(houses));
+        pushLog(`${seatName(step.by)} mua lại ${BOARD[tile].name} của ${seatName(step.target ?? -1)}${groupNote(group)}`, step.by === you ? 'up' : step.target === you ? 'down' : 'neutral', { kind: 'takeover', seat: step.by, level: houses, money: -refs.takeoverPaid });
+        fx.tileCallout(tile, step.by, step.target === you ? `${seatName(step.by)} mua lại ô của bạn` : `${seatName(step.by)} mua lại`, `${shortName(tile)} · ${formatMoney(refs.takeoverPaid)}`, step.target === you ? 'down' : step.by === you ? 'up' : 'neutral', houseArt(houses));
         await stampTile(tile, step.by, group);
         return;
       }
@@ -726,7 +732,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
         commitPosition(step.by, JAIL_TILE);
         flushSync(() => set({ barsOn: true }));
         pushLog(`${seatName(step.by)} vào tù ${step.how === 'dice3' ? 'vì gieo đôi 3 lần' : 'vì rút thẻ'} · tối đa ${JAIL_MAX_TURNS} lượt`, step.by === you ? 'down' : 'neutral', { kind: 'jail', seat: step.by, feed: `${seatName(step.by)} vào tù · tối đa ${JAIL_MAX_TURNS} lượt` });
-        await fx.jailDoorClose(step.by, alreadyClosed);
+        await fx.jailDoorClose(alreadyClosed);
         return;
       }
       case 'jail-out': {
@@ -735,6 +741,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
         pushLog(`${seatName(step.by)} ${how}`, step.by === you && !paid ? 'up' : 'neutral', { kind: 'jail', seat: step.by, ...(paid ? { money: -JAIL_FINE } : {}) });
         const stillJailed = get().view?.players.some((p, seat) => seat !== step.by && p.inJail && !p.bankrupt) ?? false;
         await fx.jailDoorOpen(stillJailed);
+        if (!alive()) return;
         set({ barsOn: stillJailed });
         return;
       }
@@ -759,6 +766,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
           pushLog(line, step.by === you ? 'up' : 'neutral', { feed: `${seatName(step.by)} bán nhà ở ${BOARD[tile].name}`, kind: 'sell', seat: step.by, money: levelChange.amount, level: levelChange.to });
         }
         await fx.sellHouse(tile, step.by, levelChange ? { who: seatName(step.by), action: 'bán nhà', place: BOARD[tile].name, money: `+${formatMoney(levelChange.amount)}`, from: levelChange.from, to: levelChange.to, label: levelName(levelChange.to) } : undefined);
+        if (!alive()) return;
         commitTiles((tiles) => tiles.map((item, idx) => (idx === tile ? { ...item, houses } : item)));
         return;
       }
@@ -925,7 +933,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
       setTempo(1);
       pushLog(`Hết ván: ${story.headline}`, myPlace === 1 ? 'up' : 'neutral', { kind: 'info', feed: 'Ván đã kết thúc' });
       set({ sheet: null, ...(story.tiles.length > 0 ? { winFx: { seat: state.winner, tiles: story.tiles } } : {}) });
-      void fx.winBanner(story.banner, story.headline, revealMs - 300);
+      void fx.winBanner(story.banner, story.headline, revealMs - BANNER_SWEEP_MS);
       await hold(revealMs);
       refs.revealing = false;
       if (epoch !== refs.replayEpoch || get().boardMode !== 'playing') return;
@@ -963,7 +971,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
     const deadline = refs.practice ? refs.practice.idle() : serverDeadline;
     announceTurn(state, deadline, turnChanged);
     const next = refs.pendingMoves.shift();
-    if (next && state.turn === get().you && !get().turnExpired) sendNow(next);
+    if (next && state.turn === get().you && !get().turnExpired && !get().selfDisconnected) sendNow(next);
     else refs.pendingMoves = [];
   };
 
@@ -1527,8 +1535,12 @@ export const useTycoon = create<TycoonState>((set, get) => {
     },
 
     sendMoves(moves: Move[]) {
-      const { boardMode, myTurn, movePending, replaying, result, turnExpired } = get();
+      const { boardMode, myTurn, movePending, replaying, result, turnExpired, selfDisconnected } = get();
       if (boardMode !== 'playing' || !myTurn || movePending || replaying || result || turnExpired || moves.length === 0) return;
+      if (selfDisconnected) {
+        get().showToast('Mất kết nối, đang nối lại…');
+        return;
+      }
       playSound('click');
       set({ actedTurn: turnKey(get().matchId, get().view) });
       refs.pendingMoves = moves.slice(1);
@@ -1648,6 +1660,11 @@ export const useTycoon = create<TycoonState>((set, get) => {
       if (refs.incoming?.finished) return;
       pushLog(text, tone, { kind: 'info' });
       get().showToast(text);
+    },
+
+    warnWin(text: string, feed: string, seat: number) {
+      if (refs.incoming?.finished) return;
+      pushLog(text, seat === get().you ? 'up' : 'down', { kind: 'info', seat, feed });
     },
 
     showToast(text: string) {

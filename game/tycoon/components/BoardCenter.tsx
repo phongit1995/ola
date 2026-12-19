@@ -1,23 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { cardById } from '../logic/board';
 import { animate } from '../fx/runtime';
 import { cubeTransform, DIE_FACES } from '../helpers/dice';
 import { seatColor } from '../helpers/player';
-import { turnKey, useTycoon, type FeedLine } from '../store/useTycoon';
+import { turnKey, useTycoon } from '../store/useTycoon';
 import { cardArt } from './art';
 import { TurnRing, URGENT_SECONDS } from './TurnRing';
 import { MoneyBadge, UiAvatar, UiButton } from './Ui';
+import { WinProgress } from './WinProgress';
 
 const CELLS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const CORE_PLANES = ['none', 'rotateX(90deg)', 'rotateY(90deg)'];
 const NO_DICE_PHASES = new Set(['festival', 'travel']);
 
-function Dice({ hidden }: { hidden: boolean }) {
+function Dice() {
   const diceFx = useTycoon((s) => s.diceFx);
   const [a, b] = diceFx.values;
   return (
-    <div className={`ty-s6-dice ${diceFx.rolling ? 'ty-s6-dice-rolling' : ''}`} id="ty-s6-dice" hidden={hidden} role="img" aria-label={`Xúc xắc ${a} và ${b}`}>
+    <div className={`ty-s6-dice ${diceFx.rolling ? 'ty-s6-dice-rolling' : ''}`} id="ty-s6-dice" role="img" aria-label={diceFx.rolling ? 'Đang gieo xúc xắc' : `Xúc xắc ${a} và ${b}`}>
       {diceFx.values.map((value, index) => (
         <span className="ty-s6-dwrap" data-die key={index}>
           <span className="ty-s6-dshadow" data-die-shadow />
@@ -45,11 +46,26 @@ function Dice({ hidden }: { hidden: boolean }) {
           )}
         </span>
       ))}
-      <span className={`ty-s6-dtotal ${diceFx.double ? 'ty-s6-dtotal-double' : ''}`} id="ty-s6-dice-total" hidden={!diceFx.showTotal}>
-        <strong>{a + b}</strong>
-        {diceFx.double ? <small>ĐÔI</small> : null}
-      </span>
     </div>
+  );
+}
+
+function DiceTotal() {
+  const diceFx = useTycoon((s) => s.diceFx);
+  const [a, b] = diceFx.values;
+  if (diceFx.stuck) {
+    return (
+      <span className="ty-s6-dtotal" id="ty-s6-dice-total" hidden={!diceFx.showTotal}>
+        Chưa ra tù
+      </span>
+    );
+  }
+  return (
+    <span className={`ty-s6-dtotal ${diceFx.double ? 'ty-s6-dtotal-double' : ''}`} id="ty-s6-dice-total" hidden={!diceFx.showTotal}>
+      {diceFx.double ? 'Đôi · ' : 'Đi '}
+      <strong>{a + b}</strong>
+      {diceFx.double ? null : ' ô'}
+    </span>
   );
 }
 
@@ -79,7 +95,7 @@ function TurnChip() {
           <UiAvatar src={players[turn]?.avatar} size={showTimer ? 22 : 24} ring={showTimer ? 'transparent' : seatColor(turn)} />
           {showTimer ? <TurnRing leftMs={timerLeftMs} /> : null}
         </span>
-        <span className="ty-s6-chip-name">{mine ? 'Lượt của bạn' : players[turn]?.name ?? '?'}</span>
+        <span className="ty-s6-chip-name">{mine ? 'Lượt bạn' : players[turn]?.name ?? '?'}</span>
         {showTimer ? (
           <b className="ty-s6-chip-sec" role="timer" aria-label={`Còn ${seconds} giây`}>
             {seconds}
@@ -96,44 +112,14 @@ function TurnChip() {
   );
 }
 
-const FEED_KEEP = 2;
-
-function Feed() {
-  const { feed, players, matchSeq } = useTycoon(useShallow((s) => ({ feed: s.feed, players: s.players, matchSeq: s.matchSeq })));
-  const [items, setItems] = useState<FeedLine[]>([]);
-  const [seenMatch, setSeenMatch] = useState(matchSeq);
-  const [seenFeed, setSeenFeed] = useState<FeedLine | null>(null);
-  if (seenMatch !== matchSeq) {
-    setSeenMatch(matchSeq);
-    setItems([]);
-  }
-  if (feed !== seenFeed) {
-    setSeenFeed(feed);
-    if (feed && !items.some((item) => item.seq === feed.seq)) setItems([...items, feed].slice(-FEED_KEEP));
-  }
-  return (
-    <ol className="ty-s6-feed" aria-live="polite">
-      {items.map((item, i) => {
-        const avatar = item.seat >= 0 ? players[item.seat]?.avatar : undefined;
-        return (
-          <li key={item.seq} className={`ty-s6-fline ty-s6-fline-${item.tone} ${i === items.length - 1 ? 'ty-s6-fline-new' : 'ty-s6-fline-old'}`}>
-            {avatar ? <img src={avatar} alt="" draggable={false} /> : null}
-            <span>{item.text.replace(/ · /g, '\u00a0· ')}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 const CARD_AUTO_ACK_MS = 6000;
 
 function CardBox() {
-  const { cardFx, view, you, myTurn, replaying, movePending, sendMove, acted } = useTycoon(
-    useShallow((s) => ({ cardFx: s.cardFx, view: s.view, you: s.you, myTurn: s.myTurn, replaying: s.replaying, movePending: s.movePending, sendMove: s.sendMove, acted: s.actedTurn === turnKey(s.matchId, s.view) })),
+  const { cardFx, view, you, myTurn, replaying, movePending, offline, sendMove, acted } = useTycoon(
+    useShallow((s) => ({ cardFx: s.cardFx, view: s.view, you: s.you, myTurn: s.myTurn, replaying: s.replaying, movePending: s.movePending, offline: s.selfDisconnected, sendMove: s.sendMove, acted: s.actedTurn === turnKey(s.matchId, s.view) })),
   );
   const canAck = !!cardFx && myTurn && view?.phase === 'card' && view.turn === you && !replaying;
-  const autoAck = canAck && acted && !movePending;
+  const autoAck = canAck && acted && !movePending && !offline;
   const cardSeq = cardFx?.seq ?? -1;
   useEffect(() => {
     if (!autoAck) return;
@@ -177,21 +163,25 @@ export function BoardCenter() {
   const hideDice = canAct && NO_DICE_PHASES.has(view.phase);
   return (
     <div className="ty-s6-inner">
-      <div className="ty-s6-deck ty-s6-deck-chance" id="ty-s6-deck-chance" aria-hidden="true">
-        <b>?</b>
-      </div>
-      <div className="ty-s6-deck ty-s6-deck-chest" id="ty-s6-deck-chest" aria-hidden="true">
-        <b>$</b>
-      </div>
       <TurnChip />
-      <Dice hidden={hideDice} />
-      {canAct && view.phase === 'roll' ? (
-        <p className="ty-s6-hint">
-          <b>Thắng ngay:</b> <span>3 nhóm · 1 cạnh · 4 sân bay</span>
-        </p>
-      ) : null}
-      {hideDice ? <p className="ty-s6-say">{view.phase === 'festival' ? 'Chạm thành phố của bạn để mở Lễ hội · thuê ×2' : 'Chạm ô bất kỳ để đi tới'}</p> : null}
-      <Feed />
+      {hideDice ? (
+        <p className="ty-s6-say">{view.phase === 'festival' ? 'Chạm thành phố của bạn để mở Lễ hội · thuê ×2' : 'Chạm ô bất kỳ để đi tới'}</p>
+      ) : (
+        <div className="ty-s6-table">
+          <div className="ty-s6-deck ty-s6-deck-chance" id="ty-s6-deck-chance" aria-hidden="true">
+            <b>?</b>
+          </div>
+          <Dice />
+          <div className="ty-s6-deck ty-s6-deck-chest" id="ty-s6-deck-chest" aria-hidden="true">
+            <b>$</b>
+          </div>
+        </div>
+      )}
+      <div className="ty-s6-slot">
+        <DiceTotal />
+        <WinProgress className="ty-win-bar-center" />
+        {canAct && view.phase === 'roll' ? <p className="ty-s6-rule">Đủ 3 nhóm, 1 cạnh hoặc 4 sân bay là thắng ngay</p> : null}
+      </div>
       <CardBox />
     </div>
   );

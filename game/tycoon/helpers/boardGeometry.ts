@@ -1,6 +1,6 @@
 import { SIDE_TILES } from '../logic/constants';
 
-export const CORNER = 13.6;
+export const CORNER = 15;
 const EDGE = (100 - 2 * CORNER) / (SIDE_TILES - 1);
 
 export type Side = 'bottom' | 'left' | 'top' | 'right' | 'corner';

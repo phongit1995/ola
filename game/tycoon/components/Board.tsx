@@ -4,15 +4,15 @@ import { BOARD } from '../logic/board';
 import { winThreats, type WinThreat } from '../logic/rules-hint';
 import { BOARD_SIZE, FESTIVAL_MULTIPLIER, GO_SALARY, SIDE_TILES, TAX_RATE } from '../logic/constants';
 import { tileRect, type Side } from '../helpers/boardGeometry';
-import { builtTiles, pawnLayout } from '../helpers/pawnLayout';
-import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_SOFT_COLORS } from '../helpers/player';
-import { levelLabel, rentLabel, shortName } from '../helpers/tiles';
+import { cornerShift, crowdedTiles, pawnLayout } from '../helpers/pawnLayout';
+import { seatColor, SEAT_INKS, SEAT_PILLS, SEAT_SHAPES, SEAT_TINTS } from '../helpers/player';
+import { levelLabel, placeName, rentLabel, shortName } from '../helpers/tiles';
 import { useTycoon } from '../store/useTycoon';
 import { houseArt, PIXEL_ART } from './art';
 import { groupColor } from './DeedParts';
 import { TileMark, type TileMarkName } from './TileMark';
 import { Token } from './Token';
-import { TILE_ART } from './tileArt';
+import { TILE_ART, TILE_FOCUS } from './tileArt';
 
 const SIDE_CLASS: Record<Side, string> = { left: 'l', top: 't', right: 'r', bottom: 'b', corner: 'c' };
 const MARK_BY_KIND: Partial<Record<string, TileMarkName>> = { chance: 'chance', chest: 'chest', tax: 'tax', go: 'go' };
@@ -35,8 +35,8 @@ function caption(idx: number): string {
   }
 }
 
-export function Board({ onTileTap, children }: { onTileTap: (idx: number) => void; children?: ReactNode }) {
-  const { tiles, positions, players, view, you, myTurn, replaying, movePending, barsOn, winFx, matchSeq, announce } = useTycoon(
+export function Board({ onTileTap, children }: { onTileTap: (idx: number, byKeyboard: boolean) => void; children?: ReactNode }) {
+  const { tiles, positions, players, view, you, myTurn, replaying, movePending, barsOn, winFx, matchSeq, warnWin } = useTycoon(
     useShallow((s) => ({
       tiles: s.tiles,
       positions: s.positions,
@@ -49,14 +49,14 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
       barsOn: s.barsOn,
       winFx: s.winFx,
       matchSeq: s.matchSeq,
-      announce: s.announce,
+      warnWin: s.warnWin,
     })),
   );
   const threats = useMemo(() => (view && !view.finished ? winThreats(tiles, view.players) : []), [tiles, view]);
-  useWinWarnings(threats, matchSeq, you, players, announce);
+  useWinWarnings(threats, matchSeq, you, players, warnWin);
   const threatBy = new Map<number, number>();
   threats.forEach((t) => {
-    if (!threatBy.has(t.tile)) threatBy.set(t.tile, t.seat);
+    if (!threatBy.has(t.tile) || threatBy.get(t.tile) === you) threatBy.set(t.tile, t.seat);
   });
   const turn = view?.turn ?? -1;
   const festival = view?.festival ?? -1;
@@ -65,11 +65,8 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
   const choosingTravel = idle && myTurn && view?.phase === 'travel';
   const bankrupt = positions.map((_, seat) => Boolean(view?.players[seat]?.bankrupt));
   const tilesOf = positions.map((pos) => ((pos % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE);
-  const spots = pawnLayout(tilesOf, bankrupt, turn, builtTiles(tiles));
-  const standing = new Map<number, number>();
-  tilesOf.forEach((tile, seat) => {
-    if (!bankrupt[seat]) standing.set(tile, (standing.get(tile) ?? 0) + 1);
-  });
+  const spots = pawnLayout(tilesOf, bankrupt, turn);
+  const crowded = crowdedTiles(tilesOf, bankrupt);
 
   return (
     <div className="ty-s6-board" id="ty-s6-board" role="group" aria-label="Bàn cờ tỷ phú">
@@ -82,7 +79,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
           const property = tile.kind === 'street' || tile.kind === 'station';
           const owned = owner >= 0 && property;
           const corner = rect.side === 'corner';
-          const art = corner ? TILE_ART[tile.idx] : undefined;
+          const art = TILE_ART[tile.idx];
           const mark = MARK_BY_KIND[tile.kind];
           const text = owned ? rentLabel(tiles, tile.idx, festival) : caption(tile.idx);
           const pickable = (choosingFestival && tile.kind === 'street' && owner === you) || (choosingTravel && tile.idx !== view?.players[you]?.pos);
@@ -96,8 +93,9 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
             top: `${rect.y}%`,
             width: `${rect.w}%`,
             height: `${rect.h}%`,
-            ...(property ? { '--grp': groupColor(tile.idx) } : {}),
-            ...(owned ? { '--own': SEAT_SOFT_COLORS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
+            '--shift': cornerShift(tile.idx),
+            ...(property ? { '--grp': groupColor(tile.idx), '--focus': `${TILE_FOCUS[tile.idx]}%` } : {}),
+            ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
           return (
@@ -108,8 +106,9 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                 'ty-s6-tile',
                 `ty-s6-side-${SIDE_CLASS[rect.side]}`,
                 `ty-s6-kind-${tile.kind}`,
+                property ? 'ty-s6-photo' : '',
                 owned ? 'ty-s6-owned' : '',
-                houses > 0 && standing.has(tile.idx) ? (standing.get(tile.idx) === 1 ? 'ty-s6-shared' : 'ty-s6-crowded') : '',
+                houses > 0 && crowded.has(tile.idx) ? 'ty-s6-crowded' : '',
                 dim ? 'ty-s6-dim' : '',
                 pickable ? 'ty-s6-pick' : '',
                 festival === tile.idx ? 'ty-s6-festive' : '',
@@ -117,7 +116,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
               ].join(' ')}
               style={style}
               data-tile={tile.idx}
-              onClick={() => onTileTap(tile.idx)}
+              onClick={(event) => onTileTap(tile.idx, event.detail === 0)}
               aria-label={label}
             >
               <span className="ty-s6-tile-body">
@@ -129,12 +128,13 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
                   </span>
                 ) : null}
                 {text ? (
-                  <span className={`ty-s6-price ${owned ? 'ty-s6-rent' : ''}`} data-owner-dot={owned ? '' : undefined}>
+                  <span className="ty-s6-price" data-owner-dot={owned ? '' : undefined}>
+                    {owned ? <i className={`ty-seat-shape ty-seat-shape-${SEAT_SHAPES[owner]}`} /> : null}
                     {text}
                   </span>
                 ) : null}
               </span>
-              <span className="ty-s6-houses" data-houses>
+              <span className="ty-s6-houses" data-houses data-level={houses > 0 ? houses : undefined}>
                 {house ? <img src={house} alt="" draggable={false} /> : null}
               </span>
               {festival === tile.idx ? <img className="ty-s6-fest ui-sprite" src={PIXEL_ART.lantern} alt="" draggable={false} /> : null}
@@ -154,7 +154,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number) => voi
           const spot = spots[seat];
           if (!spot) return null;
           const active = turn === seat && idle && !view?.finished;
-          return <Token key={seat} seat={seat} tile={pos} corner={tilesOf[seat] % SIDE_TILES === 0} x={spot.x} y={spot.y} z={spot.z} scale={spot.scale} active={active} offer={active && view?.phase === 'decide'} />;
+          return <Token key={seat} seat={seat} tile={pos} corner={tilesOf[seat] % SIDE_TILES === 0} x={spot.x} y={spot.y} z={spot.z} scale={spot.scale} toward={spot.toward} active={active} offer={active && view?.phase === 'decide'} />;
         })}
       </div>
       {children}
@@ -171,18 +171,19 @@ function threatKey(t: WinThreat): string {
   return `${t.seat}:${t.kind}:${t.tile}`;
 }
 
-function useWinWarnings(threats: WinThreat[], matchSeq: number, you: number, players: { name: string }[], announce: (text: string, tone: 'up' | 'down' | 'neutral') => void): void {
+function useWinWarnings(threats: WinThreat[], matchSeq: number, you: number, players: { name: string }[], warnWin: (text: string, feed: string, seat: number) => void): void {
   const seen = useRef({ match: -1, keys: new Set<string>() });
   useEffect(() => {
     if (seen.current.match !== matchSeq) seen.current = { match: matchSeq, keys: new Set() };
     const fresh = threats.filter((t) => !seen.current.keys.has(threatKey(t)));
     seen.current.keys = new Set(threats.map(threatKey));
-    const bySeat = new Map<number, WinThreat[]>();
-    fresh.forEach((t) => bySeat.set(t.seat, [...(bySeat.get(t.seat) ?? []), t]));
-    bySeat.forEach((list, seat) => {
-      const names = [...new Set(list.map((t) => BOARD[t.tile].name))];
+    const byGoal = new Map<string, WinThreat[]>();
+    fresh.forEach((t) => byGoal.set(`${t.seat}:${t.kind}`, [...(byGoal.get(`${t.seat}:${t.kind}`) ?? []), t]));
+    byGoal.forEach((list) => {
+      const { seat, kind } = list[0];
+      const names = [...new Set(list.map((t) => placeName(t.tile)))];
       const who = seat === you ? 'Bạn' : players[seat]?.name ?? '?';
-      announce(`${who} chỉ còn thiếu ${names.join(' hoặc ')} là thắng (${THREAT_LABEL[list[0].kind]})!`, seat === you ? 'up' : 'down');
+      warnWin(`${who} chỉ còn thiếu ${names.join(' hoặc ')} là thắng (${THREAT_LABEL[kind]})!`, `${who} sắp đủ ${THREAT_LABEL[kind]}`, seat);
     });
-  }, [threats, matchSeq, you, players, announce]);
+  }, [threats, matchSeq, you, players, warnWin]);
 }

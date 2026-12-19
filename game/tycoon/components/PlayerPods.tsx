@@ -5,7 +5,7 @@ import { worthOf } from '../logic/rules-hint';
 import kenUrl from '../assets/lobby/ken.png';
 import { awayOpponents } from '../helpers/awaySeats';
 import { formatDelta, formatKen, formatMoney } from '../helpers/format';
-import { BOT_LEVEL_LABEL, outLabel, seatColor, SEAT_TINTS } from '../helpers/player';
+import { BOT_LEVEL_LABEL, outLabel, seatColor, SEAT_INKS, SEAT_PILLS, SEAT_SHAPES, SEAT_TINTS } from '../helpers/player';
 import { useTycoon } from '../store/useTycoon';
 import { TyIcon } from './TyIcon';
 import { PeerVoiceBadge, SelfVoiceBadge } from './VoiceControls';
@@ -79,7 +79,7 @@ export function PlayerPods() {
               type="button"
               className={['ty-s6-pod', view.turn === seat && !result ? 'ty-s6-pod-active' : '', player.bankrupt ? 'ty-s6-pod-out' : '', seat === you ? 'ty-s6-pod-me' : ''].join(' ')}
               data-pod={seat}
-              style={{ '--seat': seatColor(seat), '--soft': SEAT_TINTS[seat] } as CSSProperties}
+              style={{ '--seat': seatColor(seat), '--soft': SEAT_TINTS[seat], '--pill': SEAT_PILLS[seat], '--pill-ink': SEAT_INKS[seat] } as CSSProperties}
               onClick={() => openSheet({ kind: 'assets', seat })}
               aria-label={`${name}${level ? `, máy mức ${level}` : ''}, tiền mặt ${formatMoney(money)}, ${owned} ô, tổng tài sản ${formatMoney(worthOf(view, seat))}${out ? `, ${out.toLowerCase()}` : ''}${away ? ', đang mất kết nối' : ''}`}
             >
@@ -89,7 +89,6 @@ export function PlayerPods() {
               </span>
               <span className="ty-s6-pod-copy">
                 <b className="ty-s6-pod-name">
-                  <img className="ty-s6-pod-vip" src={info.avatar} alt="" draggable={false} />
                   <span>{name}</span>
                   {level ? <span className="ty-bot-tag">{level}</span> : null}
                 </b>
@@ -115,12 +114,12 @@ export function PlayerPods() {
                 </span>
               </span>
               <span className="ty-s6-pod-tags">
-                {owned > 0 && !player.bankrupt ? (
-                  <span className="ty-s6-pod-tag">
-                    <TyIcon name="flag" size={10} />
+                {player.bankrupt ? null : (
+                  <span className="ty-s6-pod-tag ty-s6-pod-tag-owned">
+                    <i className={`ty-seat-shape ty-seat-shape-${SEAT_SHAPES[seat]}`} />
                     {owned}
                   </span>
-                ) : null}
+                )}
                 {away ? (
                   <span className="ty-s6-pod-tag ty-s6-pod-tag-away">
                     <TyIcon name="wifi-off" size={10} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatKenShort } from './format';
+import { formatDelta, formatKenShort } from './format';
 
 describe('formatKenShort', () => {
   it('giữ nguyên số dưới 10 nghìn', () => {
@@ -17,5 +17,12 @@ describe('formatKenShort', () => {
     expect(formatKenShort(1_590_000)).toBe('1,5 tr');
     expect(formatKenShort(99_999_999)).toBe('99 tr');
     expect(formatKenShort(536_870_911)).toBe('536 tr');
+  });
+});
+
+describe('formatDelta', () => {
+  it('luôn ghi dấu, dấu trừ chỉ một lần', () => {
+    expect(formatDelta(1_500)).toBe('+1.500\u00a0tr');
+    expect(formatDelta(-140)).toBe('−140\u00a0tr');
   });
 });

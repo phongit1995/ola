@@ -3,11 +3,11 @@ import { useShallow } from 'zustand/react/shallow';
 import { JAIL_MAX_TURNS } from '../logic/constants';
 import { formatMoney } from '../helpers/format';
 import { seatColor } from '../helpers/player';
-import { useTycoon } from '../store/useTycoon';
+import { turnKey, useTycoon } from '../store/useTycoon';
 import { UiAvatar, UiButton } from './Ui';
 
 export function ActionDock() {
-  const { view, you, players, myTurn, replaying, movePending, turnExpired, practice, spectating, result, sendMove, setReviewing } = useTycoon(
+  const { view, you, players, myTurn, replaying, movePending, turnExpired, practice, spectating, offline, acted, result, sendMove, setReviewing } = useTycoon(
     useShallow((s) => ({
       view: s.view,
       you: s.you,
@@ -18,6 +18,8 @@ export function ActionDock() {
       turnExpired: s.turnExpired,
       practice: s.practice,
       spectating: s.spectating,
+      offline: s.selfDisconnected,
+      acted: s.actedTurn === turnKey(s.matchId, s.view),
       result: s.result,
       sendMove: s.sendMove,
       setReviewing: s.setReviewing,
@@ -52,6 +54,7 @@ export function ActionDock() {
 
   if (!myTurn || me?.bankrupt) return waiting(view.turn, me?.bankrupt ? 'Bạn đã phá sản, đang xem tiếp' : `${spectating ? 'Đang xem · ' : ''}${players[view.turn]?.name ?? '?'} đang đi`);
   if (turnExpired) return <div className="ty-dock ty-dock-wait"><span className="ty-dock-wait-text ty-dock-warn">{practice ? 'Hết giờ, máy đi thay bạn…' : 'Hết giờ, hệ thống đang đi thay bạn…'}</span></div>;
+  if (offline) return <div className="ty-dock ty-dock-wait"><span className="ty-dock-wait-text ty-dock-warn">Chờ nối lại để đi tiếp</span></div>;
   if (!canAct) return waiting(you, 'Bạn đang đi');
 
   switch (view.phase) {
@@ -95,6 +98,15 @@ export function ActionDock() {
         </div>
       );
     case 'manage':
+      if (!acted) {
+        return (
+          <div className="ty-dock">
+            <UiButton tone="gold" size="lg" block onClick={() => sendMove({ type: 'END_TURN' })}>
+              {me.doubles > 0 && !me.inJail ? 'Đi tiếp (đôi!)' : 'Kết thúc lượt'}
+            </UiButton>
+          </div>
+        );
+      }
       return waiting(you, me.doubles > 0 && !me.inJail ? 'Được đôi, chuẩn bị gieo tiếp' : 'Hết lượt, sang người tiếp theo');
     case 'debt':
       return (

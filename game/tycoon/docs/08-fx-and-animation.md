@@ -2,7 +2,7 @@
 
 Bản này **thay thế** bảng motion rút gọn ở `01-art-direction.md` §8: game đi theo hướng nhiều hiệu ứng ("juicy") nhưng vẫn trên nền DOM/SVG, với một lớp canvas riêng cho hạt. Mọi hiệu ứng là **phản hồi cho sự kiện đã xảy ra** (server đã quyết), không bao giờ là điều kiện để chơi tiếp — người tắt animation vẫn chơi đủ.
 
-## 0. Hiện trạng code (27/11/2026)
+## 0. Hiện trạng code (19/12/2026)
 
 Phần dưới là thiết kế gốc. Code đang chạy khác ở những điểm sau, khi sửa hiệu ứng thì theo code:
 
@@ -13,6 +13,12 @@ Phần dưới là thiết kế gốc. Code đang chạy khác ở những đi�
 - Xu bay: 5 + amount/60, tối đa 12. Số tiền ở pod đếm 520 ms. Thời lượng trong `boardFx.ts`, đếm tiền và xu bay đều chia theo tempo (×1, ×2, đuổi kịp ×4, tua ×8).
 - Chạm bàn trong lúc replay thì tua ×8 phần còn lại của replay đó; không tua lúc đang hiện người thắng. Tempo về lại tốc độ đã chọn khi có state mới, khi hết ván và khi vào ván mới.
 - Đến lượt mình: banner ĐẾN LƯỢT BẠN + viền pod sáng. Đến lượt người khác hoặc máy: chip lượt đổi và pod người đó loé màu ghế, không chặn nhịp.
+- Nhịp: chỗ cần đọc giữ nguyên, chỉ cắt chỗ chờ suông. Đáp ô 180 ms; trả tiền thuê/thuế chờ 330 + 300 ms, còn mua/xây/bán/mua lại chỉ 240 + 60 ms (`PAY_WAIT`, `DEAL_WAIT`). Máy chờ trước mỗi nước theo `BOT_DELAY_MS`: gieo 200, quản lý 140, quyết định 220, thẻ 1600 ms.
+- Banner (`sweepBanner`): vào 200 ms, đứng yên theo `holdMs`, ra 180 ms. PHÁ SẢN đứng 1500 ms và lượt sau phải đợi; VÒNG CUỐI 1200 ms; người thắng giữ 3,3 s (thắng ngay) hoặc 2,5 s.
+- Nhãn sự kiện (trả thuê, mua lại, nâng cấp) nằm sát đáy khung giữa bàn để không che xúc xắc, mỗi lúc chỉ một nhãn, giữ ít nhất 1,1 s kể cả khi tua. Không đặt nhãn đè lên ô, thẻ người chơi hay tiền.
+- Nhân vật bật ra chỉ còn Chú Cảnh (vào tù) và Cô Ngân (thuế, phạt). Quân nảy thấp: 2,6u khi đi ≤ 7 ô, 2u khi đi xa hơn.
+- Sắp thắng: không hiện thông báo nổi. Thanh tiến độ phía trên bàn đổi sang màu cảnh báo, dòng diễn biến ghi thêm một câu.
+- Đo 19/12/2026, Chrome, ×1, 3 bot, cùng một chuỗi xúc xắc (2 ván, 4 vòng đầu): lượt máy trung bình 9,3 → 6,4 giây, tổng 4 lần chờ tới lượt mình 126 → 89 giây. Chưa đo trên điện thoại thật.
 - Chưa làm: R1 lắc trước khi lăn, R5 đôi lần 3 màu coral, T1 quân bounce + Bác Tỷ, T8 quân thở.
 
 ## 1. Kiến trúc 4 lớp

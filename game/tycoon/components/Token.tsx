@@ -10,6 +10,7 @@ export function Token({
   y,
   z,
   scale,
+  toward,
   active,
   offer,
 }: {
@@ -20,6 +21,7 @@ export function Token({
   y: number;
   z: number;
   scale: number;
+  toward?: string;
   active: boolean;
   offer: boolean;
 }) {
@@ -31,8 +33,8 @@ export function Token({
       style={{ left: `${x}%`, top: `${y}%`, zIndex: z, '--seat': seatColor(seat), '--pscale': scale } as CSSProperties}
       aria-hidden="true"
     >
+      {toward ? <i className={`ty-s6-ptoward ty-s6-ptoward-${toward}`} /> : null}
       <span className="ty-s6-pmove" data-pawn-move>
-        <span className="ty-s6-phalo" />
         <span className="ty-s6-pshadow" data-pawn-shadow />
         <span className="ty-s6-pbody" data-pawn-body>
           <img src={pawnArt(seat)} alt="" draggable={false} />

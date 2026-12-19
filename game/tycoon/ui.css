@@ -1,6 +1,6 @@
 :root {
   --ui-ink-2: #34405f;
-  --ui-mute: #7a7462;
+  --ui-mute: #625c4c;
   --ui-white: #ffffff;
   --ui-chance: #f2772e;
   --ui-chest: #39abef;
@@ -28,9 +28,7 @@
   color: var(--ty-navy);
   border: var(--ui-line);
   border-radius: var(--ui-r-lg);
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.7),
-    var(--ui-drop);
+  box-shadow: var(--ui-drop);
 }
 
 .ui-btn {
@@ -48,16 +46,14 @@
   padding: 0 16px;
   border: var(--ui-line);
   border-radius: var(--ui-r);
-  background: linear-gradient(180deg, var(--face), var(--face-2));
+  background: var(--face);
   color: var(--ink);
   font-family: var(--ty-font);
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.55),
-    0 3px 0 var(--lip);
+  box-shadow: 0 2px 0 var(--lip);
   transform: translateY(0);
   transition:
     transform 90ms var(--ui-out),
@@ -92,18 +88,16 @@
   --lip: var(--ty-gold-deep);
 }
 .ui-btn-gold:not(:disabled) {
-  box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.55),
-    0 3px 0 var(--ty-navy);
+  box-shadow: 0 3px 0 var(--ty-navy);
 }
 .ui-btn-red {
-  --face: var(--ty-coral-light);
-  --face-2: var(--ty-coral);
+  --face: #c93a24;
+  --face-2: var(--ty-danger);
   --ink: var(--ui-white);
 }
 .ui-btn-green {
-  --face: var(--ty-jade-light);
-  --face-2: var(--ty-jade);
+  --face: #1b7d52;
+  --face-2: var(--ty-jade-deep);
   --ink: var(--ui-white);
 }
 .ui-btn-blue {
@@ -176,7 +170,7 @@
   font-size: 14px;
 }
 .ui-money-gain {
-  color: #1f7a4d;
+  color: #17653e;
 }
 .ui-btn-red .ui-money-gain,
 .ui-btn-green .ui-money-gain,
@@ -279,7 +273,7 @@
   gap: 10px;
   margin-bottom: 10px;
 }
-.ui-modal-head > span:last-child {
+.ui-modal-head > span:has(> .ui-title) {
   flex: 1;
   min-width: 0;
   display: flex;

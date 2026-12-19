@@ -11,6 +11,8 @@ import { MAX_HOUSES } from '../logic/constants';
 
 const EASE_UP = 'cubic-bezier(.33,.66,.66,1)';
 const EASE_DOWN = 'cubic-bezier(.33,0,.66,.34)';
+const EASE_ENTER = 'cubic-bezier(.2,.8,.3,1)';
+const EASE_EXIT = 'cubic-bezier(.5,0,.8,.6)';
 
 function setMoving(pawn: HTMLElement | null, on: boolean): void {
   pawn?.toggleAttribute('data-moving', on);
@@ -34,11 +36,19 @@ function vignette(tint: string, opacity: number, duration: number): void {
   animate(el, [{ opacity: 0 }, { opacity, offset: 0.3 }, { opacity: 0 }], { duration, easing: 'ease-out' });
 }
 
-async function sweepBanner(text: string, tone: 'gold' | 'danger', duration: number, note = ''): Promise<void> {
+const LONG_BANNER = 18;
+const BANNER_IN_MS = 200;
+const BANNER_OUT_MS = 180;
+const CALLOUT_IN_MS = 180;
+const CALLOUT_OUT_MS = 180;
+const BANNER_CENTER = 'translate(-50%,-50%)';
+
+async function sweepBanner(text: string, tone: 'gold' | 'danger', holdMs: number, note = ''): Promise<void> {
   const el = byId('ty-s6-banner');
   if (!el) return;
   const owns = claim(el);
-  el.className = `ty-s6-banner ty-s6-banner-${tone}${note ? ' ty-s6-banner-noted' : ''}`;
+  el.getAnimations().forEach((running) => running.cancel());
+  el.className = `ty-s6-banner ty-s6-banner-${tone}${text.length > LONG_BANNER ? ' ty-s6-banner-long' : ''}`;
   el.textContent = text;
   if (note) {
     const small = document.createElement('small');
@@ -47,20 +57,20 @@ async function sweepBanner(text: string, tone: 'gold' | 'danger', duration: numb
   }
   el.hidden = false;
   if (reducedMotion()) {
-    await hold(duration * 0.7);
+    await hold(holdMs);
     if (owns()) el.hidden = true;
     return;
   }
+  const total = BANNER_IN_MS + holdMs + BANNER_OUT_MS;
   await animate(
     el,
     [
-      { transform: 'translate(-50%,-50%) translateX(-120%) skewX(-10deg)', opacity: 0 },
-      { transform: 'translate(-50%,-50%) translateX(4%) skewX(-3deg)', opacity: 1, offset: 0.22 },
-      { transform: 'translate(-50%,-50%) translateX(0) skewX(0)', opacity: 1, offset: 0.3 },
-      { transform: 'translate(-50%,-50%) translateX(0) skewX(0)', opacity: 1, offset: 0.8 },
-      { transform: 'translate(-50%,-50%) translateX(120%) skewX(10deg)', opacity: 0 },
+      { transform: `${BANNER_CENTER} translateX(-60%)`, opacity: 0, easing: EASE_ENTER },
+      { transform: BANNER_CENTER, opacity: 1, offset: BANNER_IN_MS / total },
+      { transform: BANNER_CENTER, opacity: 1, offset: 1 - BANNER_OUT_MS / total, easing: EASE_EXIT },
+      { transform: `${BANNER_CENTER} translateX(60%)`, opacity: 0 },
     ],
-    { duration, easing: 'cubic-bezier(.3,.8,.3,1)' },
+    { duration: total, easing: 'linear' },
   );
   if (owns()) el.hidden = true;
 }
@@ -72,9 +82,8 @@ function popBust(pose: keyof typeof charUrls, seat: number, duration = 900): voi
   const at = seatPoint(seat);
   el.src = charUrls[pose];
   el.style.setProperty('--seat', seat >= 0 ? seatColor(seat) : 'var(--ty-navy)');
-  el.style.left = `${Math.min(Math.max(at.x, 48), innerWidth - 48)}px`;
-  el.style.top = `${at.y - 36}px`;
   el.hidden = false;
+  placeInCenter(el, at);
   void animate(
     el,
     [
@@ -170,9 +179,9 @@ export async function revealDiceTotal(double: boolean): Promise<void> {
   animate(
     total,
     [
-      { transform: 'translateY(-50%) scale(.2)', opacity: 0 },
-      { transform: 'translateY(-50%) scale(1.3)', opacity: 1, offset: 0.6 },
-      { transform: 'translateY(-50%) scale(1)', opacity: 1 },
+      { transform: 'scale(.2)', opacity: 0 },
+      { transform: 'scale(1.2)', opacity: 1, offset: 0.6 },
+      { transform: 'scale(1)', opacity: 1 },
     ],
     { duration: 240, easing: 'cubic-bezier(.22,1.2,.36,1)' },
   );
@@ -188,7 +197,6 @@ export interface WalkOptions {
   positions: number[];
   bankrupt: boolean[];
   turn: number;
-  built?: ReadonlySet<number>;
   commit: () => void;
   alive: () => boolean;
   dir?: 1 | -1;
@@ -214,14 +222,14 @@ function fireLanding(tile: number): void {
 }
 
 // Cả quãng đường là một animation liền, không ghép từng bước, để không có khoảng hở giữa các ô.
-export async function walkPawn({ seat, from, count, positions, bankrupt, turn, built, commit, alive, dir = 1 }: WalkOptions): Promise<void> {
+export async function walkPawn({ seat, from, count, positions, bankrupt, turn, commit, alive, dir = 1 }: WalkOptions): Promise<void> {
   const pawn = pawnEl(seat);
   const tileAt = (i: number) => (((from + dir * i) % BOARD_SIZE) + BOARD_SIZE) % BOARD_SIZE;
   const to = tileAt(count);
-  const start: PawnSpot | undefined = pawnLayout(positions, bankrupt, turn, built)[seat];
+  const start: PawnSpot | undefined = pawnLayout(positions, bankrupt, turn)[seat];
   const landing = [...positions];
   landing[seat] = to;
-  const end: PawnSpot | undefined = pawnLayout(landing, bankrupt, turn, built)[seat];
+  const end: PawnSpot | undefined = pawnLayout(landing, bankrupt, turn)[seat];
   const parent = pawn?.offsetParent as HTMLElement | null;
   if (reducedMotion() || count <= 0 || !pawn || !parent || !start || !end) {
     commit();
@@ -234,7 +242,7 @@ export async function walkPawn({ seat, from, count, positions, bankrupt, turn, b
   const unit = boardUnit();
   const perX = parent.clientWidth / 100;
   const perY = parent.clientHeight / 100;
-  const hopHeight = unit * (count > 7 ? 3.4 : 4.4);
+  const hopHeight = unit * (count > 7 ? 2 : 2.6);
   const tail = scaled(160);
   const durations = hopDurations(count).map(scaled);
   const times = [0];
@@ -271,6 +279,7 @@ export async function walkPawn({ seat, from, count, positions, bankrupt, turn, b
   const shadowing = shadow.animate(shadowFrames, { duration: full });
   let next = 1;
   const watch = () => {
+    if (!alive()) return;
     const now = Number(moving.currentTime ?? 0);
     while (next <= count && now >= times[next] - 8) fireLanding(tileAt(next++));
     if (next <= count && moving.playState === 'running') requestAnimationFrame(watch);
@@ -316,9 +325,13 @@ export interface PayFx {
 }
 
 const POSE_FOR_REASON = new Set(['tax', 'fine', 'repair']);
+const PAY_WAIT = { debit: 330, credit: 300 };
+const DEAL_WAIT = { debit: 240, credit: 60 };
+const DEAL_REASONS = new Set(['buy', 'build', 'sell', 'takeover']);
 
 export async function payMoney({ from, to, amount, reason, tile, debit, credit, alive }: PayFx): Promise<void> {
   const big = amount >= 500;
+  const wait = reason && DEAL_REASONS.has(reason) ? DEAL_WAIT : PAY_WAIT;
   const start = from >= 0 ? seatPoint(from) : reason === 'salary' ? tilePoint(0) : tile != null ? tilePoint(tile) : boardCenter();
   const end = to >= 0 ? seatPoint(to) : tile != null ? tilePoint(tile) : boardCenter();
   if (reason === 'salary') {
@@ -338,7 +351,7 @@ export async function payMoney({ from, to, amount, reason, tile, debit, credit, 
     if (big) sparks(seatPoint(from), 8, '#E4573D');
   }
   if (reason && POSE_FOR_REASON.has(reason)) popBust('ngan-point', from >= 0 ? from : to, 800);
-  await sleep(330);
+  await sleep(wait.debit);
   if (!alive()) return;
   if (to >= 0) {
     credit();
@@ -346,7 +359,7 @@ export async function payMoney({ from, to, amount, reason, tile, debit, credit, 
   } else if (from < 0) {
     credit();
   }
-  await sleep(300);
+  await sleep(wait.credit);
 }
 
 // --- Đất và nhà ---
@@ -355,10 +368,9 @@ export async function stampDeed(tile: number, seat: number, commit: () => void, 
   const el = tileEl(tile);
   const at = tilePoint(tile);
   const unit = boardUnit();
-  await animate(el, [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: 120, easing: 'cubic-bezier(.5,0,.9,.5)' });
   commit();
   playSound('stamp');
-  await animate(el, [{ transform: 'scale(0,1.3)', zIndex: 8 }, { transform: 'scale(1.3,1.3)', zIndex: 8, offset: 0.5 }, { transform: 'scale(1)', zIndex: 8 }], { duration: 220, easing: 'cubic-bezier(.22,1.2,.36,1)' });
+  await animate(el, [{ transform: 'scale(1)', zIndex: 8 }, { transform: 'scale(1.18)', zIndex: 8, offset: 0.4 }, { transform: 'scale(1)', zIndex: 8 }], { duration: 240, easing: EASE_ENTER });
   animate(el?.querySelector('[data-owner-dot]'), [{ transform: 'translateY(-220%)', opacity: 0 }, { transform: 'translateY(15%)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.22,1.2,.36,1)' });
   ring(at, unit * 12, seatColor(seat));
   confettiBurst(at, 18, [seatColor(seat), '#F7C531', '#FFFFFF']);
@@ -377,18 +389,57 @@ export async function stampDeed(tile: number, seat: number, commit: () => void, 
   await sleep(220);
 }
 
+function clearCallouts(host: Element): void {
+  host.querySelectorAll('[data-callout]').forEach((old) => old.remove());
+}
+
+const CALLOUT_OVERHANG_PX = 10;
+
+function placeInCenter(el: HTMLElement, at?: Point): void {
+  const panel = document.querySelector('.ty-s6-inner')?.getBoundingClientRect();
+  if (!panel) return;
+  el.style.maxWidth = `${panel.width - 8}px`;
+  const halfW = el.offsetWidth / 2 + 4;
+  const halfH = el.offsetHeight / 2 + 4;
+  if (!at) {
+    el.style.left = `${(panel.left + panel.right) / 2}px`;
+    el.style.top = `${panel.bottom + CALLOUT_OVERHANG_PX - halfH}px`;
+    return;
+  }
+  el.style.left = `${Math.min(Math.max(at.x, panel.left + halfW), panel.right - halfW)}px`;
+  el.style.top = `${Math.min(Math.max(at.y, panel.top + halfH), panel.bottom - halfH)}px`;
+}
+
+const CALLOUT_MIN_MS = 1100;
+
+function fadeCallout(el: HTMLElement, ms: number): void {
+  const duration = Math.max(CALLOUT_MIN_MS, scaled(ms));
+  const remove = () => el.remove();
+  if (reducedMotion()) {
+    setTimeout(remove, duration);
+    return;
+  }
+  const center = 'translate(-50%, -50%)';
+  el.animate(
+    [
+      { transform: `${center} translateY(20%) scale(.8)`, opacity: 0, easing: EASE_ENTER },
+      { transform: center, opacity: 1, offset: CALLOUT_IN_MS / duration },
+      { transform: center, opacity: 1, offset: 1 - CALLOUT_OUT_MS / duration, easing: EASE_EXIT },
+      { transform: `${center} translateY(-20%)`, opacity: 0 },
+    ],
+    { duration, easing: 'linear' },
+  ).finished.then(remove, remove);
+}
+
 export type CalloutTone = 'up' | 'down' | 'neutral';
 
 export function tileCallout(tile: number, seat: number, title: string, value: string, tone: CalloutTone = 'up', art?: string | null): void {
   const host = document.querySelector('.ty-board-screen');
-  const at = tilePoint(tile);
   if (!host) return;
-  host.querySelectorAll(`.ty-s6-callout[data-callout="${tile}"]`).forEach((old) => old.remove());
+  clearCallouts(host);
   const tag = document.createElement('div');
   tag.className = `ty-s6-callout ty-s6-callout-${tone}`;
   tag.dataset.callout = String(tile);
-  tag.style.left = `${at.x}px`;
-  tag.style.top = `${at.y}px`;
   tag.style.setProperty('--seat', seatColor(seat));
   if (art) {
     const img = document.createElement('img');
@@ -402,27 +453,8 @@ export function tileCallout(tile: number, seat: number, title: string, value: st
   amount.textContent = value;
   tag.append(label, amount);
   host.append(tag);
-  const bounds = host.getBoundingClientRect();
-  const half = tag.offsetWidth / 2 + 6;
-  tag.style.left = `${Math.min(Math.max(at.x, bounds.left + half), bounds.right - half)}px`;
-  const hold = Math.max(900, scaled(1600));
-  const remove = () => tag.remove();
-  if (reducedMotion()) {
-    setTimeout(remove, hold);
-    return;
-  }
-  tag
-    .animate(
-      [
-        { transform: 'translate(-50%, -40%) scale(.6)', opacity: 0 },
-        { transform: 'translate(-50%, -115%) scale(1.06)', opacity: 1, offset: 0.12 },
-        { transform: 'translate(-50%, -110%) scale(1)', opacity: 1, offset: 0.2 },
-        { transform: 'translate(-50%, -118%) scale(1)', opacity: 1, offset: 0.85 },
-        { transform: 'translate(-50%, -150%) scale(.96)', opacity: 0 },
-      ],
-      { duration: hold, easing: 'cubic-bezier(.22,1,.36,1)' },
-    )
-    .finished.then(remove, remove);
+  placeInCenter(tag);
+  fadeCallout(tag, 1900);
 }
 
 export interface LevelCallout {
@@ -439,9 +471,8 @@ const ARROW_SVG = '<svg viewBox="0 0 16 12" aria-hidden="true"><path d="M1 6h11M
 
 function levelCallout(tile: number, seat: number, info: LevelCallout, tone: 'up' | 'down'): void {
   const host = document.querySelector('.ty-board-screen');
-  const grid = byId('ty-s6-grid');
-  if (!host || !grid) return;
-  host.querySelectorAll(`.ty-lvl-call[data-callout="${tile}"]`).forEach((old) => old.remove());
+  if (!host) return;
+  clearCallouts(host);
   const card = document.createElement('div');
   card.className = `ty-lvl-call ty-lvl-call-${tone}`;
   card.dataset.callout = String(tile);
@@ -480,33 +511,8 @@ function levelCallout(tile: number, seat: number, info: LevelCallout, tone: 'up'
   body.append(from, arrow, to, text);
   card.append(head, body);
   host.append(card);
-  const rect = grid.getBoundingClientRect();
-  const inset = tileEl(0)?.getBoundingClientRect().width ?? boardUnit() * 13;
-  const at = tilePoint(tile);
-  const halfW = card.offsetWidth / 2 + 6;
-  const halfH = card.offsetHeight / 2 + 6;
-  const x = Math.min(Math.max(at.x, rect.left + inset + halfW), rect.right - inset - halfW);
-  const y = Math.min(Math.max(at.y, rect.top + inset + halfH), rect.bottom - inset - halfH);
-  card.style.left = `${x}px`;
-  card.style.top = `${y}px`;
-  const hold = Math.max(1100, scaled(1800));
-  const remove = () => card.remove();
-  if (reducedMotion()) {
-    setTimeout(remove, hold);
-    return;
-  }
-  card
-    .animate(
-      [
-        { transform: 'translate(-50%, -30%) scale(.7)', opacity: 0 },
-        { transform: 'translate(-50%, -50%) scale(1.04)', opacity: 1, offset: 0.1 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.16 },
-        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.88 },
-        { transform: 'translate(-50%, -62%) scale(.97)', opacity: 0 },
-      ],
-      { duration: hold, easing: 'cubic-bezier(.22,1,.36,1)' },
-    )
-    .finished.then(remove, remove);
+  placeInCenter(card);
+  fadeCallout(card, 2100);
 }
 
 export async function buildHouse(tile: number, houses: number, seat: number, callout?: LevelCallout): Promise<void> {
@@ -617,13 +623,12 @@ function rattleBars(): Promise<void> {
   return animate(byId('ty-s6-bars'), [0, 1, 2, 3, 4].map((i) => ({ translate: i === 4 ? '0 0' : `${i % 2 ? -1.5 : 1.5}px 0` })), { duration: 220, easing: 'linear' });
 }
 
-export async function jailDoorClose(seat: number, alreadyClosed: boolean): Promise<void> {
+export async function jailDoorClose(alreadyClosed: boolean): Promise<void> {
   playSound('bars');
   if (alreadyClosed) await rattleBars();
   else await animate(byId('ty-s6-bars'), [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1.06)', offset: 0.7 }, { transform: 'scaleY(1)' }], { duration: 260, easing: 'cubic-bezier(.6,0,.9,.6)' });
   shakeBoard(boardUnit() * 0.7);
   dust(tilePoint(JAIL_TILE), 8);
-  popBust('teo-sad', seat, 900);
   await sleep(320);
 }
 
@@ -643,8 +648,7 @@ export async function bankruptSeat(seat: number, text: string, tiles: number[]):
   shards(seatPoint(seat), 12, seatColor(seat));
   animate(pod, [-5, 5, -4, 4, -2, 0].map((px) => ({ translate: `${px}px 0` })), { duration: 340, easing: 'linear' });
   animate(pod?.querySelector('[data-crack]'), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
-  void sweepBanner(text.toUpperCase(), 'danger', 1200);
-  popBust('loc-sad', seat, 1100);
+  const banner = sweepBanner(text.toUpperCase(), 'danger', 1500);
   await animate(
     pawn?.querySelector('[data-pawn-body]'),
     [
@@ -652,7 +656,7 @@ export async function bankruptSeat(seat: number, text: string, tiles: number[]):
       { transform: `translateY(${-unit * 3}px) rotate(-14deg)`, opacity: 1, offset: 0.25, easing: 'ease-in' },
       { transform: `translateY(${unit * 12}px) rotate(92deg)`, opacity: 0 },
     ],
-    { duration: 560, fill: 'forwards' },
+    { duration: 420, fill: 'forwards' },
   );
   tiles.forEach((idx, i) => {
     const el = tileEl(idx);
@@ -662,7 +666,7 @@ export async function bankruptSeat(seat: number, text: string, tiles: number[]):
       animate(el, [{ filter: 'grayscale(0)' }, { filter: 'grayscale(1)', offset: 0.5 }, { filter: 'grayscale(0)' }], { duration: 420 });
     }, i * 55);
   });
-  await sleep(520 + tiles.length * 40);
+  await Promise.all([banner, sleep(520 + tiles.length * 40)]);
 }
 
 export function debtAlarm(seat: number): void {
@@ -674,7 +678,7 @@ export function debtAlarm(seat: number): void {
 export function flipRound(final: boolean): void {
   animate(byId('ty-s6-round'), [{ transform: 'rotateX(90deg)', opacity: 0 }, { transform: 'rotateX(0)', opacity: 1 }], { duration: 260, easing: 'ease-out' });
   if (!final) return;
-  void sweepBanner('VÒNG CUỐI!', 'gold', 1100);
+  void sweepBanner('VÒNG CUỐI!', 'gold', 1200);
   animate(byId('ty-s6-board'), [0, 1, 2, 3, 4, 5, 6].map((i) => ({ boxShadow: i % 2 ? '0 0 0 5px #FFD34D' : '0 0 0 0 #FFD34D' })), { duration: 1000 });
 }
 
@@ -746,8 +750,8 @@ export function celebrateResult(won: boolean, winnerSeat: number): void {
   confettiRain([seatColor(winnerSeat), '#FFD34D', '#FFFFFF', '#E4573D', '#39ABEF'], won ? 110 : 60);
 }
 
-export function winBanner(text: string, note: string, duration: number): Promise<void> {
+export function winBanner(text: string, note: string, holdMs: number): Promise<void> {
   playSound('fanfare');
   shakeBoard(boardUnit() * 0.5);
-  return sweepBanner(text, 'gold', duration, note);
+  return sweepBanner(text, 'gold', holdMs, note);
 }
