@@ -31,10 +31,11 @@ export function factoryLayout(designWidth: number, frameWidth: number, frameHeig
 
 /**
  * Queue slots in rows. Sizes come from the fullest queue, so nothing changes size while jobs come and go; a row is
- * taller only while it holds a job, which has a finish-now button under it.
+ * taller only while it holds a job, which has a finish-now button at the foot of its card.
  */
 export function queueGrid(split: boolean, width: number, height: number, slots: number, jobSlots: number[]): QueueGrid {
-  const { minSlot, maxSlot, wrappedMaxSlot, gap, maxSlots, recipeHeight, sectionGap, footerGap } = QUEUE_GRID,
+  const { minSlot, maxSlot, wrappedMaxSlot, cardMaxWidth, gap, maxSlots, recipeHeight, sectionGap, footerGap } =
+      QUEUE_GRID,
     footerTop = FACTORY_LAYOUT.footerBottom + 44,
     room = split ? width - FACTORY_LAYOUT.columnGap - FACTORY_LAYOUT.recipeWidth : width,
     fit = Math.max(1, Math.min(split ? FACTORY_LAYOUT.splitColumns : maxSlots, Math.floor(room / (minSlot + gap)))),
@@ -42,17 +43,16 @@ export function queueGrid(split: boolean, width: number, height: number, slots: 
     columns = fit === maxSlots - 1 ? fit - 1 : fit,
     fullRows = Math.ceil(maxSlots / columns);
   const available = height - QUEUE_ROW_TOP - footerTop - (split ? footerGap : sectionGap + recipeHeight + footerGap),
-    tightest = fullRows * (minSlot + QUEUE_BOOST.full.gap + QUEUE_BOOST.full.height + gap) - gap,
+    tightest = fullRows * (minSlot + QUEUE_BOOST.full.inset + QUEUE_BOOST.full.height + gap) - gap,
     boost = tightest <= available ? QUEUE_BOOST.full : QUEUE_BOOST.tight,
-    boostRoom = boost.gap + boost.height,
-    slot = Math.floor(
-      Math.max(
-        minSlot,
-        Math.min(
-          fullRows > 1 ? wrappedMaxSlot : maxSlot,
-          room / columns - gap,
-          (available - (fullRows - 1) * gap) / fullRows - boostRoom
-        )
+    boostRoom = boost.inset + boost.height,
+    slotWidth = Math.max(minSlot, Math.floor(Math.min(fullRows > 1 ? cardMaxWidth : maxSlot, room / columns - gap))),
+    slot = Math.max(
+      minSlot,
+      Math.min(
+        slotWidth,
+        fullRows > 1 ? wrappedMaxSlot : maxSlot,
+        Math.floor((available - (fullRows - 1) * gap) / fullRows - boostRoom)
       )
     );
   const rows = Array.from({ length: Math.ceil(slots / columns) }, (_, row) =>
@@ -60,12 +60,14 @@ export function queueGrid(split: boolean, width: number, height: number, slots: 
     ),
     tops = rows.map((_, row) => rows.slice(0, row).reduce((sum, rowHeight) => sum + rowHeight + gap, 0)),
     contentHeight = rows.reduce((sum, rowHeight) => sum + rowHeight + gap, -gap),
-    gridWidth = columns * (slot + gap);
+    gridWidth = columns * (slotWidth + gap);
   return {
     columns,
     slot,
+    slotWidth,
     boost,
     tops,
+    rowHeights: rows,
     contentHeight,
     width: split ? gridWidth : width,
     left: split ? 0 : (width - gridWidth) / 2,

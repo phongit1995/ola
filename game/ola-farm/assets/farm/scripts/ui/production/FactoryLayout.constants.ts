@@ -1,3 +1,5 @@
+import { FINISH_NOW } from '../shared/FinishNow.constants';
+
 export const FACTORY_LAYOUT = {
   splitMinWidth: 480,
   splitMaxHeight: 500,
@@ -26,7 +28,9 @@ export const QUEUE_GRID = {
   /** Largest slot, e.g. on a desktop window. */
   maxSlot: 88,
   /** Largest slot where rows wrap. */
-  wrappedMaxSlot: 62,
+  wrappedMaxSlot: 60,
+  /** A card is wider than what it shows, so its button's words stay clear of the round ends. */
+  cardMaxWidth: 72,
   gap: 8,
   /** Five slots and the ready batches. */
   maxSlots: 6,
@@ -34,16 +38,18 @@ export const QUEUE_GRID = {
   recipeHeight: 100,
   /** Between the queue, or the recipe, and what is under it. */
   sectionGap: 14,
-  footerGap: 6,
+  footerGap: 8,
   /** Extra room above and beside the grid inside its mask, for the cancel badges on the slot corners. */
   overhang: 12,
 } as const;
 export const QUEUE_SLOT_GAP = QUEUE_GRID.gap,
   /** CSS pixels from the dialog's top edge to the queue, just under the title band. */
   QUEUE_ROW_TOP = 60;
-/** Finish-now button under each job: what it does over its diamond price, or only the price where rows are tight. */
+/** Finish-now button at the foot of a job's card, and the space under it; low windows leave out its caption. */
 export const QUEUE_BOOST = {
-  full: { height: 44, gap: 4 },
-  tight: { height: 26, gap: 2 },
+  full: { height: FINISH_NOW.height, inset: 4 },
+  tight: { height: 26, inset: 2 },
+  /** Between the button and the sides of the card. */
+  side: 3,
   touch: 44,
 } as const;

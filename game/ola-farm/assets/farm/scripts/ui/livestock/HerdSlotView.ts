@@ -1,6 +1,4 @@
-import { _decorator, Color, Label, Node, Sprite } from 'cc';
-import { t } from '../../core/i18n/I18n';
-import { Ui } from '../../render/Ui';
+import { _decorator, Label, Node, Sprite } from 'cc';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 
 const { ccclass, property } = _decorator;
@@ -19,18 +17,6 @@ export class HerdSlotView extends AuthoredUiView {
   @property(Node) clockIcon: Node = null!;
   @property(Node) boostIcon: Node = null!;
   @property(Node) purchaseIcon: Node = null!;
-
-  /** Says what the diamond price on the action button buys. */
-  showBoostCaption(ui: Ui, visible: boolean, width: number, unit: number): void {
-    let caption = this.actionButton.getChildByName('BoostCaption');
-    if (!caption && !visible) return;
-    caption ??= ui.text(this.actionButton, 'BoostCaption', '', 0, 0, 1, 1, 12, Color.WHITE).node;
-    caption.active = visible;
-    if (!visible) return;
-    const label = caption.getComponent(Label)!;
-    this.text(label, t('boost.finishJob'), 0, 9, width - 10, 14, 11, unit, Color.WHITE);
-    Ui.outline(label, Ui.isEnabled(this.actionButton));
-  }
 
   setState(locked: boolean, occupied: boolean, ready: boolean, working = false): void {
     this.lock.active = locked;

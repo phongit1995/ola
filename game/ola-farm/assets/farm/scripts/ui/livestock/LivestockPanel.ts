@@ -16,6 +16,7 @@ import {
 import { livestockLayout } from './LivestockLayout';
 import { LIVESTOCK_LAYOUT, RESIDENT_CARD } from './LivestockLayout.constants';
 import { stockIcon } from '../../render/Icons';
+import { layFinishNow } from '../shared/FinishNow';
 import { t } from '../../core/i18n/I18n';
 
 /** Prefab roots include a generic canvas; fit the visible animal parts, not that empty canvas. */
@@ -403,20 +404,16 @@ export const livestockPanel: PanelDefinition = {
           enabled && (isReady || (boosting ? s.diamonds >= price : feedStock >= feedPerAnimal)),
           true
         );
-        if (boosting) {
-          slotView.text(
+        if (boosting)
+          layFinishNow(
+            ui,
+            art,
+            slotView.actionButton,
             slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
-            format(price),
-            -11,
-            -6,
-            32,
-            18,
-            13,
+            slotView.boostIcon,
+            price,
             u
           );
-          slotView.place(slotView.boostIcon, 13, -6, 15, 15, u);
-        }
-        slotView.showBoostCaption(ctx.ui, boosting, actionWidth, u);
         ctx.timer(() => {
           if (status.isValid && animal.job && animal.job.ready > s.time) status.string = timeLeft();
         });

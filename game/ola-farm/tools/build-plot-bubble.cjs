@@ -32,9 +32,9 @@ const time = b.label(growing, 'Time', '01:42', 28.9, 41.6, 120, 40, 32, [208, 87
 const caption = (parent, text, x, y, w, h, size) =>
   b.label(parent, 'Title', text, x, y, w, h, size, [255, 255, 255], { outline: [29, 107, 18] });
 const finish = button(plot(growing, 'Finish', 'button', 0, 155.587, 232, 56));
-const finishTitle = caption(finish, 'Chín ngay', -54, 1, 112, 40, 24);
-const finishPrice = b.label(finish, 'Price', '2', 42, 0, 62, 48, 32, [255, 255, 255], { outline: [29, 107, 18] });
-plot(finish, 'Gem', 'gem', 90, 1.793, 38, 38 * 108 / 117);
+const finishTitle = caption(finish, 'Chín ngay', -48, 1, 98, 40, 22);
+const finishPrice = b.label(finish, 'Price', '2', 34, 0, 58, 48, 28, [255, 255, 255], { outline: [29, 107, 18] });
+plot(finish, 'Gem', 'gemOutline', 82, 1.793, 32, 32);
 const cancel = button(b.node(growing, 'Cancel', 152, 155.587, 60, 60));
 plot(cancel, 'Back', 'bubble', 2, -12, 72, 98);
 const cancelTitle = b.label(cancel, 'Title', 'Hủy', 2, -42, 64, 28, 22, [155, 65, 47]);

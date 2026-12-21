@@ -8,8 +8,8 @@ import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types
 import { rememberProductionTarget, returnToProduction } from './ProductionNavigation';
 import { PANEL_BROWN as brown, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
 import { factoryLayout, queueGrid } from './FactoryLayout';
-import { FACTORY_LAYOUT, QUEUE_BOOST, QUEUE_GRID, QUEUE_ROW_TOP } from './FactoryLayout.constants';
-import { PANEL_BOOST_SCALE, RECIPE_HINT_HEIGHT } from './FactoryPanel.constants';
+import { FACTORY_LAYOUT, QUEUE_GRID, QUEUE_ROW_TOP } from './FactoryLayout.constants';
+import { RECIPE_HINT_HEIGHT } from './FactoryPanel.constants';
 import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { t } from '../../core/i18n/I18n';
@@ -122,7 +122,6 @@ export const factoryPanel: PanelDefinition = {
       ready = selected.tray.length ? 1 : 0,
       slotCount = ready + queueLimit;
     const slots = v.queueSlotNodes(slotCount);
-    const boostRow = v.resetBoostRow();
     const jobs = [...(selected.job ? [selected.job] : []), ...selected.waiting],
       grid = queueGrid(
         split,
@@ -131,28 +130,28 @@ export const factoryPanel: PanelDefinition = {
         slotCount,
         jobs.flatMap((job, i) => (game.machineBoostPrice(selected.id, job.id) ? [ready + i] : []))
       ),
-      { slot: slotSize, boost } = grid;
+      { slotWidth } = grid;
     const workspaceWidth = split ? w - grid.width - FACTORY_LAYOUT.columnGap : w,
       workspaceX = (w - workspaceWidth) / 2;
     v.resizeQueue(left + grid.width / 2, h / 2 - QUEUE_ROW_TOP - grid.height / 2, grid, u);
     for (let index = 0; index < slotCount; index++) {
       const slotView = slots[index].getComponent(FactoryQueueSlotView)!,
-        column = index % grid.columns,
+        row = Math.floor(index / grid.columns),
+        size = { width: slotWidth, height: grid.rowHeights[row], content: grid.slot },
         slotX =
           QUEUE_GRID.overhang / 2 +
           grid.left +
           QUEUE_GRID.gap / 2 +
-          column * (slotSize + QUEUE_GRID.gap) +
-          slotSize / 2,
-        slotTop = -QUEUE_GRID.overhang - grid.tops[Math.floor(index / grid.columns)],
-        slotY = slotTop - slotSize / 2;
+          (index % grid.columns) * (slotWidth + QUEUE_GRID.gap) +
+          slotWidth / 2,
+        slotY = -QUEUE_GRID.overhang - grid.tops[row] - size.height / 2;
       slotView.node.setPosition(slotX * u, slotY * u);
       if (index < ready) {
         const batches = selected.tray.length;
         slotView.render(
           ctx,
           'collect-' + selected.id,
-          slotSize,
+          size,
           u,
           () => app.act({ type: 'collectAll', machine: selected.id }, 'Chon sp'),
           ctx.canAct,
@@ -176,10 +175,12 @@ export const factoryPanel: PanelDefinition = {
         access = game.queueSlotUnlockStatus(selected.id, slot);
       const id = locked ? (next ? 'expand-queue' : 'queue-locked-' + slot) : 'queue-slot-' + slot;
       const queued = job && !running ? job : null;
+      // Every job has its own finish-now price: time left for the running one, all of it when queued.
+      const boostPrice = job ? game.machineBoostPrice(selected.id, job.id) : 0;
       slotView.render(
         ctx,
         id,
-        slotSize,
+        size,
         u,
         () => {
           if (locked) app.act({ type: 'expandQueue', machine: selected.id, slot });
@@ -190,6 +191,15 @@ export const factoryPanel: PanelDefinition = {
               image: product(job.product).image,
               label: countdown(running ? remainingSeconds(job.ready, s.time, ctx.speed) : job.duration / ctx.speed),
               tone: running ? 'running' : 'queued',
+              ...(boostPrice && {
+                boost: {
+                  id: 'boost-job-' + job.id,
+                  price: boostPrice,
+                  look: grid.boost,
+                  action: () => app.act({ type: 'boostMachine', machine: selected.id, job: job.id }, 'Chon sp'),
+                  enabled: ctx.canAct && s.diamonds >= boostPrice && (running || game.trayHasRoomForQueued(selected)),
+                },
+              }),
               ...(queued && {
                 cancel: {
                   id: 'cancel-job-' + queued.id,
@@ -204,74 +214,6 @@ export const factoryPanel: PanelDefinition = {
         price,
         access.unlocked ? undefined : access.requiredLevel
       );
-      // Every job has its own finish-now price right under it: time left for the running one, all of it when queued.
-      const boostPrice = job ? game.machineBoostPrice(selected.id, job.id) : 0;
-      if (job && boostPrice) {
-        const pill = ui.node(
-          boostRow,
-          'boost-job-' + job.id,
-          slotX * u,
-          (slotTop - slotSize - boost.gap - boost.height / 2) * u,
-          (slotSize - 4) * u,
-          boost.height * u
-        );
-        const face = art.island(
-          pill,
-          'info',
-          0,
-          0,
-          (slotSize - 4) / PANEL_BOOST_SCALE,
-          boost.height / PANEL_BOOST_SCALE,
-          'Face'
-        );
-        face.setScale(PANEL_BOOST_SCALE * u, PANEL_BOOST_SCALE * u, 1);
-        const affordable = s.diamonds >= boostPrice && (running || game.trayHasRoomForQueued(selected));
-        const captioned = boost === QUEUE_BOOST.full;
-        if (captioned)
-          ui.text(
-            pill,
-            'BoostCaption',
-            t('boost.finishJob'),
-            0,
-            11 * u,
-            (slotSize - 12) * u,
-            16 * u,
-            11 * u,
-            affordable ? brown : muted
-          );
-        const label = ui.text(
-          pill,
-          'Title',
-          format(boostPrice),
-          // "N" ends just left of centre and the gem sits just right of it, so the pair reads as one centred group.
-          -(slotSize / 4 + 1) * u,
-          (captioned ? -9 : 0) * u,
-          (slotSize / 2 - 6) * u,
-          18 * u,
-          13 * u,
-          affordable ? brown : muted
-        );
-        label.horizontalAlign = Label.HorizontalAlign.RIGHT;
-        label.overflow = Label.Overflow.SHRINK;
-        if (art.shopFont) label.font = art.shopFont;
-        art.plot(pill, 'gem', 10 * u, (captioned ? -10 : -1) * u, 15 * u, 15 * u, 'Gem');
-        const target = job.id;
-        ui.bindButton(
-          pill,
-          'boost-job-' + job.id,
-          () => app.act({ type: 'boostMachine', machine: selected.id, job: target }, 'Chon sp'),
-          ctx.canAct && affordable
-        );
-        // A job's own slot does nothing when tapped, so a low button borrows the lower part of it.
-        if (!captioned)
-          ui.touchArea(
-            pill,
-            (slotSize - 4) * u,
-            QUEUE_BOOST.touch * u,
-            0,
-            ((QUEUE_BOOST.touch - boost.height) / 2) * u
-          );
-      }
       if (running && job) {
         const current = job;
         ctx.timer(() => {

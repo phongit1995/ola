@@ -1,3 +1,5 @@
+import { FINISH_NOW } from '../shared/FinishNow.constants';
+
 export const LIVESTOCK_LAYOUT = {
   compactMinWidth: 560,
   compactMaxHeight: 500,
@@ -33,7 +35,7 @@ export const LIVESTOCK_LAYOUT = {
 /** A resident card in CSS pixels, measured from its edges. */
 export const RESIDENT_CARD = {
   /** The button is drawn lower than a finger needs; its touch area makes up the rest. */
-  actionHeight: 36,
+  actionHeight: FINISH_NOW.height,
   actionInset: 5,
   actionTouch: 44,
   /** Tall cards: from the bottom edge to the status line, and what is left over and under the animal. */

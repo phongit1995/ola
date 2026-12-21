@@ -42,9 +42,8 @@ Hàm xếp ô viết thuần (không import `cc`) để test bằng node:
 | Chữ nhỏ nhất | 11 |
 | Vùng chạm | ít nhất 44 cao; nút được **vẽ** nhỏ hơn rồi nới bằng `ui.touchArea(...)` |
 | Nút chính ở đáy form | cao 44 |
-| Nút trong thẻ con vật | vẽ cao 36, chạm 44 |
-| Nút "Xong ngay" trong nhà máy | cao 44 có chữ; khi hai hàng không đủ chỗ thì cao 26, chỉ ghi giá, chạm 44 |
-| Ô hàng chờ | 54–62 khi xuống dòng, tối đa 88 khi đủ một hàng |
+| Nút trong thẻ con vật, ô nhà máy | vẽ cao 36, chạm 44; cửa sổ quá thấp thì cao 26, chỉ ghi giá |
+| Ô hàng chờ | rộng 54–72 khi xuống dòng, tối đa 88 khi đủ một hàng |
 | Thẻ con vật | dọc từ 72×150; thấp từ 108×88 (ảnh bên trái, chữ bên phải) |
 | Khoảng cách giữa hai ô | 8–10 |
 | Khoảng cách giữa hai nhóm | 14; dòng gợi ý không được dính vào ô phía trên |
@@ -59,6 +58,9 @@ Hàm xếp ô viết thuần (không import `cc`) để test bằng node:
 - Thẻ, nút phụ, ô nhập: `art.card(...)` / `art.framed(...)` ở form theo đơn vị thiết kế; `v.skin(...)`,
   `v.action(...)`, `softFace(...)` ở form theo CSS px. Đừng gọi thẳng `art.island(...)` cho thẻ hay nút vì góc bo sẽ to
   hơn các chỗ khác.
+- **Nút của ô nào nằm trong ô đó**, ở đáy, không để rời bên dưới. Cùng một việc thì mọi màn dùng cùng một nút: "Xong ngay"
+  luôn vẽ bằng `layFinishNow` (`ui/shared/FinishNow.ts`), nền xanh, chữ trên, giá kèm kim cương ở dưới.
+- Kim cương trên nền xanh dùng `gemOutline` (viền trắng); trên nền sáng dùng `gem`. Chữ không được chạm hai đầu bo tròn.
 - Nút chính `green`, nút phụ `info`. Nút không bấm được thì xám đi, không đổi chỗ.
 - Màu chữ lấy từ `ui/shared/PanelPalette.constants.ts`. Giá tiền dùng `format(...)`, thời gian dùng `countdown(...)`.
 - **Không tự vẽ icon hay tạo ảnh.** User tự vẽ icon; cần ảnh mới thì hỏi trước.

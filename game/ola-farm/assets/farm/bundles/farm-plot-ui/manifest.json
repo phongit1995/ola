@@ -188,6 +188,23 @@
       "sourceName": "ken",
       "sourceNode": "Ola web/src/assets/icons/apps/ken.png",
       "note": "icon KEN của Ola (đồng xu vàng chữ K)"
+    },
+    "gemOutline": {
+      "resource": "images/gemOutline",
+      "size": [
+        96,
+        96
+      ],
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "2df0d72c3df7a075e7662435598e108e18c866cc18f88421ef60fc7b58d660af",
+      "sourceName": "HudGem",
+      "sourceNode": "farm-hud/HudGem",
+      "note": "kim cương viền trắng của HUD, dùng trên nút xanh"
     }
   }
 }

@@ -3,5 +3,5 @@ export const CANCEL_BADGE_SIZE = 28,
   CANCEL_TOUCH_SIZE = 44,
   /** Kept free of that target next to the middle of the slot. */
   CANCEL_CLEAR = 6,
-  /** Draw the frame at 1 / scale and shrink it, so its 31 px rounding makes a circle. */
-  CANCEL_FACE_SCALE = 0.45;
+  /** Frames inside a slot are drawn at 1 / scale and shrunk, like every other button's; 31 px corners become 14. */
+  SLOT_FACE_SCALE = 0.45;

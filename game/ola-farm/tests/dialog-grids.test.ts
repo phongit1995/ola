@@ -34,7 +34,10 @@ test('the production queue wraps inside its column and always leaves the recipe 
           6,
           [...Array(jobs).keys()].map(i => i + 1)
         );
-      assert.ok(grid.columns * (grid.slot + QUEUE_GRID.gap) <= grid.width + 0.01, at + ': a slot crosses the side');
+      assert.ok(
+        grid.columns * (grid.slotWidth + QUEUE_GRID.gap) <= grid.width + 0.01,
+        at + ': a slot crosses the side'
+      );
       assert.equal(grid.tops.length, Math.ceil(6 / grid.columns), at);
       assert.ok(grid.slot >= QUEUE_GRID.minSlot, at);
       const recipeWidth = layout.split ? inner - grid.width - FACTORY_LAYOUT.columnGap : inner,

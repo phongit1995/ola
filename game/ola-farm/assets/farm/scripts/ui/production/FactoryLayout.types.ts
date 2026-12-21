@@ -1,10 +1,13 @@
 /** Where the queue's slots go, in CSS pixels from the queue's top left corner. */
 export type QueueGrid = {
   columns: number;
+  /** What a slot shows is drawn at this size; its card can be wider, and is taller in a row that holds a job. */
   slot: number;
-  boost: { readonly height: number; readonly gap: number };
-  /** Top of each row. */
+  slotWidth: number;
+  boost: { readonly height: number; readonly inset: number };
+  /** Top and height of each row. */
   tops: number[];
+  rowHeights: number[];
   contentHeight: number;
   width: number;
   left: number;

@@ -474,7 +474,7 @@ export const coinsPanel: PanelDefinition = {
           () => app.act({ type: 'buyCoins', pack: i }, 'Click 1', () => ctx.render()),
           { enabled: affordable, fontSize: 26 }
         ),
-        gem = art.plot(button, 'gem', 0, 0, 36, (36 * 108) / 117, 'PackGem');
+        gem = art.plot(button, 'gemOutline', 0, 0, 38, 38, 'PackGem');
       ui.centerPair(button.getChildByName('Title')!.getComponent(Label)!, gem, 0, 4, 8, false);
     });
     ctx.footer('coins-close', t('common.close'), () => app.close(), { quiet: true });

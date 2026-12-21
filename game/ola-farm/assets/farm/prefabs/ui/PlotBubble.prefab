@@ -2383,7 +2383,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -54,
+      "x": -48,
       "y": 1,
       "z": 0
     },
@@ -2433,7 +2433,7 @@
     "_id": "",
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 112,
+      "width": 98,
       "height": 40
     },
     "_anchorPoint": {
@@ -2472,10 +2472,10 @@
     "_string": "Chín ngay",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 24,
-    "_fontSize": 24,
+    "_actualFontSize": 22,
+    "_fontSize": 22,
     "_fontFamily": "Arial",
-    "_lineHeight": 28,
+    "_lineHeight": 25,
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
@@ -2539,7 +2539,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 42,
+      "x": 34,
       "y": 0,
       "z": 0
     },
@@ -2589,7 +2589,7 @@
     "_id": "",
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 62,
+      "width": 58,
       "height": 48
     },
     "_anchorPoint": {
@@ -2628,10 +2628,10 @@
     "_string": "2",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 32,
-    "_fontSize": 32,
+    "_actualFontSize": 28,
+    "_fontSize": 28,
     "_fontFamily": "Arial",
-    "_lineHeight": 37,
+    "_lineHeight": 32,
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
@@ -2695,7 +2695,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 90,
+      "x": 82,
       "y": 1.793,
       "z": 0
     },
@@ -2745,8 +2745,8 @@
     "_id": "",
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 38,
-      "height": 35.07692307692308
+      "width": 32,
+      "height": 32
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -2782,7 +2782,7 @@
       "a": 255
     },
     "_spriteFrame": {
-      "__uuid__": "72041700-95c1-3128-dfa9-ba5a85069218@f9941",
+      "__uuid__": "ec9e46a5-8437-ba7f-9b14-c33d74dcacb7@f9941",
       "__expectedType__": "cc.SpriteFrame"
     },
     "_type": 0,

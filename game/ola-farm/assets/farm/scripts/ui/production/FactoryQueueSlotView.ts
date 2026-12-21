@@ -1,16 +1,12 @@
 import { PANEL_BROWN as brown, PANEL_ERROR as red, PANEL_GREEN as green } from '../shared/PanelPalette.constants';
-import { _decorator, Label, Layers, Node, Sprite, UITransform } from 'cc';
+import { _decorator, Color, Label, Layers, Node, Sprite, UITransform } from 'cc';
 import { format } from '../../core/Format';
-import {
-  CANCEL_BADGE_SIZE,
-  CANCEL_CLEAR,
-  CANCEL_FACE_SCALE,
-  CANCEL_TOUCH_SIZE,
-} from './FactoryQueueSlotView.constants';
-import { QUEUE_SLOT_GAP } from './FactoryLayout.constants';
+import { CANCEL_BADGE_SIZE, CANCEL_CLEAR, SLOT_FACE_SCALE, CANCEL_TOUCH_SIZE } from './FactoryQueueSlotView.constants';
+import { QUEUE_BOOST, QUEUE_SLOT_GAP } from './FactoryLayout.constants';
+import { layFinishNow } from '../shared/FinishNow';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
-import type { QueueSlotJob } from './FactoryQueueSlotView.types';
+import type { QueueSlotJob, QueueSlotSize } from './FactoryQueueSlotView.types';
 import { PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
 
 const { ccclass, property } = _decorator;
@@ -28,6 +24,7 @@ export class FactoryQueueSlotView extends AuthoredUiView {
   /** Runtime-only extras, created once per slot and reused on every render. */
   private clock: Node | null = null;
   private cancel: Node | null = null;
+  private boost: Node | null = null;
 
   /** Built once: a fully rounded island `info` face (drawn large, scaled down) and a bold red cross. */
   private cancelBadge(ctx: PanelContext): Node {
@@ -50,10 +47,19 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     return badge;
   }
 
+  /** Built once: the pens' green button. */
+  private boostButton(ctx: PanelContext): Node {
+    const button = ctx.ui.node(this.node, 'Boost', 0, 0, 1, 1);
+    ctx.art.island(button, 'green', 0, 0, 1, 1, 'Face');
+    ctx.ui.text(button, 'Price', '', 0, 0, 1, 1, 12, Color.WHITE);
+    ctx.art.plot(button, 'gemOutline', 0, 0, 1, 1, 'Gem');
+    return button;
+  }
+
   render(
     ctx: PanelContext,
     id: string,
-    size: number,
+    { width, height, content: size }: QueueSlotSize,
     unit: number,
     action: () => void,
     enabled: boolean,
@@ -65,10 +71,12 @@ export class FactoryQueueSlotView extends AuthoredUiView {
   ): void {
     this.begin(ctx.ui);
     // Authored at 52 px; every part scales with the slot so larger slots stay proportional.
-    const k = size / 52;
-    this.node.getComponent(UITransform)!.setContentSize(size * unit, size * unit);
+    const k = size / 52,
+      // A job's picture and time move up to make room for its button.
+      top = job?.boost ? (height - size) / 2 : 0;
+    this.node.getComponent(UITransform)!.setContentSize(width * unit, height * unit);
     this.bind(ctx.ui, this.node, id, action, enabled);
-    this.skin(this.face, 0, 0, size, size, unit);
+    this.skin(this.face, 0, 0, width, height, unit);
     this.product.node.active = this.stateLabel.node.active = !!job;
     this.add.node.active = locked && (next || !!requiredLevel);
     this.lock.active = locked && !next && !requiredLevel;
@@ -80,13 +88,13 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     this.clock.active = timed;
     if (job) {
       // The product fills most of the slot; the time sits on a band along its bottom edge.
-      this.icon(this.product, ctx.art, `assets/sprites/${job.image}.png`, 0, 7.5 * k, 34 * k, unit);
-      if (timed) this.place(this.clock, -size / 2 + 12 * k, -16 * k, 11 * k, (11 * k * 63) / 74, unit);
+      this.icon(this.product, ctx.art, `assets/sprites/${job.image}.png`, 0, top + 7.5 * k, 34 * k, unit);
+      if (timed) this.place(this.clock, -size / 2 + 12 * k, top - 16 * k, 11 * k, (11 * k * 63) / 74, unit);
       this.text(
         this.stateLabel,
         job.label,
         timed ? 6 * k : 0,
-        -16 * k,
+        top - 16 * k,
         size - (timed ? 24 * k : 6),
         13 * k,
         10.5 * k,
@@ -101,22 +109,47 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     this.cancel.active = !!job?.cancel;
     if (job?.cancel) {
       const d = CANCEL_BADGE_SIZE;
-      this.cancel.setPosition((size / 2 - d / 2 + 6) * unit, (size / 2 - d / 2 + 6) * unit);
+      this.cancel.setPosition((width / 2 - d / 2 + 6) * unit, (height / 2 - d / 2 + 6) * unit);
       this.cancel.getComponent(UITransform)!.setContentSize(d * unit, d * unit);
       const face = this.cancel.getChildByName('Face')!;
-      face.getComponent(UITransform)!.setContentSize(d / CANCEL_FACE_SCALE, d / CANCEL_FACE_SCALE);
-      face.setScale(CANCEL_FACE_SCALE * unit, CANCEL_FACE_SCALE * unit, 1);
+      face.getComponent(UITransform)!.setContentSize(d / SLOT_FACE_SCALE, d / SLOT_FACE_SCALE);
+      face.setScale(SLOT_FACE_SCALE * unit, SLOT_FACE_SCALE * unit, 1);
       const mark = this.cancel.getChildByName('Mark')!.getComponent(Label)!;
       mark.fontSize = Math.ceil(24 * unit);
       mark.lineHeight = Math.ceil(26 * unit);
       mark.node.getComponent(UITransform)!.setContentSize(d * unit, d * unit);
       mark.node.setPosition(0, 2 * unit);
       // The finger target ends at the next slot and before the middle of this one, so a tap on the product never cancels.
-      const edge = size / 2 + QUEUE_SLOT_GAP,
+      const edge = width / 2 + QUEUE_SLOT_GAP,
         target = Math.min(CANCEL_TOUCH_SIZE, edge - CANCEL_CLEAR),
-        shift = (edge - target / 2 - (size / 2 - d / 2 + 6)) * unit;
+        shift = (edge - target / 2 - (width / 2 - d / 2 + 6)) * unit;
       ctx.ui.touchArea(this.cancel, target * unit, target * unit, shift, shift);
       this.bind(ctx.ui, this.cancel, job.cancel.id, job.cancel.action, job.cancel.enabled);
+    }
+    this.boost ??= this.boostButton(ctx);
+    this.boost.active = !!job?.boost;
+    if (job?.boost) {
+      const { id, price, look, action, enabled } = job.boost,
+        w = (width - QUEUE_BOOST.side * 2) * unit,
+        h = look.height * unit,
+        face = this.boost.getChildByName('Face')!;
+      this.boost.setPosition(0, (-height / 2 + look.inset + look.height / 2) * unit);
+      this.boost.getComponent(UITransform)!.setContentSize(w, h);
+      face.getComponent(UITransform)!.setContentSize(w / (SLOT_FACE_SCALE * unit), h / (SLOT_FACE_SCALE * unit));
+      face.setScale(SLOT_FACE_SCALE * unit, SLOT_FACE_SCALE * unit, 1);
+      face.getComponent(Sprite)!.grayscale = !enabled;
+      this.bind(ctx.ui, this.boost, id, action, enabled);
+      // The card itself does nothing when a job is tapped, so the button borrows the part of it just above.
+      ctx.ui.touchArea(this.boost, w, QUEUE_BOOST.touch * unit, 0, ((QUEUE_BOOST.touch - look.height) / 2) * unit);
+      layFinishNow(
+        ctx.ui,
+        ctx.art,
+        this.boost,
+        this.boost.getChildByName('Price')!.getComponent(Label)!,
+        this.boost.getChildByName('Gem')!,
+        price,
+        unit
+      );
     }
     this.text(
       this.add,

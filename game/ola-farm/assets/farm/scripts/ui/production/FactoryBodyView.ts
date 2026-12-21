@@ -25,7 +25,6 @@ export class FactoryBodyView extends AuthoredUiView {
   @property(Node) produce: Node = null!;
   @property(Node) pin: Node = null!;
   private queueScroll: ScrollView | null = null;
-  private boostRow: Node | null = null;
   private slotTemplate: Node | null = null;
   private queueSize = '';
   private choiceViews: RecipeChoiceView[] = [];
@@ -108,17 +107,12 @@ export class FactoryBodyView extends AuthoredUiView {
     ScrollCue.attach(this.queueScroll, u, 0);
   }
 
-  /** Queue slot views, excluding the runtime boost row that shares their scrolling content. */
-  get queueSlots(): Node[] {
-    return this.queue.children.filter(node => node !== this.boostRow);
-  }
-
   /**
    * Active queue slots for this render. The prefab authors five; ready batches can need one more, cloned from a
    * copy of the untouched first slot so the clone starts from the authored pose.
    */
   queueSlotNodes(count: number): Node[] {
-    const slots = this.queueSlots;
+    const slots = [...this.queue.children];
     this.slotTemplate ??= instantiate(slots[0]);
     while (slots.length < count) {
       const clone = instantiate(this.slotTemplate);
@@ -129,21 +123,6 @@ export class FactoryBodyView extends AuthoredUiView {
       node.active = i < count;
     });
     return slots.slice(0, count);
-  }
-
-  /** An empty row inside the scrolling queue for this render's per-job boost buttons. */
-  resetBoostRow(): Node {
-    if (!this.boostRow?.isValid) {
-      this.boostRow = new Node('QueueBoosts');
-      this.boostRow.layer = this.queue.layer;
-      this.boostRow.addComponent(UITransform).setAnchorPoint(0, 1);
-      this.queue.addChild(this.boostRow);
-    }
-    for (const child of [...this.boostRow.children]) {
-      child.removeFromParent();
-      child.destroy();
-    }
-    return this.boostRow;
   }
 
   resizeScroll(x: number, y: number, w: number, h: number, contentHeight: number, u: number): void {

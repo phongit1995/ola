@@ -189,6 +189,23 @@
       ],
       "sha256": "b850b3fd2a3afaee934e97ae30cf2c042708aa3068d09ff13b2987b769104b81",
       "game": "Ola"
+    },
+    {
+      "id": "gemOutline",
+      "source": "ola-farm/assets/farm/data/farm-hud/images/HudGem.png",
+      "sourceName": "HudGem",
+      "sourceNode": "farm-hud/HudGem",
+      "note": "kim cương viền trắng của HUD, dùng trên nút xanh",
+      "width": 96,
+      "height": 96,
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "sha256": "2df0d72c3df7a075e7662435598e108e18c866cc18f88421ef60fc7b58d660af",
+      "game": "Golden Island 1.0.24"
     }
   ]
 }
