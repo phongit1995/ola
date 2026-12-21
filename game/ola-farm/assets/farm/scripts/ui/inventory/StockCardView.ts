@@ -3,7 +3,7 @@ import type { StockItem } from '../../core/types/ItemTypes';
 import { format } from '../../core/Format';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
-import { legacyIcon } from '../../render/Icons';
+import { stockIcon } from '../../render/Icons';
 import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
 
 const FULL = new Color(255, 255, 255, 255),
@@ -36,15 +36,7 @@ export class StockCardView extends AuthoredUiView {
       ctx.state.saleQuantity = 1;
       ctx.app.open('inventory-item');
     });
-    this.icon(
-      this.product,
-      ctx.art,
-      legacyIcon(ctx.art, item.tab, item.legacyId) ?? `assets/sprites/${item.image}.png`,
-      0,
-      12,
-      Math.min(50, columnWidth - 26),
-      unit
-    );
+    this.icon(this.product, ctx.art, stockIcon(ctx.art, item), 0, 12, Math.min(50, columnWidth - 26), unit);
     // Items not in stock stay visible for discovery but fade out and drop their badge.
     const count = ctx.game.quantity(item.key),
       digits = format(count).length,

@@ -186,7 +186,7 @@ func (f *Farm) cancelQueued(id int, jobID *int64) error {
 	return nil
 }
 
-func (f *Farm) expandQueue(id int) error {
+func (f *Farm) expandQueue(id int, expected *int) error {
 	m := f.machine(id)
 	if m == nil {
 		return errQueueMax
@@ -194,6 +194,9 @@ func (f *Farm) expandQueue(id int) error {
 	kind := f.catalog.machine(m.Type)
 	if m.Capacity >= kind.MaxQueueCapacity || m.Capacity > len(kind.QueueSlots) {
 		return errQueueMax
+	}
+	if expected != nil && *expected != m.Capacity {
+		return errSlotNotNext
 	}
 	slot := kind.QueueSlots[m.Capacity-1]
 	if err := f.requireLevel(slot.RequiredLevel); err != nil {

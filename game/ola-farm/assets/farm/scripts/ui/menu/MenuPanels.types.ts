@@ -6,4 +6,6 @@ export interface QuestionAnswer {
   enabled?: boolean;
   /** The answer that changes nothing. */
   quiet?: boolean;
+  /** Loses something for good: drawn plain with a warning colour, never as the inviting green button. */
+  danger?: boolean;
 }

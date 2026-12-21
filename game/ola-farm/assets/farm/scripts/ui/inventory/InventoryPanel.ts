@@ -7,7 +7,7 @@ import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import { PANEL_MUTED } from '../shared/PanelPalette.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
-import { legacyIcon } from '../../render/Icons';
+import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
 
 /** Storage uses Golden Island category tabs and a recessed item grid. */
@@ -56,7 +56,7 @@ export const salePanel: PanelDefinition = {
     if (rows.text) {
       ui.item(
         card,
-        `assets/sprites/${item.image}.png`,
+        stockIcon(ctx.art, item),
         // Never past the left end of the rows below.
         short ? Math.max(SHORT_SALE.imageX, (rows.imageSize - contentWidth) / 2) * u : 0,
         (top - rows.image) * u,
@@ -229,13 +229,7 @@ export const quickSalePanel: PanelDefinition = {
       softFace(ctx, cell, 'info', cw - 8, rowH - 8, u);
       const textX = single ? 26 : 0,
         textWidth = single ? cw - 84 : cw - 16;
-      ui.item(
-        cell,
-        legacyIcon(art, item.tab, item.legacyId) ?? `assets/sprites/${item.image}.png`,
-        (single ? -cw / 2 + 40 : 0) * u,
-        (rowH / 2 - (single ? 38 : 34)) * u,
-        44 * u
-      );
+      ui.item(cell, stockIcon(art, item), (single ? -cw / 2 + 40 : 0) * u, (rowH / 2 - (single ? 38 : 34)) * u, 44 * u);
       ui.text(
         cell,
         'StockLabel',

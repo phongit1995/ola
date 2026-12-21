@@ -203,7 +203,7 @@ export const factoryPanel: PanelDefinition = {
         slotSize,
         u,
         () => {
-          if (locked) app.act({ type: 'expandQueue', machine: selected.id });
+          if (locked) app.act({ type: 'expandQueue', machine: selected.id, slot });
         },
         ctx.canAct && locked && next && access.unlocked && s.coins >= price,
         job
@@ -246,23 +246,34 @@ export const factoryPanel: PanelDefinition = {
           'Face'
         );
         face.setScale(PANEL_BOOST_SCALE * u, PANEL_BOOST_SCALE * u, 1);
-        const affordable = s.diamonds >= boostPrice;
+        const affordable = s.diamonds >= boostPrice && (running || game.trayHasRoomForQueued(selected));
+        ui.text(
+          pill,
+          'BoostCaption',
+          t('boost.finishJob'),
+          0,
+          9 * u,
+          (slotSize - 12) * u,
+          16 * u,
+          11 * u,
+          affordable ? brown : muted
+        );
         const label = ui.text(
           pill,
           'Title',
           String(boostPrice),
           // "N" ends just left of centre and the gem sits just right of it, so the pair reads as one centred group.
           -(slotSize / 4 + 1) * u,
-          u,
+          -8 * u,
           (slotSize / 2 - 6) * u,
-          22 * u,
+          18 * u,
           13 * u,
           affordable ? brown : muted
         );
         label.horizontalAlign = Label.HorizontalAlign.RIGHT;
         label.overflow = Label.Overflow.SHRINK;
         if (art.shopFont) label.font = art.shopFont;
-        art.plot(pill, 'gem', 10 * u, 0, 16 * u, 16 * u, 'Gem');
+        art.plot(pill, 'gem', 10 * u, -9 * u, 15 * u, 15 * u, 'Gem');
         const target = job.id;
         ui.bindButton(
           pill,

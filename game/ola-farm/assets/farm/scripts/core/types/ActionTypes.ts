@@ -25,7 +25,8 @@ export type FarmAction =
   | { type: 'collect'; machine: number; batch?: number }
   | { type: 'collectAll'; machine: number }
   | { type: 'cancelQueued'; machine: number; job: number }
-  | { type: 'expandQueue'; machine: number }
+  /** `slot` is the locked slot the player saw; a stale or repeated tap must not pay for the one after it. */
+  | { type: 'expandQueue'; machine: number; slot?: number }
   /** Finishes one job now: the running one when `job` is omitted, or any queued job by id. */
   | { type: 'boostMachine'; machine: number; job?: number }
   | { type: 'buyMachine'; machineType: number; building?: string }

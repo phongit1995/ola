@@ -103,7 +103,7 @@ Các công thức cũ (Bánh mì, Bánh nho, Bánh dâu, Bơ, Phô mai) ghi nguy
 
 ## Một máy mỗi ngày với người chơi 3 lần/ngày
 
-Người chơi ghé 7h, 12h, 20h (cách nhau 5, 8, 11 giờ) và mỗi lần xếp đủ 5 món (đã mở đủ 5 ô hàng chờ; lúc mới xây máy chỉ có 1 ô). Máy chạy liên tục nên số mẻ trong mỗi khoảng = min(5, khoảng cách / thời gian món). Đây là trần của một máy khi đủ nguyên liệu; thực tế thường thiếu nguyên liệu, nhất là sữa (xem [12](12-diem-can-chot.md)).
+Người chơi ghé 7h, 12h, 20h (cách nhau 5, 8, 11 giờ) và mỗi lần xếp đủ 5 món (đã mở đủ 5 ô hàng chờ; lúc mới xây máy chỉ có 1 ô). Chỉ mẻ làm xong mới tính: trong mỗi khoảng, số mẻ = min(5, phần nguyên của khoảng cách / thời gian món), phần đang làm dở được làm tiếp ở khoảng sau; hết hàng chờ thì máy nghỉ. Đây là trần của một máy khi đủ nguyên liệu; thực tế thường thiếu nguyên liệu, nhất là sữa (xem [12](12-diem-can-chot.md)).
 
 | Công thức | Máy | Mẻ / ngày | Chênh lệch / ngày | EXP / ngày |
 | --- | --- | ---: | ---: | ---: |
@@ -113,20 +113,20 @@ Người chơi ghé 7h, 12h, 20h (cách nhau 5, 8, 11 giờ) và mỗi lần x�
 | Cám cừu | Máy thức ăn | 15 | 705 | 120 |
 | Bánh mì | Lò bánh | 15 | 180 | 45 |
 | Bánh mì ngô | Lò bánh | 15 | 645 | 150 |
-| Bánh dâu | Lò bánh | 13,33 | 533,3 | 213,3 |
+| Bánh dâu | Lò bánh | 13 | 520 | 208 |
 | Bánh Quế (Waffle) | Lò bánh | 8 | 744 | 208 |
-| Bánh nho | Lò bánh | 11,5 | 678,5 | 230 |
+| Bánh nho | Lò bánh | 11 | 649 | 220 |
 | Bơ | Xưởng sữa | 15 | 915 | 135 |
 | Phô mai | Xưởng sữa | 15 | 1.140 | 180 |
 | Kem sữa | Xưởng sữa | 15 | 510 | 90 |
-| Sữa Chua Dâu Tây | Xưởng sữa | 11,5 | 1.276,5 | 253 |
-| Khoai Tây Chiên | Bếp nướng | 13,33 | 2.186,7 | 293,3 |
+| Sữa Chua Dâu Tây | Xưởng sữa | 11 | 1.221 | 242 |
+| Khoai Tây Chiên | Bếp nướng | 13 | 2.132 | 286 |
 | Bánh Mì Nướng | Bếp nướng | 15 | 1.455 | 210 |
 | Burger | Bếp nướng | 8 | 1.632 | 240 |
 | Đường Trắng | Máy Chế Biến Đường | 15 | 300 | 120 |
-| Bỏng Ngô | Lò Ngô | 11,5 | 1.242 | 230 |
-| Ngũ Cốc Ngô | Lò Ngô | 13,33 | 866,7 | 213,3 |
-| Bánh Bắp Cải | Tiệm Bánh Pie | 11,5 | 621 | 207 |
+| Bỏng Ngô | Lò Ngô | 11 | 1.188 | 220 |
+| Ngũ Cốc Ngô | Lò Ngô | 13 | 845 | 208 |
+| Bánh Bắp Cải | Tiệm Bánh Pie | 11 | 594 | 198 |
 | Pie khoai thịt | Tiệm Bánh Pie | 6 | 1.260 | 204 |
 | Bánh Bí Ngô | Tiệm Bánh Pie | 8 | 1.280 | 224 |
 | Áo len | Bàn đan | 4 | 1.280 | 168 |

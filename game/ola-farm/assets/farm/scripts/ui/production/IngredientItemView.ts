@@ -3,6 +3,7 @@ import { _decorator, Label, Sprite } from 'cc';
 import type { ItemAmount } from '../../core/types/ItemTypes';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
+import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
 
 const { ccclass, property } = _decorator;
@@ -30,7 +31,7 @@ export class IngredientItemView extends AuthoredUiView {
       missing = quantity < ingredient.quantity;
     this.action(this.node, ctx.ui, ctx.art, id, '', x, y, width, 52, unit, findSource, true, 'material');
     this.product.node.active = !!source;
-    if (source) this.icon(this.product, ctx.art, `assets/sprites/${source.image}.png`, -width / 2 + 23, 0, 30, unit);
+    if (source) this.icon(this.product, ctx.art, stockIcon(ctx.art, source), -width / 2 + 23, 0, 30, unit);
     this.text(this.itemName, source?.name ?? ingredient.key, 19, 11, width - 48, 21, 12, unit, PANEL_BROWN);
     this.text(
       this.stock,

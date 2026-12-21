@@ -1,6 +1,6 @@
 import { _decorator, Component, Graphics, Label, UITransform, Widget } from 'cc';
 import { Ui } from '../../render/Ui';
-import { TOAST_HEIGHT, MAX_WIDTH, SIDE_MARGIN } from './ToastView.constants';
+import { BOTTOM_MARGIN, TOAST_HEIGHT, MAX_WIDTH, SIDE_MARGIN } from './ToastView.constants';
 
 const { ccclass } = _decorator;
 
@@ -11,7 +11,10 @@ export class ToastView extends Component {
   private widget!: Widget;
   private remaining = 0;
   private seconds = 4;
-  private maxWidth = MAX_WIDTH;
+  private message = '';
+  private canvasWidth = 0;
+  private reservedRight = 0;
+  private height = TOAST_HEIGHT;
 
   setup(ui: Ui, seconds = 4): void {
     this.seconds = seconds;
@@ -28,18 +31,30 @@ export class ToastView extends Component {
   }
 
   show(message: string, canvasWidth: number): void {
-    this.maxWidth = Math.min(canvasWidth - SIDE_MARGIN, MAX_WIDTH);
-    this.label.fontSize = canvasWidth < 900 ? 21 : 23;
-    const width = Math.round(Math.min(this.maxWidth, 32 + message.length * this.label.fontSize * 0.56));
-    this.label.string = message;
-    this.label.node.getComponent(UITransform)!.setContentSize(width - 24, 38);
-    const g = this.node.getComponent(Graphics)!;
-    g.clear();
-    g.roundRect(-width / 2, -TOAST_HEIGHT / 2, width, TOAST_HEIGHT, 10);
-    g.fill();
-    this.node.getComponent(UITransform)!.setContentSize(width, TOAST_HEIGHT);
+    this.message = message;
+    this.canvasWidth = canvasWidth;
     this.node.active = true;
     this.remaining = this.seconds;
+    this.layout();
+  }
+
+  /** A message too long for one line takes a second one instead of shrinking out of reading size. */
+  private layout(): void {
+    const { label, canvasWidth, reservedRight } = this;
+    label.fontSize = canvasWidth < 900 ? 21 : 23;
+    label.lineHeight = label.fontSize + 5;
+    const natural = 32 + this.message.length * label.fontSize * 0.56,
+      maxWidth = Math.min(canvasWidth - SIDE_MARGIN - reservedRight, MAX_WIDTH),
+      width = Math.round(Math.min(maxWidth, natural));
+    this.height = TOAST_HEIGHT + (natural > maxWidth ? label.lineHeight : 0);
+    label.string = this.message;
+    label.node.getComponent(UITransform)!.setContentSize(width - 24, this.height - 4);
+    const g = this.node.getComponent(Graphics)!;
+    g.clear();
+    g.roundRect(-width / 2, -this.height / 2, width, this.height, 10);
+    g.fill();
+    this.node.getComponent(UITransform)!.setContentSize(width, this.height);
+    this.widget.horizontalCenter = Math.min(0, canvasWidth / 2 - reservedRight - width / 2);
   }
 
   hide(): void {
@@ -48,9 +63,14 @@ export class ToastView extends Component {
     this.label.string = '';
   }
 
-  /** Distance from the canvas bottom to the toast's center, in design units. */
-  placeAt(centerFromBottom: number): void {
-    this.widget.bottom = centerFromBottom - TOAST_HEIGHT / 2;
+  /** Distance from the canvas bottom to the toast's center, and what to keep clear on the right, in design units. */
+  placeAt(centerFromBottom: number, canvasWidth: number, reservedRight = 0): void {
+    if (reservedRight !== this.reservedRight || canvasWidth !== this.canvasWidth) {
+      this.reservedRight = reservedRight;
+      this.canvasWidth = canvasWidth;
+      if (this.node.active) this.layout();
+    }
+    this.widget.bottom = Math.max(BOTTOM_MARGIN, centerFromBottom - this.height / 2);
     this.widget.updateAlignment();
   }
 

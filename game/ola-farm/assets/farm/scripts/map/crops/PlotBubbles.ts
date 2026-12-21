@@ -7,12 +7,18 @@ import { FarmGame } from '../../core/FarmGame';
 import type { Plot } from '../../core/types/PlotTypes';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { PlotBubbleView } from './PlotBubbleView';
+import { GROWING_BUBBLE, READY_BUBBLE } from './PlotBubbles.constants';
 import type { PlotPosition } from '../../render/types/MapTypes';
+
+/** Ripe bubbles stand on neighbouring beds, so they shrink with the field instead of covering each other. */
+const readyFit = (plotWidth: number): number =>
+  Math.max(READY_BUBBLE.minScale, Math.min(1, (plotWidth * READY_BUBBLE.plotShare) / READY_BUBBLE.width));
 
 /**
  * The Golden Island bubbles that hang over a plot: a lock over a slot that is not cleared yet, the crop icon with its
  * yield once it ripens, and — only while the plot is selected — the name, the countdown and the "finish now" button.
- * Each bubble counter-scales with the camera like Unity's ZoomByCamera, so it keeps one size on screen.
+ * Each bubble counter-scales with the camera like Unity's ZoomByCamera, so it keeps one size on screen; a ripe one
+ * is also kept smaller than its bed.
  */
 export class PlotBubbles {
   private views = new Map<number, BubbleView>();
@@ -30,7 +36,8 @@ export class PlotBubbles {
     selected: number | null,
     scale: number,
     speed: number,
-    visible: (x: number, y: number) => boolean
+    visible: (x: number, y: number) => boolean,
+    viewport: { left: number; right: number }
   ): void {
     const alive = new Set<number>();
     for (const p of positions) {
@@ -50,8 +57,19 @@ export class PlotBubbles {
         view = this.build(plot, game, kind, key);
         this.views.set(plot.id, view);
       }
-      view.root.setPosition(p.x, p.y + p.h / 2);
-      view.root.setScale(1 / scale, 1 / scale, 1);
+      const onScreen = p.x >= viewport.left && p.x <= viewport.right,
+        // The growing bubble is wide and "Hủy" hangs off its right side; beds near an edge push it back inside.
+        x =
+          kind === 'growing' && onScreen
+            ? Math.min(
+                Math.max(p.x, viewport.left + GROWING_BUBBLE.left / scale),
+                viewport.right - GROWING_BUBBLE.right / scale
+              )
+            : p.x;
+      view.root.setPosition(x, p.y + p.h / 2);
+      const fit = kind === 'ready' ? readyFit(p.w * scale) : 1;
+      view.root.setScale(fit / scale, fit / scale, 1);
+      if (kind === 'ready') view.authored.setCompact(fit < READY_BUBBLE.amountFrom);
       if (view.time) view.time.string = countdown(remainingSeconds(plot.ready, game.state.time, speed));
       if (view.price) view.price.string = String(game.boostPrice(plot));
     }
@@ -88,6 +106,7 @@ export class PlotBubbles {
     authored.bind(this.ui, this.art, game, plot, kind, this.actions);
     return {
       root,
+      authored,
       kind,
       key,
       time: kind === 'growing' ? authored.time : null,

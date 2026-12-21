@@ -1,4 +1,4 @@
-import { _decorator, Component, Label, Node, Sprite, UITransform } from 'cc';
+import { _decorator, Component, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 import { GameSession } from '../../core/GameSession';
 import { format, formatWallet } from '../../core/Format';
 import { Ui } from '../../render/Ui';
@@ -106,6 +106,13 @@ export class HudView extends Component {
 
   setHint(text: string): void {
     this.hint.string = text;
+  }
+  get navigationVisible(): boolean {
+    return this.navigation.active;
+  }
+  /** The level star, reused by the level-up banner. */
+  get starFrame(): SpriteFrame | null {
+    return this.level.node.parent?.getChildByName('Star')?.getComponent(Sprite)?.spriteFrame ?? null;
   }
   setNavigationVisible(visible: boolean): void {
     this.navigation.active = visible;

@@ -38,6 +38,7 @@ const (
 	errPenRoom           RuleError = "pen.noRoom"
 	errPenFull           RuleError = "pen.notReadyOrFull"
 	errPenSlot           RuleError = "pen.slotChanged"
+	errSlotNotNext       RuleError = "pen.slotNotNext"
 	errFeedMillFirst     RuleError = "pen.buyFeedMillFirst"
 	errHungryOnly        RuleError = "pen.sellHungryOnly"
 	errFixedSpecies      RuleError = "pen.fixedSpecies"

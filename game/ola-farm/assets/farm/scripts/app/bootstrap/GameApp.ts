@@ -40,6 +40,7 @@ import { FarmSave } from '../../core/FarmSave';
 import type { FarmAction } from '../../core/types/ActionTypes';
 import type { AudioKind, SaveExport } from '../../core/types/SessionTypes';
 import { GameSession } from '../../core/GameSession';
+import { levelUnlocks } from '../../core/LevelUnlocks';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { format } from '../../core/Format';
 import type { Plot } from '../../core/types/PlotTypes';
@@ -47,6 +48,9 @@ import { FarmMapView } from '../../map/FarmMapView';
 import type { AppFacade, OpenOptions } from '../../ui/shared/AppFacade.types';
 import type { PanelView } from '../../ui/shared/PanelView.types';
 import { HudView } from '../../ui/hud/HudView';
+import { HEADER_HEIGHT, NAVIGATION_WIDTH } from '../../ui/hud/HudView.constants';
+import { LevelUpBanner } from '../../ui/hud/LevelUpBanner';
+import { LEVEL_UP } from '../../ui/hud/LevelUpBanner.constants';
 
 import { PanelHost } from '../../ui/shared/PanelHost';
 
@@ -75,6 +79,7 @@ export class GameApp extends Component implements AppFacade {
   audio!: AudioService;
   panels!: PanelHost;
   toastView!: ToastView;
+  levelUp!: LevelUpBanner;
   footer!: ContextualFooter;
   selected: number | null = null;
   initialized = false;
@@ -277,11 +282,16 @@ export class GameApp extends Component implements AppFacade {
     });
     this.map.model.motion = this.motion;
     this.map.focusHome();
-    this.hud.setup(this.ui, { pause: () => this.open('pause'), open: view => this.open(view) });
+    this.hud.setup(this.ui, {
+      pause: () => this.open('pause'),
+      open: view => this.open(view, view === 'shop' ? this.nextShopTab() : {}),
+    });
     this.footer = new ContextualFooter(this, this.root);
     const overlay = this.ui.fill(this.root, 'Panels');
     this.panels = overlay.addComponent(PanelHost);
     this.panels.setup(this, this.shopPrefab!);
+    this.levelUp = this.ui.node(this.root, 'LevelUp', 0, 0, 1, 1).addComponent(LevelUpBanner);
+    this.levelUp.setup(this.ui, this.art, this.hud.starFrame, this.hud.level.font);
     const toastNode = this.ui.box(this.root, 'Toast', 0, 0, 640, 42, new Color(41, 79, 62, 238), 10);
     this.toastView = toastNode.addComponent(ToastView);
     this.toastView.setup(this.ui, this.session.runtime.ui.toastSeconds);
@@ -317,12 +327,17 @@ export class GameApp extends Component implements AppFacade {
         const rootTransform = this.root.getComponent(UITransform)!;
         const bottom =
           this.root.worldPosition.y - rootTransform.height * rootTransform.anchorY * this.root.worldScale.y;
-        this.toastView.placeAt(Math.min(this.height - 32, (bounds.yMax - bottom) / this.root.worldScale.y + 32));
+        this.toastView.placeAt(
+          Math.min(this.height - 32, (bounds.yMax - bottom) / this.root.worldScale.y + 32),
+          this.width
+        );
         return;
       }
     }
     this.toastView.placeAt(
-      this.panels?.view ? TOAST_ABOVE_PANEL : this.footer?.occupied ? TOAST_ABOVE_FOOTER : TOAST_ABOVE_NAVIGATION
+      this.panels?.view ? TOAST_ABOVE_PANEL : this.footer?.occupied ? TOAST_ABOVE_FOOTER : TOAST_ABOVE_NAVIGATION,
+      this.width,
+      !this.panels?.view && this.hud.navigationVisible ? NAVIGATION_WIDTH : 0
     );
   }
 
@@ -331,6 +346,8 @@ export class GameApp extends Component implements AppFacade {
       this.toast(this.session.blockedMessage);
       return false;
     }
+    const level = this.game.progress.level,
+      gems = this.game.state.diamonds;
     const { ok, result } = this.session.dispatch(action);
     if (result.error) {
       this.toast(result.error);
@@ -352,7 +369,32 @@ export class GameApp extends Component implements AppFacade {
     after?.();
     this.refresh();
     this.panels.refresh(true);
+    this.celebrate(level, gems);
     return true;
+  }
+
+  /** Only an action earns XP, so comparing around one catches every level-up; none of those actions spends diamonds. */
+  private celebrate(level: number, gems: number): void {
+    const { game } = this,
+      reached = game.progress.level;
+    if (reached <= level) return;
+    this.levelUp.show(
+      { level: reached, gems: game.state.diamonds - gems, unlocks: levelUnlocks(game, level, reached) },
+      this.width,
+      this.motion
+    );
+    this.placeLevelUp();
+  }
+
+  private placeLevelUp(): void {
+    const overDialog = !!this.panels.view && this.height < LEVEL_UP.shortScreen;
+    this.levelUp.placeAt(overDialog ? LEVEL_UP.dialogTop : HEADER_HEIGHT + LEVEL_UP.gap);
+  }
+
+  /** The Shop opens on what a new farm has to build next: the feed mill, then its first pen. */
+  private nextShopTab(): OpenOptions {
+    if (!this.game.animalPurchasingReady) return { shopTab: 'buildings' };
+    return this.game.state.plots.some(plot => plot.residents) ? {} : { shopTab: 'animals' };
   }
 
   private clickPlot(id: number | null): void {
@@ -391,6 +433,8 @@ export class GameApp extends Component implements AppFacade {
       return;
     }
     this.panels.hide();
+    // The plot's own strip or bubble takes over; an older message would lie across it.
+    this.toastView.hide();
     this.selected = id;
     this.map.selected = id;
     this.map.selectedMachine = null;
@@ -631,8 +675,21 @@ export class GameApp extends Component implements AppFacade {
     }
   }
 
+  /** Nothing is pointed at, as always on a touch screen: say what the farm needs next. */
+  private nextStepHint(): string {
+    const { game } = this,
+      { plots, time } = game.state;
+    const beds = plots.filter(plot => plot.group === 'crop' && plot.unlocked);
+    if (beds.some(plot => game.isReady(plot))) return t('hint.ripe');
+    if (beds.some(plot => plot.crop === null)) return t('hint.pickPlot');
+    if (!game.animalPurchasingReady) return t('hint.buildMill');
+    if (!plots.some(plot => plot.residents)) return t('hint.buildCoop');
+    const soonest = Math.min(...beds.map(plot => plot.ready));
+    return t('hint.growing', { time: countdown(remainingSeconds(soonest, time, this.session.speed)) });
+  }
+
   private hintFor(p: Plot | undefined): string {
-    if (!p) return t('hint.pickPlot');
+    if (!p) return this.nextStepHint();
     if (penDefinition(this.game.catalog, p)) return p.residents ? t('hint.pen') : t('hint.penLocked');
     if (p.crop) {
       const name = this.game.farm(p.crop)?.name ?? '';
@@ -651,6 +708,9 @@ export class GameApp extends Component implements AppFacade {
     const busy = this.map.movement.active || this.panels.view || this.selected !== null || this.toastView.visible;
     this.hud.setHint(busy ? '' : this.hintFor(hovered));
     this.placeToast();
+    // The server can refuse the action behind a level-up; the farm is then back below it.
+    if (this.game.progress.level < this.levelUp.level) this.levelUp.hide();
+    this.placeLevelUp();
     this.footer.render();
   }
 
@@ -665,9 +725,11 @@ export class GameApp extends Component implements AppFacade {
       this.layoutDirty = false;
       this.footer.invalidate();
       this.placeToast();
+      this.placeLevelUp();
     }
     this.footer.render();
     this.toastView.tick(dt);
+    this.levelUp.tick(dt);
     this.elapsed += dt;
     if (this.elapsed >= this.session.runtime.ui.refreshSeconds) {
       this.elapsed = 0;

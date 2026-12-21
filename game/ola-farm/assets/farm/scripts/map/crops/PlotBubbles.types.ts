@@ -1,4 +1,5 @@
 import type { Label, Node } from 'cc';
+import type { PlotBubbleView } from './PlotBubbleView';
 
 export interface BubbleActions {
   harvest(id: number): void;
@@ -12,6 +13,7 @@ export type BubbleKind = 'none' | 'locked' | 'ready' | 'growing';
 
 export interface BubbleView {
   root: Node;
+  authored: PlotBubbleView;
   kind: BubbleKind;
   key: string;
   time: Label | null;

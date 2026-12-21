@@ -29,9 +29,14 @@ const name = b.label(growing, 'Name', 'Lúa mì', 0, 94.4, 184, 46, 36, [155, 65
 plot(growing, 'Pill', 'pill', 0, 41.6, 177.3, 43.3);
 plot(growing, 'Clock', 'clock', -54, 41.6, 44, 37);
 const time = b.label(growing, 'Time', '01:42', 28.9, 41.6, 120, 40, 32, [208, 87, 18]);
-const finish = button(plot(growing, 'Finish', 'button', 0, 152, 176, 56));
-const finishPrice = price(finish, -18, 0);
-const cancel = button(b.node(growing, 'Cancel', 132, 152, 60, 60));
+const caption = (parent, text, x, y, w, h, size) =>
+  b.label(parent, 'Title', text, x, y, w, h, size, [255, 255, 255], { outline: [29, 107, 18] });
+const finish = button(plot(growing, 'Finish', 'button', 0, 155.587, 232, 56));
+const finishTitle = caption(finish, 'Chín ngay', -46, 1, 112, 40, 24);
+const finishPrice = b.label(finish, 'Price', '2', 40, 0, 62, 48, 32, [255, 255, 255], { outline: [29, 107, 18] });
+plot(finish, 'Gem', 'gem', 88, 1.793, 38, 38 * 108 / 117);
+const cancel = button(b.node(growing, 'Cancel', 152, 155.587, 60, 60));
+const cancelTitle = caption(cancel, 'Hủy', 0, -42, 70, 28, 22);
 const shovel = read(path.join(assets, `resources/${index['data/unity/resources-186.png']}.png.meta`));
 const size = shovel.subMetas.f9941.userData;
 b.sprite(cancel, 'Icon', `resources/${index['data/unity/resources-186.png']}.png`, 0, 0, 60 * size.width / Math.max(size.width, size.height), 60 * size.height / Math.max(size.width, size.height));
@@ -41,5 +46,6 @@ b.write(uiPrefabPath('PlotBubble'), componentTypeByName('PlotBubbleView'), {
   harvestButton: b.reference(harvest), finishButton: b.reference(finish), cancelButton: b.reference(cancel),
   cropIcon: b.reference(crop, 'cc.Sprite'), amount: b.reference(amount, 'cc.Label'), cropName: b.reference(name, 'cc.Label'),
   time: b.reference(time, 'cc.Label'), price: b.reference(finishPrice, 'cc.Label'),
+  finishTitle: b.reference(finishTitle, 'cc.Label'), cancelTitle: b.reference(cancelTitle, 'cc.Label'),
 });
 console.log('Authored PlotBubble: locked, ready and growing states.');

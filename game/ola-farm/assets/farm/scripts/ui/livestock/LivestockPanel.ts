@@ -13,6 +13,7 @@ import {
   PANEL_WARNING,
 } from '../shared/PanelPalette.constants';
 import { livestockLayout } from './LivestockLayout';
+import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
 
 /** Prefab roots include a generic canvas; fit the visible animal parts, not that empty canvas. */
@@ -339,7 +340,7 @@ export const livestockPanel: PanelDefinition = {
           slotView.icon(
             slotView.product,
             art,
-            `assets/sprites/${output.image}.png`,
+            stockIcon(art, output),
             artX + (small ? 12 : 30),
             portraitY - (small ? 12 : 16),
             22,
@@ -395,15 +396,16 @@ export const livestockPanel: PanelDefinition = {
           slotView.text(
             slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
             String(price),
-            -16,
-            0,
+            -14,
+            -7,
             32,
-            32,
-            18,
+            24,
+            16,
             u
           );
-          slotView.place(slotView.boostIcon, 18, 0, 26, 26, u);
+          slotView.place(slotView.boostIcon, 14, -7, 20, 20, u);
         }
+        slotView.showBoostCaption(ctx.ui, boosting, actionWidth, u);
         ctx.timer(() => {
           if (status.isValid && animal.job && animal.job.ready > s.time) status.string = timeLeft();
         });

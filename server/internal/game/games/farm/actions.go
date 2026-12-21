@@ -60,7 +60,7 @@ func (f *Farm) Apply(a Action) error {
 	case "cancelQueued":
 		return f.cancelQueued(machine, a.Job)
 	case "expandQueue":
-		return f.expandQueue(machine)
+		return f.expandQueue(machine, a.Slot)
 	case "boostMachine":
 		return f.boostMachine(machine, a.Job, a.MaxDiamonds)
 	case "buyMachine":

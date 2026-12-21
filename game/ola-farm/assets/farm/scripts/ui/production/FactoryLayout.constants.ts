@@ -15,8 +15,8 @@ export const QUEUE_SLOT_SIZE = 64,
   /** Largest slot when the whole queue fits, e.g. on a desktop window. */
   QUEUE_SLOT_MAX = 88,
   QUEUE_SLOT_GAP = 8,
-  /** Diamond price button under each queued job. */
-  QUEUE_BOOST_HEIGHT = 26,
+  /** Finish-now button under each job: what it does over its diamond price. */
+  QUEUE_BOOST_HEIGHT = 38,
   QUEUE_BOOST_GAP = 4,
   /** CSS pixels from the dialog's top edge to the queue row, just under the title band. */
   QUEUE_ROW_TOP = 60;

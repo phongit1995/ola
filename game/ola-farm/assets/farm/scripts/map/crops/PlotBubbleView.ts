@@ -6,6 +6,8 @@ import type { Plot } from '../../core/types/PlotTypes';
 import type { BubbleActions } from './PlotBubbles.types';
 import { seedIcon } from '../../render/Icons';
 import { Ui } from '../../render/Ui';
+import { t } from '../../core/i18n/I18n';
+import { READY_BUBBLE } from './PlotBubbles.constants';
 
 const { ccclass, property } = _decorator;
 
@@ -24,6 +26,19 @@ export class PlotBubbleView extends Component {
   @property(Label) cropName: Label = null!;
   @property(Label) time: Label = null!;
   @property(Label) price: Label = null!;
+  @property(Label) finishTitle: Label = null!;
+  @property(Label) cancelTitle: Label = null!;
+  private yields = 0;
+  private compact: boolean | null = null;
+
+  /** Called every frame; only a change touches the nodes. */
+  setCompact(compact: boolean): void {
+    if (compact === this.compact) return;
+    this.compact = compact;
+    this.amount.node.active = !compact && this.yields > 1;
+    const scale = compact ? READY_BUBBLE.compactIconScale : 1;
+    this.cropIcon.node.setScale(scale, scale, 1);
+  }
 
   bind(ui: Ui, art: Art, game: FarmGame, plot: Plot, kind: PlotBubbleKind, actions: BubbleActions): void {
     this.locked.active = kind === 'locked';
@@ -35,17 +50,20 @@ export class PlotBubbleView extends Component {
       this.cropIcon.node.active = !!item;
       if (item) {
         const frame = art.frame(seedIcon(art, item)),
-          t = this.cropIcon.node.getComponent(UITransform)!;
-        const fit = Math.min(t.width / frame.width, t.height / frame.height);
+          box = this.cropIcon.node.getComponent(UITransform)!;
+        const fit = Math.min(box.width / frame.width, box.height / frame.height);
         this.cropIcon.spriteFrame = frame;
-        t.setContentSize(frame.width * fit, frame.height * fit);
+        box.setContentSize(frame.width * fit, frame.height * fit);
       }
-      const quantity = plot.snapshot?.output.quantity ?? 0;
-      this.amount.string = 'x' + quantity;
-      this.amount.node.active = quantity > 1;
+      this.yields = plot.snapshot?.output.quantity ?? 0;
+      this.amount.string = 'x' + this.yields;
+      this.compact = null;
+      this.setCompact(false);
       ui.bindButton(this.harvestButton, `harvest-${plot.id}`, () => actions.harvest(plot.id));
     } else {
       this.cropName.string = plot.crop === null ? '' : (game.farm(plot.crop)?.name ?? '');
+      this.finishTitle.string = t('boost.finishCrop');
+      this.cancelTitle.string = t('boost.cancelCrop');
       ui.bindButton(
         this.finishButton,
         `finish-${plot.id}`,

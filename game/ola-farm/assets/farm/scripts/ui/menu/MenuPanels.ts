@@ -1,11 +1,12 @@
 import { MENU_ROW_COLOR, QUESTION_SIZE, MENU_INPUT_COLOR, GROUP_NAMES } from './MenuPanels.constants';
-import { EditBox } from 'cc';
+import { EditBox, Label } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { orderedCrops } from '../../core/FarmGame';
 import { formatWallet } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import type { QuestionAnswer } from './MenuPanels.types';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
+import { PANEL_ERROR } from '../shared/PanelPalette.constants';
 import { t } from '../../core/i18n/I18n';
 
 function offlineGuide(ctx: PanelContext): string {
@@ -204,8 +205,8 @@ function question({ ui, card, width: w, height: h }: PanelContext, body: string,
   const top = h / 2 - 105,
     bottom = buttonY + 50;
   ui.text(card, 'Question', body, 0, (top + bottom) / 2, w - 130, top - bottom, 30, ink);
-  answers.forEach((answer, i) =>
-    ui.button(
+  answers.forEach((answer, i) => {
+    const button = ui.button(
       card,
       answer.id,
       answer.title,
@@ -214,9 +215,14 @@ function question({ ui, card, width: w, height: h }: PanelContext, body: string,
       buttonWidth,
       84,
       answer.action,
-      { enabled: answer.enabled, variant: answer.quiet ? 'blue' : 'green', fontSize: 31 }
-    )
-  );
+      {
+        enabled: answer.enabled,
+        variant: answer.quiet || answer.danger ? 'blue' : 'green',
+        fontSize: answers.length > 1 ? 27 : 31,
+      }
+    );
+    if (answer.danger) button.getChildByName('Title')!.getComponent(Label)!.color = PANEL_ERROR;
+  });
 }
 
 function confirmPanel(kind: 'improve' | 'restart-confirm'): PanelDefinition {
@@ -233,24 +239,29 @@ function confirmPanel(kind: 'improve' | 'restart-confirm'): PanelDefinition {
     render(ctx: PanelContext): void {
       const { app, state } = ctx;
       const improve = kind === 'improve';
-      question(ctx, improve ? t('confirm.improve') : t('confirm.restart'), [
-        {
-          id: 'cancel-confirm',
-          title: t('common.cancel'),
-          action: () => (improve ? app.close() : app.open('pause')),
-          quiet: true,
-        },
-        {
-          id: 'confirm',
-          title: t('common.ok'),
-          action: () => {
-            if (!improve) app.restart();
-            else if (state.improveId !== null)
-              app.act({ type: 'improve', plot: state.improveId }, 'Click 1', () => app.close());
+      question(
+        ctx,
+        improve ? t('confirm.improve') : t(app.session.online ? 'confirm.restartOnline' : 'confirm.restart'),
+        [
+          {
+            id: 'cancel-confirm',
+            title: improve ? t('common.cancel') : t('confirm.restartKeep'),
+            action: () => (improve ? app.close() : app.open('pause')),
+            quiet: improve,
           },
-          enabled: !improve || ctx.canAct,
-        },
-      ]);
+          {
+            id: 'confirm',
+            title: improve ? t('common.ok') : t('confirm.restartYes'),
+            danger: !improve,
+            action: () => {
+              if (!improve) app.restart();
+              else if (state.improveId !== null)
+                app.act({ type: 'improve', plot: state.improveId }, 'Click 1', () => app.close());
+            },
+            enabled: !improve || ctx.canAct,
+          },
+        ]
+      );
     },
   };
 }

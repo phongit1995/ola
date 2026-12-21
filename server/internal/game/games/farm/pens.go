@@ -104,7 +104,7 @@ func (f *Farm) expandPen(id int, expected *int) error {
 		return errPenFull
 	}
 	if expected != nil && *expected != pen.Capacity {
-		return errPenSlot
+		return errSlotNotNext
 	}
 	slot := animal.Slots[pen.Capacity-1]
 	if err := f.requireLevel(slot.RequiredLevel); err != nil {

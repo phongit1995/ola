@@ -22,7 +22,9 @@ export const INVENTORY_LAYOUT = {
   minColumns: 3,
   maxColumns: 8,
   rowHeight: 96,
-  shortRowHeight: 88,
+  /** Two rows fill a short window's grid, down to the height a card needs. */
+  shortRowHeight: 80,
+  minRowHeight: 72,
 } as const;
 
 /** The sale dialog on a short screen: distances from the top of the card, at the lowest height it has to fit. */

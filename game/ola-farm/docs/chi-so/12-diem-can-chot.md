@@ -65,7 +65,7 @@ Hàng "Đồng hồ khi mở menu" là cách hai game này vận hành, không n
 | B7 | **Nâng cấp đất (cấp 2–4) có trong cấu hình nhưng không có cách nâng.** Sản lượng 5/7/9 (và 4/5/6) chưa dùng. | Bỏ hẳn, hay làm tính năng nâng cấp đất (một chỗ tiêu xu, giải nút thắt nguyên liệu)? |
 | B8 | **Sữa là nút thắt cuối game:** tối đa 10 bò, người chơi 3 lần/ngày thu khoảng 30 sữa/ngày, trong khi Bơ, Phô mai, Kem sữa, Sữa Chua Dâu Tây, Ngũ Cốc Ngô cần sữa và Khoai Tây Chiên, Bánh Mì Nướng, Bỏng Ngô cần bơ. Trong mô phỏng (năm 3–4, người chơi 3 lần/ngày) Lò Ngô bỏ trống 100% ô hàng chờ, Bếp nướng 67%, Xưởng sữa 33%. | Cho bò ra 2 sữa mỗi lượt (`animals.dairy-cow.quantity`), thêm bò, hay bớt công thức dùng sữa/bơ? |
 | B9 | **Máy Chế Biến Đường lời ít nhất:** một máy với người chơi 3 lần/ngày chỉ tạo khoảng 300 xu chênh lệch/ngày; nhà 2 giá 18.000 xu. | Tăng giá bán/rút thời gian món, hay bỏ nhà 2? |
-| B10 | **Máy mở sau không lời hơn máy mở trước:** một máy/ngày với người chơi 3 lần/ngày (xem [07](07-cong-thuc.md#một-máy-mỗi-ngày-với-người-chơi-3-lầnngày)): Bếp nướng (L15) tới 2.187 xu, Tiệm Bánh Pie (L30) 1.280, Bàn đan (L35) 1.280. | Có tăng giá bán hoặc rút thời gian các món cuối game (pie, áo len)? |
+| B10 | **Máy mở sau không lời hơn máy mở trước:** một máy/ngày với người chơi 3 lần/ngày (xem [07](07-cong-thuc.md#một-máy-mỗi-ngày-với-người-chơi-3-lầnngày)): Bếp nướng (L15) tới 2.132 xu, Tiệm Bánh Pie (L30) 1.280, Bàn đan (L35) 1.280. | Có tăng giá bán hoặc rút thời gian các món cuối game (pie, áo len)? |
 
 ### C. Kim cương
 

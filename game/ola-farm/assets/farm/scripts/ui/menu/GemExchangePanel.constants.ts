@@ -18,3 +18,6 @@ export const SHORT_GEMS = {
   coinRoom: 34,
   narrowField: 180,
 } as const;
+
+/** The most diamonds the server moves in one transfer. */
+export const MAX_GEMS = 99_999;

@@ -551,13 +551,16 @@ export class FarmGame {
     const queued = m.waiting.find(j => j.id === jobId);
     return queued ? boostGems(this.catalog, queued.duration) : 0;
   }
+  /** A queued job finished now must leave the running job its place in the tray. */
+  trayHasRoomForQueued(m: Machine): boolean {
+    return m.tray.length + (m.job ? 1 : 0) < this.trayCapacity(m.type);
+  }
   boostMachine(id: number, jobId?: number): ActionResult {
     const m = this.state.machines.find(m => m.id === id),
       price = this.machineBoostPrice(id, jobId);
     if (!m || !price) return failure(t('machine.noJobToBoost'));
     const queued = jobId === undefined || m.job?.id === jobId ? null : m.waiting.find(j => j.id === jobId)!;
-    // A queued job goes straight to the tray, which must still hold the running job when that one finishes.
-    if (queued && m.tray.length + (m.job ? 1 : 0) >= this.trayCapacity(m.type)) return failure(t('machine.trayFull'));
+    if (queued && !this.trayHasRoomForQueued(m)) return failure(t('machine.trayFull'));
     if (this.state.diamonds < price) return failure(t('common.needGems', { count: price }));
     this.state.diamonds -= price;
     if (queued) {
@@ -578,9 +581,10 @@ export class FarmGame {
     m.waiting.splice(m.waiting.indexOf(job), 1);
     return { message: t('machine.cancelled'), machine: m };
   }
-  expandQueue(id: number): ActionResult {
+  expandQueue(id: number, expectedSlot?: number): ActionResult {
     const m = this.state.machines.find(m => m.id === id);
     if (!m || m.capacity >= this.queueCapacityLimit(m.type)) return failure(t('machine.queueMax'));
+    if (expectedSlot !== undefined && expectedSlot !== m.capacity) return failure(t('pen.slotNotNext'));
     const access = this.queueSlotUnlockStatus(id, m.capacity);
     if (!access.unlocked) return failure(access.reason);
     const price = this.queueSlotPrice(id, m.capacity);

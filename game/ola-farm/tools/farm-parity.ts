@@ -94,7 +94,12 @@ function nextAction(game: FarmGame, next: () => number): FarmAction {
     const m = pick(s.machines.filter(m => m.waiting.length)) ?? machine();
     return { type: 'cancelQueued', machine: m.id, job: pick(m.waiting)?.id ?? 1 };
   }
-  if (roll < 0.69) return { type: 'expandQueue', machine: machine().id };
+  if (roll < 0.69) {
+    const m = machine();
+    return next() < 0.7
+      ? { type: 'expandQueue', machine: m.id, slot: m.capacity }
+      : { type: 'expandQueue', machine: m.id, slot: 1 + Math.floor(next() * 5) };
+  }
   if (roll < 0.72) {
     const m = pick(s.machines.filter(m => m.job)) ?? machine(),
       jobs = [...(m.job ? [m.job] : []), ...m.waiting];

@@ -885,7 +885,15 @@ export class FarmMapView extends Component {
       ],
       visible
     );
-    this.bubbles.update(positions, game, this.movement.active ? null : this.selected, s, this.getSpeed(), visible);
+    this.bubbles.update(
+      positions,
+      game,
+      this.movement.active ? null : this.selected,
+      s,
+      this.getSpeed(),
+      visible,
+      viewport
+    );
     const focus = this.selected ?? this.hovered;
     const selected = focus === null ? undefined : positions.find(p => p.plot.id === focus);
     const selectedMachine = this.selectedMachine

@@ -27,7 +27,9 @@ export function inventoryLayout(designWidth: number, frameWidth: number, frameHe
     buttonWidth: contentWidth - L.buttonInset * 2,
     columns,
     cellWidth: contentWidth / columns,
-    rowHeight: short ? L.shortRowHeight : L.rowHeight,
+    rowHeight: short
+      ? Math.max(L.minRowHeight, Math.min(L.shortRowHeight, Math.floor((gridTop - gridBottom) / 2)))
+      : L.rowHeight,
     summaryY: height / 2 - L.summaryTop,
     tabsY: height / 2 - L.tabsTop,
     tabHeight: L.tabHeight,

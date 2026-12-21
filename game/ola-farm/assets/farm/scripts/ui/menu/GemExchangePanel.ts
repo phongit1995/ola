@@ -5,7 +5,7 @@ import { PANEL_ERROR, PANEL_MUTED } from '../shared/PanelPalette.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { fitLine, goldenIsland, saleLayout, softButton, softFace } from '../inventory/SoftUi';
 import { t } from '../../core/i18n/I18n';
-import { SHORT_GEMS } from './GemExchangePanel.constants';
+import { MAX_GEMS, SHORT_GEMS } from './GemExchangePanel.constants';
 
 /** Digits the player typed, read as whole KEN; anything else is ignored. */
 function typedKen(text: string): number {
@@ -27,9 +27,9 @@ export const gemsPanel: PanelDefinition = {
       exchange = game.catalog.economy!.kenExchange,
       rate = exchange.kenPerDiamond,
       ken = app.ken,
-      maxGems = ken === null ? null : Math.floor(ken / rate);
+      maxGems = ken === null ? null : Math.min(MAX_GEMS, Math.floor(ken / rate));
     // The amount is kept in whole diamonds, so the KEN spent is always a multiple of the rate.
-    const gems = Math.max(0, Math.min(99_999, state.gemAmount));
+    const gems = Math.max(0, Math.min(MAX_GEMS, state.gemAmount));
     state.gemAmount = gems;
     const top = h / 2;
     // The same pink gem as the HUD and the factory boost prices, and Ola's own gold "K" coin for KEN.
@@ -177,10 +177,11 @@ export const gemsPanel: PanelDefinition = {
       note.color = missing ? PANEL_ERROR : PANEL_MUTED;
     };
     describe(gems);
+    const typedGems = (): number => Math.min(MAX_GEMS, Math.floor(typedKen(edit.string) / rate));
     // Typing updates the preview live; leaving the field rounds to whole diamonds and redraws the button.
-    edit.node.on(EditBox.EventType.TEXT_CHANGED, () => describe(Math.floor(typedKen(edit.string) / rate)));
+    edit.node.on(EditBox.EventType.TEXT_CHANGED, () => describe(typedGems()));
     edit.node.on(EditBox.EventType.EDITING_DID_ENDED, () => {
-      state.gemAmount = Math.min(99_999, Math.floor(typedKen(edit.string) / rate));
+      state.gemAmount = typedGems();
       // Removing the focused field also ends the editing; a redraw is then already under way.
       if (edit.node.activeInHierarchy && state.view === 'gems') ctx.render();
     });

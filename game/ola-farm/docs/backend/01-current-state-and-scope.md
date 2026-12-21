@@ -81,7 +81,7 @@ Các cột sau mô tả hành vi hiện có, không tự thêm action hoặc đ�
 | 10 | `collect(machine, batch?)` | Nhận một mẻ trong khay, cộng kho/XP/gate, có thể cho máy chạy tiếp | Mẻ thực sự có trong khay; chỉ collect mới cộng kho; receipt nêu mẻ thực tế |
 | 11 | `collectAll(machine)` | Nhận toàn bộ khay hiện có bằng một action | Không nhận việc đang chạy/chờ; kiểm tra tổng output trước khi sửa; all-or-nothing |
 | 12 | `cancelQueued(machine, job)` | Hủy việc còn chờ và hoàn đủ nguyên liệu snapshot | Không hủy việc đang chạy hoặc đã xong; cùng job không hoàn hai lần |
-| 13 | `expandQueue(machine)` | Trừ xu, tăng capacity một chỗ, cộng XP xây dựng | Chỗ tiếp theo, giá, level và giới hạn; capacity hiện có không bị hạ vì config mới |
+| 13 | `expandQueue(machine, slot?)` | Trừ xu, tăng capacity một chỗ, cộng XP xây dựng | Chỗ tiếp theo, đúng slot kỳ vọng, giá, level và giới hạn; capacity hiện có không bị hạ vì config mới |
 | 14 | `buyMachine(machineType, building?)` | Trừ xu, mua máy mới, đặt layout hợp lệ, cộng XP xây dựng | Gate/level, số nhà, site tiếp theo, có chỗ đặt; site kỳ vọng chống thao tác trên offer cũ |
 | 15 | `sellItem(item, quantity)` | Trừ kho, cộng xu/doanh thu/XP/thống kê | Quantity nguyên dương, đủ hàng; giá server; XP theo chênh lệch tổng doanh thu tránh lợi dụng chia nhỏ giao dịch |
 | 16 | `setPenSpecies(plot, species)` | Chỉ nhánh legacy cho đổi loài chuồng trống | Online `simple-1` trả `ACTION_NOT_AVAILABLE`; không mở tính năng mới chỉ vì union có action này |

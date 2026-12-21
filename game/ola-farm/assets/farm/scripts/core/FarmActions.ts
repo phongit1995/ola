@@ -29,7 +29,7 @@ export function applyAction(game: FarmGame, action: FarmAction): ActionResult {
     case 'cancelQueued':
       return game.cancelQueued(action.machine, action.job);
     case 'expandQueue':
-      return game.expandQueue(action.machine);
+      return game.expandQueue(action.machine, action.slot);
     case 'boostMachine':
       return game.boostMachine(action.machine, action.job);
     case 'buyMachine':

@@ -8,3 +8,8 @@ export function legacyIcon(art: Art, tab: 'raw' | 'goods', legacyId: number | un
 export function seedIcon(art: Art, item: { id: number; key: string; image: string }): string {
   return art.data.ui.icons[`${item.id}.${item.key}`] ?? `assets/sprites/${item.image}.png`;
 }
+
+/** The picture of anything the warehouse holds, the same wherever it is listed. */
+export function stockIcon(art: Art, item: { tab: 'raw' | 'goods'; legacyId?: number; image: string }): string {
+  return legacyIcon(art, item.tab, item.legacyId) ?? `assets/sprites/${item.image}.png`;
+}

@@ -6,6 +6,7 @@ import { productionReturnLabel, returnToProduction } from './ProductionNavigatio
 import { TOUCH } from './ProductionBrowser.constants';
 import { softFace } from '../inventory/SoftUi';
 import { BACK_BUTTON, CSS_CHROME_SCALE, CSS_TITLE_TOP } from '../shared/DialogShellView.constants';
+import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
 
 /** Production navigation lists existing workshops; the shop owns construction offers. */
@@ -191,7 +192,7 @@ export const ingredientsPanel: PanelDefinition = {
       if (!item) continue;
       rows.push({
         name: t('sources.stock', { name: item.name, have: game.quantity(item.key), need: ingredient.quantity }),
-        image: item.image,
+        image: stockIcon(ctx.art, item),
       });
       for (const f of game.catalog.farm.filter(crop => cropItemKey(crop) === item.key))
         rows.push({
@@ -265,7 +266,7 @@ export const ingredientsPanel: PanelDefinition = {
       if (row.act)
         ui.button(content, 'ingredient-source-' + i, row.name, w / 2, y, w - 25, 98, row.act, { variant: 'blue' });
       else {
-        if (row.image) ui.item(content, `assets/sprites/${row.image}.png`, 48, y, 67);
+        if (row.image) ui.item(content, row.image, 48, y, 67);
         ui.text(content, 'IngredientHeading', row.name, w * 0.56, y, w - 112, 96, 26, ink);
       }
     });
