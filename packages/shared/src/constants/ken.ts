@@ -49,6 +49,10 @@ export const KEN_TX_META = {
   },
   MEGAPHONE: { icon: '📢', labelKey: 'ken.historyScreen.types.MEGAPHONE' },
   CHECKIN: { icon: '📅', labelKey: 'ken.historyScreen.types.CHECKIN' },
+  FARM_DIAMONDS: {
+    icon: '💎',
+    labelKey: 'ken.historyScreen.types.FARM_DIAMONDS',
+  },
 } as const satisfies Record<KenTxType, { icon: string; labelKey: string }>;
 
 export const KEN_TX_META_FALLBACK = {

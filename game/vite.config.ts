@@ -66,6 +66,9 @@ export default defineConfig({
         target: process.env.GAME_SERVER ?? 'http://localhost:8082',
         ws: true,
       },
+      '/api/v1/ola-farm': {
+        target: process.env.API_SERVER ?? 'http://localhost:8080',
+      },
     },
   },
 });

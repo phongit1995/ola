@@ -51,4 +51,6 @@ export interface AppFacade {
   setSpeed(speed: number): void;
   toggleAudio(kind: AudioKind): void;
   restart(): void;
+  /** Try the server again, or load the page anew when only a new build or sign-in helps. */
+  reconnect(): void;
 }

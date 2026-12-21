@@ -75,6 +75,38 @@ function listenToHost(listener: (message: OlaBridgeMessage) => void): () => void
   };
 }
 
+let playerToken: string | null = null;
+
+/** The access token the host last answered with; null when playing the farm of the device. */
+export function olaToken(): string | null {
+  return playerToken;
+}
+
+/** Asks the host for a new token after the server refused the last one. Null when it has none for this player. */
+export function renewOlaToken(account: string): Promise<string | null> {
+  if (!browser || !hosted()) return Promise.resolve(null);
+  return new Promise(resolve => {
+    const finish = (token: string | null): void => {
+      clearTimeout(timer);
+      stopListening();
+      if (token) playerToken = token;
+      resolve(token);
+    };
+    const timer = setTimeout(() => finish(null), TOKEN_TIMEOUT_MS);
+    const stopListening = listenToHost(message => {
+      if (message.type !== OLA_BRIDGE_EVENT.Token) return;
+      const token = typeof message.data === 'string' ? message.data.trim() : null;
+      finish(accountFromToken(token) === account ? token : null);
+    });
+    send(OLA_BRIDGE_EVENT.GetToken);
+  });
+}
+
+/** Asks the host to read the player's balance again. */
+export function olaRefreshUser(): void {
+  if (browser) send(OLA_BRIDGE_EVENT.RefreshUser);
+}
+
 /** Tells the Ola host the farm is on screen; the host then pushes its state, as for every arcade game. */
 export function olaReady(): void {
   if (browser) send(OLA_BRIDGE_EVENT.Ready);
@@ -101,7 +133,10 @@ export function requestOlaToken(): OlaTokenRequest {
   });
   if (!browser) return known(null);
   const query = new URLSearchParams(location.search).get('token')?.trim();
-  if (query) return known(accountFromToken(query));
+  if (query) {
+    playerToken = query;
+    return known(accountFromToken(query));
+  }
 
   let heard = false;
   let answer!: (account: string) => void, giveUp!: () => void;
@@ -113,11 +148,13 @@ export function requestOlaToken(): OlaTokenRequest {
   const stopListening = listenToHost(message => {
     heard = true;
     if (message.type !== OLA_BRIDGE_EVENT.Token) return;
-    const player = typeof message.data === 'string' ? accountFromToken(message.data.trim()) : null;
+    const token = typeof message.data === 'string' ? message.data.trim() : null,
+      player = accountFromToken(token);
     // The host did hear us; asking on would only repeat its sign-in failure.
     clearInterval(retry);
     if (!player) return giveUp();
     cancel();
+    playerToken = token;
     answer(player);
   });
   function cancel(): void {

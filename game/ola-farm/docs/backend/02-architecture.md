@@ -1,5 +1,7 @@
 # 02 · Kiến trúc và cách chia code
 
+> **Kế hoạch cũ, không phải thứ đang chạy.** File này viết cho bản Node/Fastify độc lập của repo farm-game. Back end thật nằm trong server Go của Ola, xem [README](README.md).
+
 [Mục lục backend](README.md) · [Dữ liệu](03-data-and-transactions.md) · [API](04-api-contract.md)
 
 Tài liệu thiết kế đề xuất ngày 20/09/2026; các thư mục `backend/` và `packages/` bên dưới chưa tồn tại trong runtime hiện hành.

@@ -309,6 +309,10 @@ func (ctrl *Controller) prepareValue(key string, value models.JSONB) (models.JSO
 			return nil, utils.NewHTTPError(400, err.Error())
 		}
 		return kept, nil
+	case setting.KeyOlaFarm:
+		if err := setting.ValidateOlaFarmValue(value); err != nil {
+			return nil, utils.NewHTTPError(400, err.Error())
+		}
 	case setting.KeyModeration:
 		if err := setting.ValidateModerationValue(value); err != nil {
 			return nil, utils.NewHTTPError(400, err.Error())

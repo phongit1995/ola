@@ -8,6 +8,13 @@ import { setLocale } from '../../core/i18n/I18n';
 import { Ui } from '../../render/Ui';
 import { bootNotice } from '../services/BootNotice';
 import type { OlaTokenRequest } from '../services/OlaBridge.types';
+import type { OpenedFarm } from './PreparedFarm.types';
+import { FarmApi, uuid } from '../services/FarmApi';
+import { pendingStore } from '../../core/AccountStorage';
+import { catalogVersion } from '../../core/ServerCatalog';
+import { FarmSync } from '../../core/online/FarmSync';
+import { ServerClock } from '../../core/online/ServerClock';
+import type { ConnectionIssue } from '../../core/types/OnlineTypes';
 
 const { ccclass, property } = _decorator;
 
@@ -63,10 +70,13 @@ export class LoadingSceneController extends Component {
     });
     const owner = await this.pickAccount(request);
     if (!this.isValid) return;
+    const online = owner ? await this.connect(owner) : null;
+    if (!this.isValid) return;
     bootNotice()?.progress();
     stagePreparedFarm({
       art: this.art,
       account: owner,
+      online,
       isHidden: () => this.hidden,
       complete: () => this.complete(),
       fail: error => this.fail(error),
@@ -102,6 +112,35 @@ export class LoadingSceneController extends Component {
     request.cancel();
     if (this.isValid && this.screen.isValid) this.screen.setProgress({ phase: 'ready' });
     return chosen;
+  }
+
+  /** Opens the account's farm on the server, asking the player for as long as it cannot be opened. */
+  private async connect(account: string): Promise<OpenedFarm | null> {
+    const clock = new ServerClock(() => performance.now()),
+      sync = new FarmSync({
+        clock,
+        transport: new FarmApi(account),
+        catalogVersion: catalogVersion(this.art.data.data),
+        store: pendingStore(sys.localStorage, account),
+        newId: uuid,
+      });
+    while (this.isValid) {
+      let issue: ConnectionIssue | null = 'lost';
+      bootNotice()?.progress();
+      try {
+        issue = await sync.open();
+      } catch (error) {
+        console.warn(error);
+      }
+      if (!issue) return { sync, clock };
+      if (!this.isValid) break;
+      bootNotice()?.hold();
+      const reason = issue;
+      await new Promise<void>(again => this.screen.askReconnect(new Ui(this.art), reason, again));
+      if (reason === 'outdated' || reason === 'signedOut') location.reload();
+      if (this.isValid && this.screen.isValid) this.screen.setProgress({ phase: 'ready' });
+    }
+    return null;
   }
 
   private complete(): void {

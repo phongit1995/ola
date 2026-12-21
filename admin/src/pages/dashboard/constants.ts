@@ -19,4 +19,5 @@ export const KEN_TYPE_LABEL: Record<string, string> = {
   KEN_CHEST: 'Rương KEN',
   WORD_CHAIN_HINT: 'Gợi ý nối từ',
   WORD_CHAIN_GUESS: 'Mua lượt nối từ',
+  FARM_DIAMONDS: 'Đổi kim cương nông trại',
 }

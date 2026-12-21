@@ -6,7 +6,7 @@ import type { FarmPack, FarmSettings } from './types/SaveTypes';
 import type { FarmAction } from './types/ActionTypes';
 import { applyAction } from './FarmActions';
 import type { FarmCatalog } from './types/CatalogTypes';
-import type { SessionEvents, Dispatch, AudioKind, SaveExport } from './types/SessionTypes';
+import type { SessionEvents, Dispatch, AudioKind, SaveExport, OnlineFarm } from './types/SessionTypes';
 import { SPEEDS, MAX_TICK_SECONDS } from './constants/SessionDefaults';
 import { t } from './i18n/I18n';
 
@@ -34,7 +34,11 @@ export class GameSession extends Emitter<SessionEvents> {
   /** The primary copy was gone, so this farm was opened from the backup. */
   readonly restoredBackup: boolean;
   private saveElapsed = 0;
-  private lastWallTime = 0;
+  protected lastWallTime = 0;
+  /** Set while the server decides; null for a farm kept on this device. */
+  get online(): OnlineFarm | null {
+    return null;
+  }
   get realTime(): boolean {
     return this.catalog.timeMode === 'real';
   }
@@ -117,12 +121,12 @@ export class GameSession extends Emitter<SessionEvents> {
     this.emit('paused', this.paused || this.hidden || this.storageFailed);
   }
 
-  private wallStamp(): number {
+  protected wallStamp(): number {
     const value = this.now();
     return Number.isSafeInteger(value) && value >= 0 ? Math.max(this.lastWallTime, value) : this.lastWallTime;
   }
 
-  private packNow(state = this.game.state, savedAt = this.lastWallTime): FarmPack {
+  protected packNow(state = this.game.state, savedAt = this.lastWallTime): FarmPack {
     return {
       ...farmPack(state, { ...this.pack.settings, speed: this.realTime ? 1 : this.speed }),
       ...(this.realTime ? { clock: { version: 1 as const, savedAt, running: true } } : {}),
@@ -334,7 +338,8 @@ export class GameSession extends Emitter<SessionEvents> {
     return this.save();
   }
 
-  restart(): boolean {
+  /** The server answers an online restart later. */
+  restart(): boolean | Promise<boolean> {
     this.layoutEditing = false;
     if (this.displaced) return false;
     if (this.storageFailed) {

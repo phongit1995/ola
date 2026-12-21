@@ -28,8 +28,10 @@ import { ContextualFooter } from '../layout/ContextualFooter';
 import { installDebugApi, uninstallDebugApi } from '../debug/DebugApi';
 import { applyDesignResolution } from '../layout/Layout';
 import { claimPreparedFarm } from './PreparedFarm';
-import { accountStorage } from '../../core/AccountStorage';
-import { olaKen, olaReady, onOlaKen } from '../services/OlaBridge';
+import { accountStorage, onlineStorage } from '../../core/AccountStorage';
+import { OnlineSession } from '../../core/online/OnlineSession';
+import type { OpenedFarm } from './PreparedFarm.types';
+import { olaKen, olaReady, olaRefreshUser, onOlaKen } from '../services/OlaBridge';
 import type { ImportTicket } from '../../core/types/SaveTypes';
 import { downloadJson, pickJsonFile } from '../services/SaveFiles';
 import { FarmGame } from '../../core/FarmGame';
@@ -39,6 +41,7 @@ import type { FarmAction } from '../../core/types/ActionTypes';
 import type { AudioKind, SaveExport } from '../../core/types/SessionTypes';
 import { GameSession } from '../../core/GameSession';
 import { countdown, remainingSeconds } from '../../core/Countdown';
+import { format } from '../../core/Format';
 import type { Plot } from '../../core/types/PlotTypes';
 import { FarmMapView } from '../../map/FarmMapView';
 import type { AppFacade, OpenOptions } from '../../ui/shared/AppFacade.types';
@@ -86,6 +89,7 @@ export class GameApp extends Component implements AppFacade {
   private tabHidden = false;
   /** Ola account whose save is open; null for the device-wide save. */
   private account: string | null = null;
+  private opened: OpenedFarm | null = null;
 
   // Thin accessors kept for tests and the debug API.
   get game(): FarmGame {
@@ -147,6 +151,7 @@ export class GameApp extends Component implements AppFacade {
       }
       this.art = prepared.art;
       this.account = prepared.account;
+      this.opened = prepared.online;
       this.ui = new Ui(this.art);
       this.tabHidden = prepared.isHidden();
       this.ui.prefabs = this.uiPrefabs;
@@ -173,7 +178,10 @@ export class GameApp extends Component implements AppFacade {
 
   private boot(): void {
     const catalog = this.art.data.data;
-    this.session = new GameSession(catalog, new FarmSave(accountStorage(sys.localStorage, this.account), catalog));
+    this.session =
+      this.opened && this.account
+        ? new OnlineSession(catalog, this.opened.sync, this.opened.clock, onlineStorage(sys.localStorage, this.account))
+        : new GameSession(catalog, new FarmSave(accountStorage(sys.localStorage, this.account), catalog));
     this.session.hidden = this.tabHidden;
     this.motion = this.motion && this.session.runtime.ui.motionEnabled;
     this.session.on('toast', message => this.toast(message));
@@ -201,6 +209,17 @@ export class GameApp extends Component implements AppFacade {
       // A farm without machines has nothing for the production navigation to point at.
       if (this.panels && !this.game.state.machines.length) this.panels.resetProductionNavigation();
     });
+    this.session.on('connection', issue => {
+      if (issue) {
+        this.finishArrangement();
+        this.open('connection');
+      } else if (this.panels.view === 'connection') this.leaveNotice();
+    });
+    this.session.on('exchange', () => {
+      if (!this.session.online?.arriving) olaRefreshUser();
+      if (this.panels.view === 'gems') this.panels.refresh(true);
+      this.refresh();
+    });
     this.audio = new AudioService(this.node, this.art, this.session);
     this.buildViews();
     this.initialized = true;
@@ -219,6 +238,8 @@ export class GameApp extends Component implements AppFacade {
         if (this.session.restoredBackup) this.toast(t('save.restoredBackup'));
       }
     }
+    const received = this.session.online?.received;
+    if (received) this.toast(t('gems.done', { count: format(received) }));
     if (DEBUG) installDebugApi(this);
     // The diamond panel shows the KEN balance; redraw it when the host reports a new one.
     onOlaKen(() => {
@@ -419,6 +440,7 @@ export class GameApp extends Component implements AppFacade {
     if (view === 'pause') this.session.enterMenu();
     // Any save on the way here can find the farm taken over; that notice must not end up underneath.
     if (this.session.displaced) view = 'elsewhere';
+    if (this.session.online?.issue) view = 'connection';
     this.panels.show(view);
     if (view === 'factory')
       this.map.selectedMachine = this.game.state.machines.find(m => m.id === this.panels.machineId)?.buildingId ?? null;
@@ -434,6 +456,10 @@ export class GameApp extends Component implements AppFacade {
       this.finishArrangement();
       return;
     }
+    if (this.session.online?.issue) {
+      if (this.panels.view !== 'connection') return this.open('connection');
+      return this.reconnect();
+    }
     if (this.session.displaced) {
       // Leaving the notice by any way plays here, so the farm never stays stopped without a reason on screen.
       if (this.panels.view !== 'elsewhere') return this.open('elsewhere');
@@ -445,6 +471,18 @@ export class GameApp extends Component implements AppFacade {
       this.audio.startMusic();
       this.refresh();
     });
+  }
+
+  reconnect(): void {
+    const issue = this.session.online?.issue;
+    if (issue === 'outdated' || issue === 'signedOut') location.reload();
+    else this.session.online?.retry();
+  }
+
+  /** The connection is back: return to the farm, and to the welcome a new player had not read yet. */
+  private leaveNotice(): void {
+    this.close();
+    if (!this.game.state.guideDismissed) this.open('welcome');
   }
 
   focusHome(): void {
@@ -498,7 +536,18 @@ export class GameApp extends Component implements AppFacade {
   }
 
   restart(): void {
-    if (!this.session.restart()) return;
+    const done = this.session.restart();
+    if (typeof done === 'boolean') {
+      if (done) this.showNewFarm();
+      return;
+    }
+    this.close();
+    void done.then(restarted => {
+      if (restarted && this.isValid) this.showNewFarm();
+    });
+  }
+
+  private showNewFarm(): void {
     this.panels.resetProductionNavigation();
     this.panels.hide();
     this.closeCell();
@@ -674,6 +723,7 @@ export class GameApp extends Component implements AppFacade {
 
   onDestroy(): void {
     this.session?.save();
+    if (this.session instanceof OnlineSession) this.session.close();
     cocosGame.off(CocosGame.EVENT_HIDE, this.onHide, this);
     cocosGame.off(CocosGame.EVENT_SHOW, this.onShow, this);
     input.off(Input.EventType.KEY_DOWN, this.keyDown, this);

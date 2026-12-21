@@ -162,7 +162,7 @@ export const pausePanel: PanelDefinition = {
         'pauseMusic',
         () => app.toggleAudio('music'),
       ],
-      ['help', t('help.title'), 'pauseHelp', () => app.open('help')],
+      ['help', t(app.session.online ? 'help.onlineTitle' : 'help.title'), 'pauseHelp', () => app.open('help')],
     ];
     buttons.forEach(([id, title, image, action], i) =>
       ui.button(
@@ -257,6 +257,44 @@ function confirmPanel(kind: 'improve' | 'restart-confirm'): PanelDefinition {
 export const improvePanel = confirmPanel('improve');
 export const restartConfirmPanel = confirmPanel('restart-confirm');
 
+/** The server keeps the farm, so there is nothing here to export, import or recover. */
+function onlineHelp(ctx: PanelContext): void {
+  const { app, game, ui, width: w } = ctx,
+    cx = (w - 80) / 2,
+    content = ctx.list(640);
+  ui.text(
+    content,
+    'Help',
+    t('help.body', {
+      coins: game.catalog.economy?.startingWallet.coins ?? 500,
+      gems: game.catalog.economy?.startingWallet.diamonds ?? 10,
+      offline: offlineGuide(ctx),
+    }) +
+      '\n\n' +
+      t('help.online'),
+    cx,
+    -260,
+    w - 135,
+    500,
+    24,
+    ink
+  );
+  ui.button(
+    content,
+    'rescue',
+    t('help.rescue'),
+    cx,
+    -570,
+    w - 160,
+    60,
+    () => {
+      app.close();
+      app.act({ type: 'rescue' });
+    },
+    { enabled: game.canRescue() }
+  );
+}
+
 /** The same farm was opened in another window; closing this panel in any way plays here again. */
 export const elsewherePanel: PanelDefinition = {
   title: () => t('elsewhere.title'),
@@ -268,11 +306,25 @@ export const elsewherePanel: PanelDefinition = {
   },
 };
 
+/** The online farm cannot be played right now. Closing it in any way tries again. */
+export const connectionPanel: PanelDefinition = {
+  title: ({ app }) => t(`online.${app.session.online?.issue ?? 'lost'}`),
+  size: QUESTION_SIZE,
+  render(ctx: PanelContext): void {
+    const issue = ctx.app.session.online?.issue ?? 'lost',
+      reload = issue === 'outdated' || issue === 'signedOut';
+    question(ctx, t(`online.${issue}Body`), [
+      { id: 'reconnect', title: t(reload ? 'online.reload' : 'online.retry'), action: () => ctx.app.reconnect() },
+    ]);
+  },
+};
+
 export const helpPanel: PanelDefinition = {
-  title: () => t('help.title'),
+  title: ({ app }) => t(app.session.online ? 'help.onlineTitle' : 'help.title'),
   render(ctx: PanelContext): void {
     const { app, game, ui, width: w } = ctx,
       cx = (w - 80) / 2;
+    if (app.session.online) return onlineHelp(ctx);
     // A stopped save sends the player here, so its way out comes before the guide.
     const urgent = !!app.session.pendingPack,
       top = urgent ? -210 : 0,
@@ -294,7 +346,9 @@ export const helpPanel: PanelDefinition = {
         coins: game.catalog.economy?.startingWallet.coins ?? 500,
         gems: game.catalog.economy?.startingWallet.diamonds ?? 10,
         offline: offlineGuide(ctx),
-      }),
+      }) +
+        '\n\n' +
+        t('help.local'),
       cx,
       top - 260,
       w - 135,

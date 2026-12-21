@@ -1,5 +1,7 @@
 # 08 · Kế hoạch database PostgreSQL
 
+> **Kế hoạch cũ, không phải thứ đang chạy.** File này viết cho bản Node/Fastify độc lập của repo farm-game. Back end thật nằm trong server Go của Ola, xem [README](README.md).
+
 Ngày lập: **23/09/2026**. Đối chiếu repo tại **`df98090`**. PostgreSQL là database được chọn cho kế hoạch này; **chưa tạo service, database, migration hay tài nguyên cloud**. SQL dưới đây là bản thiết kế để review, chưa phải migration production đã chạy thử.
 
 [Mục lục backend](README.md) · [Quy tắc giao dịch](03-data-and-transactions.md) · [API](04-api-contract.md) · [Vận hành](06-security-and-operations.md) · [Lộ trình tổng](07-roadmap-and-testing.md)

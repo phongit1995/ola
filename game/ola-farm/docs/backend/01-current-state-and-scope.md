@@ -1,5 +1,7 @@
 # 01. Hiện trạng và phạm vi backend
 
+> **Kế hoạch cũ, không phải thứ đang chạy.** File này viết cho bản Node/Fastify độc lập của repo farm-game. Back end thật nằm trong server Go của Ola, xem [README](README.md).
+
 Baseline gameplay là commit `c6c2d26`, ngày 20/09/2026; đường dẫn nguồn và static server đã được rà lại sau refactor `58a13f5` và đợt gỡ HTML cũ ngày 23/09/2026. Đây là kế hoạch triển khai, chưa có backend gameplay được viết hoặc triển khai. Các lựa chọn sản phẩm chưa được người dùng xác nhận được ghi là **đề xuất**; không coi chúng là hành vi hiện tại.
 
 Đề xuất cơ sở là chuyển nông trại tài khoản sang server quyết định kết quả gameplay, kinh tế và thời gian; giữ nông trại đang lưu trên máy thành một nhánh riêng có thể tiếp tục chơi và xuất dữ liệu. Kiến trúc chi tiết nằm ở [02](02-architecture.md), giao dịch ở [03](03-data-and-transactions.md), API ở [04](04-api-contract.md), thay đổi client ở [05](05-client-sync-and-migration.md).

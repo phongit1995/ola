@@ -16588,6 +16588,256 @@ const docTemplate = `{
                 }
             }
         },
+        "/ola-farm/actions": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Chạy lần lượt, dừng ở thao tác đầu tiên không hợp lệ (status=rejected, applied là số thao tác đã nhận). status=stale khi nông trại đã được chơi ở nơi khác: không áp dụng gì, dùng snapshot mới. Gửi lại đúng commandId và nội dung thì trả kết quả cũ, không chạy hai lần.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ola-farm"
+                ],
+                "summary": "Thực hiện các thao tác trong nông trại",
+                "parameters": [
+                    {
+                        "description": "Actions",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_ola-farm.ActionsRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_CommandResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "FARM_DISABLED",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "409": {
+                        "description": "FARM_CATALOG_MISMATCH, FARM_NOT_OPENED, FARM_COMMAND_REUSED",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/ola-farm/exchanges": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Trừ KEN và cộng kim cương trong cùng một giao dịch. orderId sinh một lần cho mỗi đơn; gửi lại cùng orderId thì trả kết quả cũ, không trừ thêm.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ola-farm"
+                ],
+                "summary": "Đổi KEN lấy kim cương",
+                "parameters": [
+                    {
+                        "description": "Exchange",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_ola-farm.ExchangeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_ExchangeResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "FARM_EXCHANGE_INSUFFICIENT_KEN",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "403": {
+                        "description": "FARM_DISABLED, FARM_EXCHANGE_CLOSED",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "409": {
+                        "description": "FARM_CATALOG_MISMATCH, FARM_EXCHANGE_PRICE_CHANGED, FARM_COMMAND_REUSED",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/ola-farm/exchanges/{orderId}/settle": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Đơn đã xong thì trả completed=true. Chưa xong thì huỷ hẳn mã đơn đó để không thể trừ KEN về sau.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ola-farm"
+                ],
+                "summary": "Chốt một đơn đổi KEN chưa rõ kết quả",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Order ID",
+                        "name": "orderId",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "Mã chỉ số game",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_ola-farm.SettleRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_SettleResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "FARM_NOT_OPENED, FARM_CATALOG_MISMATCH",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/ola-farm/open": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Tạo nông trại mới nếu tài khoản chưa có. snapshot.state là trạng thái đã tính tới serverTime.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ola-farm"
+                ],
+                "summary": "Mở nông trại của người gọi",
+                "parameters": [
+                    {
+                        "description": "Game build",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_ola-farm.OpenRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_OpenResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "FARM_DISABLED",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    },
+                    "409": {
+                        "description": "FARM_CATALOG_MISMATCH",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.APIError"
+                        }
+                    }
+                }
+            }
+        },
+        "/ola-farm/restart": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Giữ số kim cương và mốc thưởng level hiện có; mọi thứ khác về như nông trại mới.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "ola-farm"
+                ],
+                "summary": "Chơi lại nông trại từ đầu",
+                "parameters": [
+                    {
+                        "description": "Restart",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_modules_ola-farm.RestartRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_CommandResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/pen/history": {
             "get": {
                 "security": [
@@ -33098,6 +33348,216 @@ const docTemplate = `{
                 }
             }
         },
+        "internal_modules_ola-farm.ActionsRequest": {
+            "type": "object",
+            "required": [
+                "actions",
+                "catalogVersion",
+                "commandId",
+                "epoch",
+                "revision"
+            ],
+            "properties": {
+                "actions": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "minItems": 1,
+                    "items": {
+                        "$ref": "#/definitions/ola-chat-server_internal_game_games_farm.Action"
+                    }
+                },
+                "catalogVersion": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "commandId": {
+                    "type": "string",
+                    "example": "7d0f3a8e-2f6b-4c1e-9a55-3a3e1c2b9f10"
+                },
+                "epoch": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 1
+                },
+                "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 12
+                }
+            }
+        },
+        "internal_modules_ola-farm.CommandResponse": {
+            "type": "object",
+            "properties": {
+                "applied": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "errorCode": {
+                    "type": "string",
+                    "example": "common.needCoins"
+                },
+                "snapshot": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.Snapshot"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "ok",
+                        "rejected",
+                        "stale"
+                    ],
+                    "example": "ok"
+                }
+            }
+        },
+        "internal_modules_ola-farm.ExchangeRequest": {
+            "type": "object",
+            "required": [
+                "catalogVersion",
+                "diamonds",
+                "ken",
+                "orderId"
+            ],
+            "properties": {
+                "catalogVersion": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "diamonds": {
+                    "type": "integer",
+                    "maximum": 99999,
+                    "minimum": 1,
+                    "example": 10
+                },
+                "ken": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "example": 10000
+                },
+                "orderId": {
+                    "type": "string"
+                }
+            }
+        },
+        "internal_modules_ola-farm.ExchangeResponse": {
+            "type": "object",
+            "properties": {
+                "diamonds": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "ken": {
+                    "type": "integer",
+                    "example": 10000
+                },
+                "kenAfter": {
+                    "type": "integer",
+                    "example": 45000
+                },
+                "orderId": {
+                    "type": "string"
+                },
+                "snapshot": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.Snapshot"
+                }
+            }
+        },
+        "internal_modules_ola-farm.OpenRequest": {
+            "type": "object",
+            "required": [
+                "catalogVersion"
+            ],
+            "properties": {
+                "catalogVersion": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "example": "5d1f0c9a77e2b410"
+                }
+            }
+        },
+        "internal_modules_ola-farm.OpenResponse": {
+            "type": "object",
+            "properties": {
+                "kenExchangeEnabled": {
+                    "type": "boolean",
+                    "example": false
+                },
+                "snapshot": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.Snapshot"
+                }
+            }
+        },
+        "internal_modules_ola-farm.RestartRequest": {
+            "type": "object",
+            "required": [
+                "catalogVersion",
+                "commandId",
+                "epoch",
+                "revision"
+            ],
+            "properties": {
+                "catalogVersion": {
+                    "type": "string",
+                    "maxLength": 32
+                },
+                "commandId": {
+                    "type": "string"
+                },
+                "epoch": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            }
+        },
+        "internal_modules_ola-farm.SettleRequest": {
+            "type": "object",
+            "required": [
+                "catalogVersion"
+            ],
+            "properties": {
+                "catalogVersion": {
+                    "type": "string",
+                    "maxLength": 32
+                }
+            }
+        },
+        "internal_modules_ola-farm.SettleResponse": {
+            "type": "object",
+            "properties": {
+                "completed": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "snapshot": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.Snapshot"
+                }
+            }
+        },
+        "internal_modules_ola-farm.Snapshot": {
+            "type": "object",
+            "properties": {
+                "epoch": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "revision": {
+                    "type": "integer",
+                    "example": 13
+                },
+                "serverTime": {
+                    "type": "integer",
+                    "example": 1797840000000
+                },
+                "state": {
+                    "type": "object"
+                }
+            }
+        },
         "internal_modules_pen.CancelResponse": {
             "type": "object",
             "properties": {
@@ -37609,6 +38069,75 @@ const docTemplate = `{
                 },
                 "vipUsed": {
                     "type": "string"
+                }
+            }
+        },
+        "ola-chat-server_internal_game_games_farm.Action": {
+            "type": "object",
+            "required": [
+                "type"
+            ],
+            "properties": {
+                "animal": {
+                    "type": "integer"
+                },
+                "batch": {
+                    "type": "integer"
+                },
+                "building": {
+                    "type": "string"
+                },
+                "crop": {
+                    "type": "integer"
+                },
+                "item": {
+                    "type": "string"
+                },
+                "job": {
+                    "type": "integer"
+                },
+                "machine": {
+                    "type": "integer"
+                },
+                "machineType": {
+                    "type": "integer"
+                },
+                "maxDiamonds": {
+                    "type": "integer"
+                },
+                "pack": {
+                    "type": "integer"
+                },
+                "plot": {
+                    "type": "integer"
+                },
+                "position": {
+                    "$ref": "#/definitions/ola-chat-server_internal_game_games_farm.Point"
+                },
+                "quantity": {
+                    "type": "integer"
+                },
+                "recipe": {
+                    "type": "integer"
+                },
+                "slot": {
+                    "type": "integer"
+                },
+                "type": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "example": "plant"
+                }
+            }
+        },
+        "ola-chat-server_internal_game_games_farm.Point": {
+            "type": "object",
+            "properties": {
+                "x": {
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
                 }
             }
         },
@@ -44650,6 +45179,110 @@ const docTemplate = `{
             "properties": {
                 "data": {
                     "$ref": "#/definitions/internal_modules_notification.AppNotificationListResponse"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "traceId": {
+                    "type": "string"
+                }
+            }
+        },
+        "ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_CommandResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.CommandResponse"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "traceId": {
+                    "type": "string"
+                }
+            }
+        },
+        "ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_ExchangeResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.ExchangeResponse"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "traceId": {
+                    "type": "string"
+                }
+            }
+        },
+        "ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_OpenResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.OpenResponse"
+                },
+                "error": {
+                    "type": "string"
+                },
+                "path": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "integer"
+                },
+                "success": {
+                    "type": "boolean"
+                },
+                "timestamp": {
+                    "type": "string"
+                },
+                "traceId": {
+                    "type": "string"
+                }
+            }
+        },
+        "ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_SettleResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_modules_ola-farm.SettleResponse"
                 },
                 "error": {
                     "type": "string"

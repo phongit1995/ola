@@ -7,6 +7,7 @@ export const OLA_BRIDGE_EVENT = {
   GetToken: 'get_token',
   Token: 'token',
   KenUpdated: 'ken_updated',
+  RefreshUser: 'refresh_user',
 } as const;
 
 /** How long the host may stay silent before the player is asked whose farm to open. */

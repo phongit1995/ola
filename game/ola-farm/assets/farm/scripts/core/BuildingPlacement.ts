@@ -209,8 +209,10 @@ export function purchaseBuildingLayout(state: FarmState, id: string): BuildingLa
   };
   // Preserve an exact saved/default position, including one that predates grid snapping.
   if (!groundError(layout, manifest, id)) return layout;
+  // Squared distances stay whole numbers, so the server orders equal distances exactly as this does.
+  const away = (p: BuildingPosition): number => (p.x - from.x) ** 2 + (p.y - from.y) ** 2;
   const choices = [...placementChoices(FARM_LAYOUT), building.position].sort(
-    (a, b) => Math.hypot(a.x - from.x, a.y - from.y) - Math.hypot(b.x - from.x, b.y - from.y) || b.y - a.y || a.x - b.x
+    (a, b) => away(a) - away(b) || b.y - a.y || a.x - b.x
   );
   const destination = choices.find(p => !groundError(place(layout, id, p, FARM_LAYOUT), manifest, id));
   return destination ? place(layout, id, destination, FARM_LAYOUT) : null;

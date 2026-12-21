@@ -1,72 +1,84 @@
-# Kế hoạch backend cho Cocos Farm
+# Back end Ola Farm
 
-> **Bối cảnh:** kế hoạch này viết khi Ola Farm còn là repo farm-game chạy độc lập (backend Node/Fastify, tài khoản riêng). Trong Ola, farm dùng tài khoản và server Go sẵn có của Ola; kế hoạch chỉ còn giá trị tham khảo về giao dịch, đồng bộ và chống gian lận. Đường dẫn `cocos/` trong các file 01–08 tương ứng thư mục `game/ola-farm/` hiện tại. Số liệu gameplay hiện hành xem [Chỉ số game](../chi-so/README.md).
+Trạng thái (21/12/2026): **đã viết xong, chưa phát hành**. Khi mở từ Ola, nông trại được lưu theo tài khoản trên server Go của Ola; server quyết định xu, kim cương, kho, XP, thời gian và vị trí công trình. Mở game độc lập (Editor, `npm start`, không có tài khoản) vẫn chơi bằng bản lưu trên máy như trước.
 
-Ngày lập: **20/09/2026**; rà soát lần gần nhất: **23/09/2026**. Baseline gameplay tại commit **`c6c2d26`**; đường dẫn nguồn được cập nhật theo refactor **`58a13f5`** và đợt gỡ HTML cũ ngày 23/09/2026. Trạng thái: **kế hoạch đề xuất, chưa triển khai backend**. Các đường dẫn API, bảng dữ liệu, thư mục server và tiêu chí bên dưới mô tả công việc sẽ làm; chưa phải tính năng có sẵn.
-
-Đề xuất xây một backend TypeScript quản lý tài khoản, trạng thái nông trại và toàn bộ giao dịch gameplay. Client Cocos gửi thao tác; server kiểm tra luật, tính thời gian và lưu kết quả. Mục tiêu đầu tiên là chơi cùng một farm trên nhiều thiết bị, tránh mất tiến trình hoặc nhận thưởng hai lần khi mạng chập chờn, đồng thời tái sử dụng domain hiện tại.
-
-## Đọc theo nhu cầu
-
-| Tài liệu | Nội dung và kết quả cần đạt |
+| Tài liệu | Nội dung |
 | --- | --- |
-| [01 · Hiện trạng và phạm vi](01-current-state-and-scope.md) | Những gì repo thực sự có; gameplay, save, ranh giới tin cậy; phạm vi backend đầu tiên. |
-| [02 · Kiến trúc và cách chia code](02-architecture.md) | Stack, module, thư mục, logic dùng chung với Cocos; tách types, constants, enums, schema và config. |
-| [03 · Dữ liệu và giao dịch](03-data-and-transactions.md) | Database, khóa đồng thời, revision, lưu kết quả lệnh, sổ giao dịch, thời gian và nâng phiên bản dữ liệu. |
-| [04 · Hợp đồng API](04-api-contract.md) | Xác thực, bootstrap, snapshot, commands, sync, mã lỗi, retry và danh mục thao tác. |
-| [05 · Client, offline và chuyển save](05-client-sync-and-migration.md) | Thay cơ chế session, UI bất đồng bộ, nhiều thiết bị, mất mạng, giữ save local và chuyển sang online. |
-| [06 · Bảo mật và vận hành](06-security-and-operations.md) | Phiên đăng nhập, phân quyền, chống lạm dụng, môi trường, backup/restore, log, theo dõi và chi phí. |
-| [07 · Lộ trình và kiểm thử](07-roadmap-and-testing.md) | Các giai đoạn, phụ thuộc, đầu việc, ước lượng có điều kiện và tiêu chí nghiệm thu. |
-| [08 · Kế hoạch database PostgreSQL](08-postgresql-database-plan.md) | ERD, kiểu cột/FK/index, DDL mẫu, quyền DB, migration DB-00–DB-05, sizing, reconciliation và test gate. |
+| [03 · Dữ liệu và giao dịch](03-data-and-transactions.md) | Bảng, khoá, thời gian, chống gửi lặp, đổi KEN. |
+| [04 · API](04-api-contract.md) | Endpoint, dữ liệu gửi/nhận, mã lỗi. |
+| [05 · Client](05-client-sync-and-migration.md) | Cách game hiện ngay thao tác rồi đồng bộ, mất mạng, chơi hai máy. |
+| 01, 02, 06, 07, 08 | Kế hoạch cũ cho bản Node/Fastify độc lập. Chỉ để tham khảo, **không** mô tả thứ đang chạy. |
 
-Đọc `01 → 02 → 03 → 04` để chốt nền tảng; dùng `05 → 06 → 07` để chia việc và chuẩn bị phát hành. Chi tiết tên trường và mã lỗi lấy **04** làm chuẩn; quy tắc commit và thời gian lấy **03** làm chuẩn. Khi thay quyết định, cập nhật đồng thời các tài liệu chịu ảnh hưởng.
+## Code nằm ở đâu
 
-PostgreSQL là lựa chọn cho kế hoạch database chi tiết theo yêu cầu hiện tại; đọc **08** sau **03** để triển khai schema và migration. Provider/region/HA/budget vẫn cần chốt. DDL trong 08 là bản thiết kế, chưa phải database hay migration đã triển khai.
+| Phần | Đường dẫn |
+| --- | --- |
+| Luật chơi bản Go | `server/internal/game/games/farm/` |
+| API, giao dịch, đổi KEN | `server/internal/modules/ola-farm/` |
+| Công tắc `ola_farm` | `server/internal/modules/setting/setting.farm.go` |
+| Migration | `server/cmd/migrations/postgres/20261221000001_add_ola_farm.*.sql` |
+| Đồng bộ phía game | `assets/farm/scripts/core/online/` |
+| Gọi API, token Ola | `assets/farm/scripts/app/services/FarmApi.ts`, `OlaBridge.ts` |
+| Trang admin | `admin/src/pages/games/mini-game/OlaFarmSettingsTab.tsx` |
 
-## Những quyết định đề xuất
+## Đổi luật hoặc chỉ số game
 
-| Chủ đề | Mặc định trong kế hoạch | Lý do / giới hạn |
-| --- | --- | --- |
-| Mức quyền của server | Server quyết định ví, kho, XP, xây nhà, vị trí và timer. | Cloud save đơn thuần không xác minh được số dư do client gửi. |
-| Cách triển khai | Một ứng dụng backend chia module; HTTP API và PostgreSQL. | Gameplay theo thao tác, chưa cần mô phỏng realtime hay nhiều dịch vụ. |
-| Công nghệ | Node.js 24 LTS, TypeScript, Fastify 5; PostgreSQL 18 managed, 17 là phương án tương thích nhà cung cấp. | Phiên bản cần kiểm tra lại khi triển khai; xem [nguồn và tradeoff](02-architecture.md#2-stack-đề-xuất). |
-| Lưu gameplay | Một snapshot có revision cho mỗi farm; receipt và ledger ghi cùng transaction. | Các thao tác đụng ví, kho, timer và tiến trình cùng lúc; cần nhất quán nguyên tử. |
-| Dùng chung luật | Đóng gói phần domain thuần từ `cocos/assets/farm/scripts/core`, không viết lại giá/luật ở server. | Build package riêng, giữ nguồn chuẩn và kiểm thử tương đương. |
-| Đồng hồ | Giờ server; công việc đã bắt đầu tiếp tục khi đóng game. | Pause, sửa giờ máy và tốc độ client không điều khiển kinh tế online. |
-| Mất mạng | Hiển thị snapshot đã xác nhận; đợi kết nối để chi tiêu/nhận thưởng. | Vẫn có thể chơi chế độ local độc lập; không tự cộng dồn hai nhánh save. |
-| Tài khoản | Guest được server tạo, có đường liên kết nhà cung cấp OIDC. | Chọn provider và phạm vi native ở giai đoạn chốt sản phẩm. |
-| Save cũ | Giữ nguyên, cho xuất backup; mặc định tạo farm online mới. | Save local không có bằng chứng xác thực kinh tế; nếu cần nhập tiến trình phải có chính sách riêng. |
-| Thanh toán | Chưa nằm trong bản backend đầu tiên. | `buyCoins` chỉ đổi kim cương có sẵn lấy xu; không chứng minh giao dịch tiền thật. |
+Luật có hai bản: TypeScript trong game và Go trên server. Giá và chỉ số chỉ có một nguồn là các file cấu hình của game; server dùng bản xuất ra `catalog.gen.json`.
 
-## Những điểm cần chốt trước khi triển khai
+1. Sửa cấu hình hoặc luật TypeScript. Nếu đổi **luật** thì sửa cả bản Go tương ứng.
+2. `npm run server:data` trong `game/ola-farm` để xuất lại số liệu và các ván mẫu (`testdata/parity.json`).
+3. `go test ./internal/game/games/farm` trong `server` chạy lại các ván mẫu; lệch một bước là báo lỗi.
+4. `pnpm -C game build:farm` rồi commit cả ba phần cùng nhau.
 
-Chưa có thông tin về backend có sẵn, ngân sách, lượng người chơi hoặc nhà cung cấp bắt buộc. Kế hoạch sử dụng các mặc định trên để vẫn chia được công việc cụ thể. Đây là danh sách quyết định sản phẩm cho giai đoạn đầu, không phải điều kiện để đọc hay hoàn thiện tài liệu.
+**Không bỏ id cũ** (cây, món, máy, con vật, chuồng, vị trí nhà): nông trại của người chơi còn dùng thì server không mở được. `server:data` sẽ từ chối; muốn ngừng một thứ thì khoá nó bằng level.
 
-| Quyết định | Mặc định để ước lượng | Nếu chọn khác |
-| --- | --- | --- |
-| Online có phải chế độ chính? | Server authoritative cho farm online; giữ local riêng. | Chỉ cloud save sẽ giảm việc gameplay nhưng đổi mục tiêu chống gian lận và chính sách xung đột. |
-| Nền tảng phát hành đầu | Web Cocos; native thêm sau khi kiểm chứng secure storage và callback đăng nhập. | Android/iOS đồng thời cần thêm tích hợp, kiểm thử thiết bị và quy trình phát hành. |
-| Đăng nhập | Guest rồi liên kết một provider OIDC. | Email/password tự quản lý cần thêm xác minh, khôi phục, chống dò mật khẩu và hỗ trợ người dùng. |
-| Người đang có save local | Tiếp tục local hoặc chủ động tạo online mới; không ghi đè save. | Nhập save có giá trị kinh tế cần định mức, chống nhập lặp và phân hạng dữ liệu tin cậy. |
-| Pause và offline | Timer đã trả chi phí tiếp tục theo server, không có giới hạn offline mặc định. | Giới hạn thời gian hoặc dừng timer khi pause là thay đổi luật cần version và kiểm thử. |
-| Hạ tầng, thị trường | Một vùng gần nhóm người chơi chính, DB managed có PITR. | Nhiều vùng ghi dữ liệu hoặc yêu cầu lưu trú dữ liệu làm tăng độ phức tạp. |
-| Quy mô và mức dịch vụ | Chọn workload và SLO ban đầu trong tài liệu 06, đo trước beta. | Không dùng con số ước lượng làm cam kết năng lực hoặc giá nhà cung cấp. |
-| Vận hành kinh tế | Bản đầu chỉ có gameplay; công cụ hỗ trợ tối thiểu và audit. | Tiền thật, giao dịch người chơi, bảng xếp hạng cần giai đoạn riêng. |
+`npm run verify` có bước `server:check`, sẽ báo nếu quên bước 2.
 
-## Điều kiện hoàn thành backend đầu tiên
+Mỗi bộ chỉ số có một mã (`catalogVersion`). Game và server khác mã thì server từ chối và game yêu cầu tải lại, nên không có chuyện người chơi thấy giá này mà bị trừ giá khác.
 
-- Người chơi mở farm, xây máy/chuồng qua shop và chơi đủ vòng trồng → thu hoạch → chế biến → chăm vật nuôi → bán theo catalog server.
-- Hai thiết bị dùng chung farm không ghi đè dữ liệu; retry hoặc timeout sau commit không trừ tiền, hoàn nguyên liệu hay nhận thưởng thêm lần nữa.
-- Timer đúng khi đóng game, mất mạng, server restart và đổi giờ trên thiết bị; hàng chờ/khay đầy giữ đúng luật hiện tại.
-- Snapshot, revision, kết quả lệnh và ledger nhất quán sau crash; backup đã được phục hồi thử trong môi trường độc lập.
-- Client phân biệt local/online, không nhận số dư local làm số dư server và không làm mất bản lưu cũ khi liên kết tài khoản.
-- CI, kiểm thử phân quyền, kiểm thử lỗi mạng, kiểm thử tải và bộ kiểm tra Cocos đạt tiêu chí trong tài liệu 07.
+## Phát hành
 
-## Việc bắt đầu khi chuyển từ kế hoạch sang code
+Thứ tự:
 
-1. Chốt các lựa chọn sản phẩm ở bảng trên và ghi ADR cho điểm thay đổi.
-2. Làm thử package domain: load catalog và chạy cùng chuỗi thao tác trên Node/Cocos, so sánh state; đo một vòng settlement dài và kiểm tra geometry.
-3. Dựng một lát cắt hoàn chỉnh: guest → tạo farm → bootstrap → mua máy thức ăn → thử lại đúng command → đọc trên thiết bị thứ hai.
-4. Chỉ mở rộng nhóm lệnh và UI sau khi transaction, receipt, auth và persistence của lát cắt này đã qua kiểm thử lỗi.
+1. Chạy migration `20261221000001_add_ola_farm`.
+2. Cập nhật `api`.
+3. Cập nhật `game-web` ngay sau đó (bản build mới và `infra/game/nginx.conf`).
+4. `admin`, `web`, `mobile` lúc nào cũng được: chỉ thêm công tắc và tên giao dịch KEN.
 
-Không có thay đổi runtime hoặc dịch vụ bên ngoài trong đợt viết kế hoạch này. Cách tổ chức client sau refactor được mô tả ở [cấu trúc code Cocos](../cocos/code-structure.md).
+Giữa bước 2 và 3 người đang mở bản cũ vẫn chơi bản lưu trên máy. Các lần sau, nếu mã chỉ số đổi thì `api` và `game-web` phải cập nhật sát nhau; trong khoảng lệch người chơi thấy "Đã có bản mới" và phải tải lại.
+
+Cần đúng ba điều ở nginx của `game-web`: chuyển `/api/v1/ola-farm/` sang `http://api:8080`, giữ `Host` là `$http_host` (API trả 403 khi `Origin` khác `Host`), và chung mạng Docker với `api`. Nếu bật lại lớp chữ ký `ApiGuardMiddleware`, phải cho qua `/api/v1/ola-farm` vì game không giữ khoá ký; các route này đã kiểm tra token đăng nhập.
+
+## Vận hành
+
+Admin → Mini game → tab **Nông trại**:
+
+- **Mở nông trại** (mặc định bật): tắt để bảo trì. Người đang chơi thấy thông báo ở thao tác kế tiếp, tiến độ vẫn giữ.
+- **Đổi KEN sang kim cương** (mặc định **tắt**): bật thì người chơi dùng KEN thật. Tỉ giá trong `economy.json` (`kenExchange.kenPerDiamond`).
+
+Mỗi lần đổi KEN có một dòng `farm_ken_exchanges` trỏ tới `ken_transactions` loại `FARM_DIAMONDS`. Kiểm tra đối soát, kết quả đúng là không có dòng nào:
+
+```sql
+SELECT e.order_id, e.ken, t.amount
+FROM farm_ken_exchanges e
+JOIN ken_transactions t ON t.id = e.ken_transaction_id
+WHERE t.type <> 'FARM_DIAMONDS' OR t.user_id <> e.user_id OR t.amount <> e.ken;
+
+SELECT t.id FROM ken_transactions t
+LEFT JOIN farm_ken_exchanges e ON e.ken_transaction_id = t.id
+WHERE t.type = 'FARM_DIAMONDS' AND e.order_id IS NULL;
+```
+
+## Kiểm thử
+
+| Lệnh | Kiểm tra |
+| --- | --- |
+| `go test ./internal/game/games/farm` | Luật Go khớp luật TypeScript qua các ván mẫu. |
+| `OLA_FARM_TEST_DSN=… go test -race ./internal/modules/ola-farm` | Giao dịch, gửi lặp, hai máy, đổi KEN đồng thời trên PostgreSQL thật. Cần database thử đã migrate; thiếu biến này thì test tự bỏ qua. |
+| `npm run verify` (trong `game/ola-farm`) | Toàn bộ kiểm tra game, gồm `tests/online-session.test.ts` về đồng bộ và mất mạng. |
+
+## Chưa có
+
+- Nhập bản lưu cũ trên máy vào tài khoản: không làm, vì không xác minh được số xu và kim cương trong đó. Bản lưu cũ vẫn nằm trên máy, không bị xoá.
+- Bạn bè, đơn hàng, chợ, bảng xếp hạng.
+- Màn hình admin xem hoặc sửa nông trại của từng người.

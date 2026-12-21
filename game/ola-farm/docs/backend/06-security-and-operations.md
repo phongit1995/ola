@@ -1,5 +1,7 @@
 # 06 — Bảo mật và vận hành
 
+> **Kế hoạch cũ, không phải thứ đang chạy.** File này viết cho bản Node/Fastify độc lập của repo farm-game. Back end thật nằm trong server Go của Ola, xem [README](README.md).
+
 Trạng thái: **kế hoạch đề xuất, chưa triển khai và chưa đo tải/SLO**. Nguồn chính thức được kiểm tra ngày 20-09-2026. Các con số dưới đây là điểm bắt đầu để thiết kế và diễn tập, cần người phụ trách sản phẩm/vận hành phê duyệt trước phát hành.
 
 Thiết kế nền: TypeScript, Node.js 24 LTS, Fastify 5 và PostgreSQL 18 managed; PostgreSQL 17 là phương án dự phòng nếu nhà cung cấp chưa hỗ trợ 18 phù hợp. API dùng `/api/v1`; backend quyết định tiền, vật phẩm, công trình và thời gian. Chi tiết giao dịch và hợp đồng nằm trong [03](03-data-and-transactions.md), [04](04-api-contract.md); chuyển client/local save nằm trong [05](05-client-sync-and-migration.md).
@@ -51,7 +53,7 @@ Credential dài hạn đặt trong [Apple Keychain](https://developer.apple.com/
 
 ### Khách và liên kết
 
-1. Server tạo guest principal, farm và credential ngẫu nhiên; `farmId`/device ID không phải credential. Browser dùng cookie phiên; native dùng kho credential của hệ điều hành. Enrollment pending phải confirm theo [04](04-api-contract.md#21-vòng-đời-enrollment-guest) trước khi nhận command; retry lost response không rotate credential mỗi lần.
+1. Server tạo guest principal, farm và credential ngẫu nhiên; `farmId`/device ID không phải credential. Browser dùng cookie phiên; native dùng kho credential của hệ điều hành. Enrollment pending phải confirm theo [04](04-api-contract.md) trước khi nhận command; retry lost response không rotate credential mỗi lần.
 2. Khách được hiển thị lợi ích liên kết trước khi đổi thiết bị hoặc thực hiện giao dịch tiền thật trong tương lai. Guest chưa liên kết bị mất credential không được hứa khôi phục bằng tên farm, ảnh chụp hoặc local JSON.
 3. Liên kết yêu cầu phiên khách hiện tại và chứng cứ OIDC mới. Với tài khoản đã có liên kết, thao tác thêm/bỏ danh tính cần recent reauthentication.
 4. Trong transaction, kiểm tra unique `(issuer, subject)` và khóa các bản ghi liên quan. Liên kết mới nâng tài khoản khách, giữ nguyên farm. Một danh tính đã thuộc tài khoản khác trả conflict challenge rõ ràng; chỉ chọn farm active và archive farm còn lại qua luồng xác nhận có chứng cứ, không tự cộng hai ví, nhân đôi tồn kho hoặc ghi đè farm cloud. Chi tiết chuyển quyền nằm trong [05](05-client-sync-and-migration.md).

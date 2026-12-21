@@ -1,4 +1,4 @@
-import type { GameMatchMode, GameMatchReason, GameMatchStatus } from '@/types'
+import type { GameMatchMode, GameMatchReason, GameMatchStatus, OlaFarmSetting } from '@/types'
 
 export const GAME_MATCH_STATUS_META: Record<GameMatchStatus, { label: string; color: string }> = {
   playing: { label: 'Đang chơi', color: 'blue' },
@@ -50,4 +50,26 @@ export const REASON_COLOR: Record<string, string> = {
   void: '#8c8c8c',
 }
 
-export const TAB_KEYS = ['list', 'history', 'levels'] as const
+export const TAB_KEYS = ['list', 'history', 'levels', 'ola-farm'] as const
+
+export const OLA_FARM_SETTING_KEY = 'ola_farm'
+
+export const DEFAULT_OLA_FARM_SETTING: OlaFarmSetting = { enabled: true, kenExchangeEnabled: false }
+
+export const OLA_FARM_SWITCHES: Record<
+  keyof OlaFarmSetting,
+  { label: string; hint: string; onText: string; offText: string }
+> = {
+  enabled: {
+    label: 'Mở nông trại',
+    hint: 'Tắt để bảo trì. Tiến độ của người chơi vẫn được giữ.',
+    onText: 'Người chơi vào lại nông trại được ngay.',
+    offText: 'Người đang chơi sẽ thấy thông báo bảo trì ở thao tác tiếp theo. Tiến độ vẫn được giữ.',
+  },
+  kenExchangeEnabled: {
+    label: 'Đổi KEN sang kim cương',
+    hint: 'Chỉ trừ KEN khi mục này bật. Tỉ giá nằm trong cấu hình của game.',
+    onText: 'Người chơi sẽ dùng KEN thật để đổi kim cương trong nông trại.',
+    offText: 'Người chơi không đổi thêm được. Kim cương đã đổi vẫn giữ nguyên.',
+  },
+}

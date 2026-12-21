@@ -1,4 +1,5 @@
 import type { FarmAction, ActionResult } from './ActionTypes';
+import type { ConnectionIssue } from './OnlineTypes';
 
 export type SaveExport = 'current' | 'source' | 'backup' | 'pending' | 'legacy' | 'legacy-backup';
 
@@ -15,6 +16,10 @@ export type SessionEvents = {
   saveFailed: [];
   /** Another window took the farm over; this one stopped. `replaced` follows once it plays again. */
   displaced: [];
+  /** The connection to the online farm changed; null once it works again. */
+  connection: [ConnectionIssue | null];
+  /** A KEN exchange started or ended. */
+  exchange: [];
   /** Pause state changed. */
   paused: [boolean];
 };
@@ -22,4 +27,17 @@ export type SessionEvents = {
 export interface Dispatch {
   ok: boolean;
   result: ActionResult;
+}
+
+/** What the UI needs to know about a farm the server keeps. */
+export interface OnlineFarm {
+  readonly issue: ConnectionIssue | null;
+  /** Diamonds on their way from a KEN exchange; 0 when none is running. */
+  readonly arriving: number;
+  readonly exchangeOpen: boolean;
+  /** Diamonds of an exchange that finished after the game was closed. */
+  readonly received: number;
+  /** False when an exchange is already running or not open. */
+  buyDiamonds(diamonds: number): boolean;
+  retry(): void;
 }

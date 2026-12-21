@@ -9,8 +9,8 @@ Bản chơi hiện hành là scene **Farm** trong Cocos Creator **3.8.8**: **40 
 | **Toàn bộ chỉ số game và điểm cần chốt** | [Chỉ số game](chi-so/README.md) |
 | Cài đặt, build, chạy và kiểm tra | [Cocos README](../README.md) |
 | Cách chia logic, hằng số, dữ liệu sinh tự động và prefab | [Cấu trúc code](cocos/code-structure.md) |
-| Kế hoạch backend: kiến trúc, database, API, đồng bộ, vận hành và lộ trình | [Backend](backend/README.md) |
-| Schema PostgreSQL, khóa/index, migration, đối soát và phục hồi | [Kế hoạch database chi tiết](backend/08-postgresql-database-plan.md) |
+| Back end: nông trại theo tài khoản, API, đồng bộ, phát hành | [Backend](backend/README.md) |
+| Bảng, giao dịch và đổi KEN | [Dữ liệu và giao dịch](backend/03-data-and-transactions.md) |
 | Vòng chơi, mở chuồng/máy và bản lưu | [Chăn nuôi và chế biến](cocos/farm-town-husbandry-runtime.md) |
 | Đồng hồ thực, XP và cách chạy mô phỏng | [Tiến trình thời gian thực](cocos/real-time-economy.md) |
 | Tất cả cấu hình: sức chứa, mở khóa, khởi đầu, offline, thao tác và âm thanh | [Bảng cấu hình game](cocos/configuration.md) |

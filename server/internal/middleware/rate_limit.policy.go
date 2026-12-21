@@ -30,6 +30,9 @@ var (
 	PolicyGiftCodeRedeem = RateLimitPolicy{Name: "gift_code_redeem", Limit: perWindow(10, time.Minute)}
 	PolicyCheckin        = RateLimitPolicy{Name: "checkin", Limit: perWindow(20, time.Minute)}
 
+	PolicyFarmActions  = RateLimitPolicy{Name: "farm_actions", Limit: perWindow(180, time.Minute)}
+	PolicyFarmExchange = RateLimitPolicy{Name: "farm_exchange", Limit: perWindow(20, time.Minute)}
+
 	PolicyStoryChapter = RateLimitPolicy{Name: "story_chapter", Limit: perWindow(60, time.Minute)}
 
 	PolicyStoryComment     = RateLimitPolicy{Name: "story_comment", Limit: perWindow(6, time.Minute)}

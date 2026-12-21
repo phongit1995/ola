@@ -19,4 +19,5 @@ export const PANEL_VIEWS = {
   COINS: 'coins',
   GEMS: 'gems',
   ELSEWHERE: 'elsewhere',
+  CONNECTION: 'connection',
 } as const;

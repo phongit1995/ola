@@ -1,5 +1,7 @@
 # 07 — Lộ trình triển khai và kiểm thử
 
+> **Kế hoạch cũ, không phải thứ đang chạy.** File này viết cho bản Node/Fastify độc lập của repo farm-game. Back end thật nằm trong server Go của Ola, xem [README](README.md).
+
 Trạng thái: **kế hoạch công việc, chưa có backend chạy production**. Tài liệu này biến [kiến trúc](02-architecture.md), [giao dịch](03-data-and-transactions.md), [API](04-api-contract.md), [client/migration](05-client-sync-and-migration.md) và [vận hành](06-security-and-operations.md) thành các mốc có dependency, đầu ra và điều kiện nghiệm thu. Nguồn kỹ thuật kiểm tra ngày 20-09-2026; mọi ước lượng và tải mẫu đều là giả định lập kế hoạch.
 
 ## 1. Điểm xuất phát và nguyên tắc chia việc

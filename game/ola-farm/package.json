@@ -12,7 +12,7 @@
     "test": "tsx --test tests/*.test.ts",
     "typecheck:core": "tsc -p tsconfig.core.json",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run assets:check && npm run prefabs:check && npm run layers:check && npm run structure:check && npm run format:check && npm run typecheck:core && npm test",
+    "verify": "npm run assets:check && npm run prefabs:check && npm run layers:check && npm run structure:check && npm run format:check && npm run typecheck:core && npm run server:check && npm test",
     "prefabs:check": "node tools/link-prefab-components.cjs --check && node tools/script-meta.cjs --check",
     "simulate:balance": "tsx tools/simulate-real-time-economy.ts",
     "timing:check": "node tools/load-farm-catalog.cjs",
@@ -20,7 +20,9 @@
     "format": "prettier --write \"assets/farm/scripts/**/*.ts\" \"tests/**/*.ts\" \"tools/*.ts\"",
     "format:check": "prettier --check \"assets/farm/scripts/**/*.ts\" \"tests/**/*.ts\" \"tools/*.ts\"",
     "layers:check": "node tools/check-layers.cjs",
-    "structure:check": "node tools/check-code-structure.cjs"
+    "structure:check": "node tools/check-code-structure.cjs",
+    "server:data": "tsx tools/farm-server-data.ts",
+    "server:check": "tsx tools/farm-server-data.ts --check"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

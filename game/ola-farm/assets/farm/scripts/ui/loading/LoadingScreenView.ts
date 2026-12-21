@@ -1,5 +1,6 @@
 import type { AccountQuestion, LoadingContentScale } from './LoadingScreenView.types';
 import { _decorator, Component, Label, Node, Sprite, UITransform, Widget } from 'cc';
+import type { ConnectionIssue } from '../../core/types/OnlineTypes';
 import type { ArtLoadProgress } from '../../render/types/Art.types';
 import { STATUS } from './LoadingScreenView.constants';
 import { t } from '../../core/i18n/I18n';
@@ -71,19 +72,33 @@ export class LoadingScreenView extends Component {
 
   /** The host has not said who is playing. The two buttons take the place of the progress bar. */
   askAccount(ui: Ui, question: AccountQuestion): void {
-    if (this.failed) return;
+    const box = this.ask(ui, t('loading.noAccount'), t('loading.deviceNote'));
+    if (!box) return;
+    ui.button(box, 'account-retry', t('loading.askAgain'), -153, -36, 294, 100, () => question.retry());
+    ui.button(box, 'account-device', t('loading.playDevice'), 153, -36, 294, 100, () => question.device(), {
+      variant: 'blue',
+    });
+  }
+
+  /** The server did not open the farm. The button takes the place of the progress bar. */
+  askReconnect(ui: Ui, issue: ConnectionIssue, again: () => void): void {
+    const reload = issue === 'outdated' || issue === 'signedOut',
+      note = issue === 'lost' ? t('loading.connectionNote') : t(`online.${issue}Body`);
+    const box = this.ask(ui, t(`online.${issue}`), note);
+    if (box) ui.button(box, 'reconnect', t(reload ? 'online.reload' : 'online.retry'), 0, -36, 294, 100, again);
+  }
+
+  private ask(ui: Ui, status: string, note: string): Node | null {
+    if (this.failed) return null;
     this.closeQuestion();
-    this.status.string = t('loading.noAccount');
+    this.status.string = status;
     this.progressText.string = '';
     this.progressTrack.node.active = false;
     const { x, y } = this.progressTrack.node.position;
     ui.theme = UI_THEMES.Island;
     this.question = ui.node(this.content, 'AccountQuestion', x, y, 600, 200);
-    ui.button(this.question, 'account-retry', t('loading.askAgain'), -153, -36, 294, 100, () => question.retry());
-    ui.button(this.question, 'account-device', t('loading.playDevice'), 153, -36, 294, 100, () => question.device(), {
-      variant: 'blue',
-    });
-    ui.text(this.question, 'AccountNote', t('loading.deviceNote'), 0, -118, 600, 44, 22, this.status.color.clone());
+    ui.text(this.question, 'AccountNote', note, 0, -128, 600, 64, 22, this.status.color.clone());
+    return this.question;
   }
 
   private closeQuestion(): void {

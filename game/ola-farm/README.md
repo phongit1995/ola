@@ -10,7 +10,7 @@ Project nằm ở `game/ola-farm/`, dùng toolchain riêng (npm + Cocos Creator)
 pnpm -C game build:farm
 ```
 
-Lệnh dùng [ola-web-mobile.json](build-configs/ola-web-mobile.json) (release, md5Cache); đặt `COCOS_CREATOR` nếu Creator nằm ở chỗ khác. Toàn bộ chỉ số game (giá, level, EXP, thời gian, nhà máy, chuồng, công thức, ruộng, kim cương) và các điểm cần chốt nằm ở [docs/chi-so](docs/chi-so/README.md). Kế hoạch backend trong `docs/backend/` viết cho repo farm-game cũ, đường dẫn `cocos/` trong đó tương ứng thư mục này.
+Lệnh dùng [ola-web-mobile.json](build-configs/ola-web-mobile.json) (release, md5Cache); đặt `COCOS_CREATOR` nếu Creator nằm ở chỗ khác. Toàn bộ chỉ số game (giá, level, EXP, thời gian, nhà máy, chuồng, công thức, ruộng, kim cương) và các điểm cần chốt nằm ở [docs/chi-so](docs/chi-so/README.md). Mở từ Ola thì nông trại lưu trên server theo tài khoản; cách hoạt động, cách đổi luật và phát hành nằm ở [docs/backend](docs/backend/README.md).
 
 ## Chạy và build
 

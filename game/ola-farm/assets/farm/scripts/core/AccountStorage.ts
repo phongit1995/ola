@@ -1,5 +1,7 @@
 import { DEVICE_FARM_OWNER_KEY } from './constants/SaveKeys';
 import { t } from './i18n/I18n';
+import { ONLINE_KEYS } from './constants/OnlineDefaults';
+import type { PendingStore } from './types/OnlineTypes';
 import type { StoragePort } from './types/SaveTypes';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,6 +19,29 @@ export function accountFromToken(token: string | null | undefined): string | nul
   } catch {
     return null;
   }
+}
+
+/** What the online farm keeps on this device, apart per account. The farm itself is on the server. */
+export function onlineStorage(base: StoragePort, account: string): StoragePort {
+  return {
+    getItem: key => base.getItem(`${key}@${account}`),
+    setItem: (key, value) => base.setItem(`${key}@${account}`, value),
+  };
+}
+
+export function pendingStore(
+  base: Pick<Storage, 'length' | 'key' | 'getItem' | 'setItem' | 'removeItem'>,
+  account: string
+): PendingStore {
+  const prefix = `${ONLINE_KEYS.Pending}@${account}@`;
+  return {
+    visits: () =>
+      Array.from({ length: base.length }, (_, i) => base.key(i) ?? '')
+        .filter(key => key.startsWith(prefix))
+        .map(key => key.slice(prefix.length)),
+    read: visit => base.getItem(prefix + visit),
+    write: (visit, text) => (text ? base.setItem(prefix + visit, text) : base.removeItem(prefix + visit)),
+  };
 }
 
 /**

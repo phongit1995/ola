@@ -54,6 +54,11 @@ export interface ContentFilterSetting {
   bannedWords: string[]
 }
 
+export interface OlaFarmSetting {
+  enabled: boolean
+  kenExchangeEnabled: boolean
+}
+
 export interface SocialLimitTier {
   newChatsPerDay: number
   friendRequestsPerDay: number

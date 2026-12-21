@@ -15,8 +15,8 @@ function typedKen(text: string): number {
 
 /**
  * Diamonds only come from KEN, the Ola currency: a transfer form from the KEN wallet to the diamond wallet.
- * The form is complete but the transfer is not live yet: the server still has to debit KEN, so the button only
- * explains that it opens in a later version.
+ * The server debits KEN and adds the diamonds. Without a server farm, or while Ola keeps the exchange closed, the
+ * button only explains that it opens later.
  */
 export const gemsPanel: PanelDefinition = {
   title: () => t('gems.title'),
@@ -186,18 +186,29 @@ export const gemsPanel: PanelDefinition = {
     });
 
     const cost = gems * rate,
-      ready = gems > 0 && (ken === null || ken >= cost);
+      online = app.session.online,
+      arriving = online?.arriving ?? 0,
+      ready = gems > 0 && !arriving && (ken === null || ken >= cost);
     softButton(
       ctx,
       card,
       'gem-transfer',
-      gems > 0 ? t('gems.transferAmount', { ken: format(cost) }) : t('gems.transfer'),
+      arriving
+        ? t('gems.transferring')
+        : gems > 0
+          ? t('gems.transferAmount', { ken: format(cost) })
+          : t('gems.transfer'),
       0,
       layout.buttonY,
       layout.buttonWidth,
       layout.buttonHeight,
-      () => app.toast(t('gems.comingSoon')),
-      { primary: ready, size: 16 }
+      () => {
+        if (!online?.exchangeOpen) return app.toast(t('gems.comingSoon'));
+        if (gems <= 0) return app.toast(t('gems.minimum', { rate: format(rate) }));
+        if (ken !== null && ken < cost) return app.toast(t('gems.missingKen', { ken: format(cost - ken) }));
+        if (online.buyDiamonds(gems)) state.gemAmount = 0;
+      },
+      { primary: ready, size: 16, enabled: !arriving }
     );
     goldenIsland(ctx, card);
   },

@@ -35,7 +35,8 @@ export type KenTxType =
   | 'WORD_CHAIN_HINT'
   | 'WORD_CHAIN_GUESS'
   | 'MEGAPHONE'
-  | 'CHECKIN';
+  | 'CHECKIN'
+  | 'FARM_DIAMONDS';
 
 export interface KenTransaction {
   id: string;
