@@ -1,6 +1,6 @@
 import { LIVESTOCK_LAYOUT } from './LivestockLayout.constants';
 
-/** Fit whole resident cards in one row; swipe horizontally to reach the remaining slots. */
+/** One row of resident cards; swipe horizontally to reach the slots that do not fit. */
 export function livestockLayout(designWidth: number, frameWidth: number, frameHeight: number) {
   const unit = designWidth / Math.max(1, frameWidth),
     compact = frameWidth >= LIVESTOCK_LAYOUT.compactMinWidth && frameHeight < LIVESTOCK_LAYOUT.compactMaxHeight;
@@ -25,13 +25,19 @@ export function livestockLayout(designWidth: number, frameWidth: number, frameHe
       Math.round((contentWidth + gap) / (LIVESTOCK_LAYOUT.preferredCellWidth + gap))
     )
   );
-  const cellWidth = (contentWidth - (columns - 1) * gap) / columns;
-  const cellHeight = gridHeight;
+  // When a pen's slots do not all fit, the start of the next one shows that the row goes on.
+  const cellHeight = gridHeight,
+    small = cellHeight < LIVESTOCK_LAYOUT.sideHeight,
+    whole = (contentWidth - (columns - 1) * gap) / columns,
+    peeking = (contentWidth - columns * gap) / (columns + LIVESTOCK_LAYOUT.peek),
+    least = small ? Math.min(whole, LIVESTOCK_LAYOUT.sideWidth) : 0,
+    cellWidth = columns < LIVESTOCK_LAYOUT.maxColumns ? Math.max(least, peeking) : whole;
   return {
     unit,
     width,
     height,
     compact,
+    small,
     gap,
     contentWidth,
     gridTop,

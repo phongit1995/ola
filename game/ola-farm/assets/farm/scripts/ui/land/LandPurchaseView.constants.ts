@@ -5,7 +5,7 @@
 export const LAND_WIDE = {
   minWidth: 420,
   width: 540,
-  height: 288,
+  height: 304,
   /** From the left edge of the card to the middle of the picture. */
   picture: 142,
   pictureScale: 0.9,
@@ -21,7 +21,7 @@ export const LAND_WIDE = {
   offerY: 38,
   requirementY: 5,
   walletY: -26,
-  buttonsY: -97,
+  buttonsY: -93,
   /** Keeps the row out of the round corners of the paper. */
   buttonInset: 88,
   laterWidth: 150,
@@ -33,8 +33,7 @@ export const LAND_PICTURE = ['ExistingSoilLeft', 'ExistingSoilRight', 'NewGreenL
 /** Buttons keep this distance, both sides together, to the edges of the card; text a little less. */
 export const LAND_BUTTON_INSET = 68;
 export const LAND_TEXT_INSET = 50;
-/** The widest a price gets, and the room the coin takes left of it. */
-export const LAND_PRICE_WIDTH = 206;
-export const LAND_COIN_ROOM = 32;
+/** Between the coin and its price. */
+export const LAND_COIN_GAP = 6;
 /** A narrow card on a low screen leaves the picture out instead of shrinking everything. */
 export const LAND_BARE_HEIGHT = 330;

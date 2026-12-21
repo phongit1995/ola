@@ -189,7 +189,7 @@ export const quickSalePanel: PanelDefinition = {
         (i - (tabs.length - 1) / 2) * (tabWidth + 8),
         layout.tabsY,
         tabWidth,
-        40,
+        44,
         () => {
           state.inventoryTab = id;
           ctx.render();
@@ -200,9 +200,10 @@ export const quickSalePanel: PanelDefinition = {
     // A narrow phone gets one wide card per row: icon and name on top, two full-size buttons below.
     const columns = contentWidth >= 600 ? 3 : contentWidth >= 400 ? 2 : 1,
       single = columns === 1,
-      rowH = single ? 118 : 158,
+      rowH = single ? 122 : 162,
       top = layout.tabsY - 28,
-      bottom = -h / 2 + 24,
+      // Above the coloured rim, like the last row of every other list.
+      bottom = -h / 2 + 36,
       cw = contentWidth / columns;
     const list = ui.scroll(card, contentWidth * u, (top - bottom) * u, Math.ceil(items.length / columns) * rowH * u);
     list.scroll.node.setPosition(0, ((top + bottom) / 2) * u);
@@ -253,22 +254,22 @@ export const quickSalePanel: PanelDefinition = {
         PANEL_MUTED
       );
       const buttonY = -rowH / 2 + (single ? 30 : 34),
-        buttonW = (cw - (single ? 40 : 44)) / 2;
-      for (const [id, title, side, quantity] of [
-        [`sell-${suffix}`, t('sell.one'), -1, 1],
-        [`sell-all-${suffix}`, t('sell.all'), 1, count],
+        buttonW = (cw - (single ? 44 : 48)) / 2;
+      for (const [id, title, side, quantity, primary] of [
+        [`sell-${suffix}`, t('sell.one'), -1, 1, false],
+        [`sell-all-${suffix}`, t('sell.all'), 1, count, true],
       ] as const)
         softButton(
           ctx,
           cell,
           id,
           title,
-          side * (buttonW / 2 + 3),
+          side * (buttonW / 2 + 5),
           buttonY,
           buttonW,
-          40,
+          44,
           () => app.act({ type: 'sellItem', item: item.key, quantity }, 'Sao tien bay'),
-          { enabled: ctx.canAct && count > 0, primary: true }
+          { enabled: ctx.canAct && count > 0, primary }
         );
     });
     // Same place as the warehouse summary, above the tabs.

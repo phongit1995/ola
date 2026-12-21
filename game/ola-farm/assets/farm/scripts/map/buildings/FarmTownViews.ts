@@ -1,5 +1,5 @@
 import type { BuildingView, YardView, AnimalView, Site, HerdBadge, MachineBadge } from './FarmTownViews.types';
-import { YARD_PREFABS, HERD_STYLE } from './FarmTownViews.constants';
+import { YARD_PREFABS, HERD_STYLE, HERD_TAG, TAG_SCALE, TAG_TEXT_X } from './FarmTownViews.constants';
 import { PEN_CAPACITY_LIMIT } from '../../core/constants/HusbandryDefaults';
 import { penDefinition, machineSites } from '../../core/FarmCatalog';
 import { Node, instantiate, Color, UIOpacity, UITransform } from 'cc';
@@ -18,6 +18,12 @@ const dispose = (node: Node): void => {
   node.active = false;
   node.destroy();
 };
+
+/** Tags keep a readable size on screen while the map is zoomed out, without growing past the building they belong to. */
+function tagScale(displayScale: number, expanded: boolean): number {
+  const { least, most, onScreen } = expanded ? TAG_SCALE.open : TAG_SCALE.closed;
+  return Math.min(most, Math.max(least, onScreen / displayScale));
+}
 
 /** Separate yard front fences and stable residents share the map's ground-based painter order. */
 export class FarmTownViews {
@@ -240,13 +246,14 @@ export class FarmTownViews {
               ? t('map.penBusy', { count: busy })
               : t('herd.empty')
         : ready
-          ? `✓ ${ready}`
+          ? t('map.readyBadge', { count: ready })
           : hungry
             ? t('map.hungryBadge', { count: hungry })
             : busy
-              ? `… ${busy}`
+              ? t('map.busyBadge', { count: busy })
               : '+';
-      const { scale, w: badgeW, h: badgeH, y: badgeY } = this.badgeMetrics(yard.bounds, size, expanded, displayScale);
+      const { scale, w, h: badgeH, y: badgeY } = this.badgeMetrics(yard.bounds, size, expanded, displayScale),
+        badgeW = expanded ? w : Math.max(w, yard.label.string.length * HERD_TAG.letter + HERD_TAG.margin);
       yard.badge.getComponent(UITransform)!.setContentSize(badgeW, badgeH);
       yard.label.node.getComponent(UITransform)!.setContentSize(badgeW - 10, badgeH - 8);
       yard.label.fontSize = expanded ? 20 : 22;
@@ -323,15 +330,15 @@ export class FarmTownViews {
   }
 
   private machineBadgeMetrics(bounds: MapBounds, displayScale: number, expanded: boolean) {
-    const scale = expanded ? Math.min(1.8, Math.max(0.8, 0.9 / displayScale)) : 1;
+    const scale = tagScale(displayScale, expanded);
     const w = expanded ? 220 : 74,
       h = expanded ? 78 : 42;
     return { scale, w, h, x: (bounds.left + bounds.right) / 2, y: bounds.top + (h * scale) / 2 + 8 };
   }
 
   private badgeMetrics(bounds: MapBounds, size: number, expanded: boolean, displayScale: number) {
-    const scale = expanded ? Math.min(1.8, Math.max(0.8, 0.9 / displayScale)) : 1;
-    const w = expanded ? 160 : 74,
+    const scale = tagScale(displayScale, expanded);
+    const w = expanded ? 160 : HERD_TAG.width,
       h = expanded ? 66 : 42;
     const y = Math.max((expanded ? 110 : 105) * size, bounds.top * size + (h * scale) / 2 + 8);
     return { scale, w, h, y };
@@ -384,7 +391,7 @@ export class FarmTownViews {
         }
     }
     const badge = this.art.town(this.overlay, 'talk', 0, 0, 160, 66, 'HerdBadge-' + id);
-    const label = this.ui.text(badge, 'HerdState', '', 0, 5, 146, 52, 20, new Color(74, 54, 27));
+    const label = this.ui.text(badge, 'HerdState', '', TAG_TEXT_X, 5, 146, 52, 20, new Color(74, 54, 27));
     return {
       node,
       front,
@@ -413,7 +420,7 @@ export class FarmTownViews {
     const model = instantiate(this.prefab(site.prefab));
     node.addChild(model);
     const badge = this.art.town(this.overlay, 'talk', 0, 0, 220, 78, 'MachineBadge-' + site.key);
-    const label = this.ui.text(badge, 'FactoryState', '', 0, 5, 206, 66, 20, new Color(74, 54, 27));
+    const label = this.ui.text(badge, 'FactoryState', '', TAG_TEXT_X, 5, 206, 66, 20, new Color(74, 54, 27));
     const view = {
       node,
       label,

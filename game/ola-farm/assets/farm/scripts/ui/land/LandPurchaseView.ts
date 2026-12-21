@@ -1,14 +1,12 @@
 import { _decorator, Button, Component, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import { orderedCrops } from '../../core/FarmGame';
-import { formatWallet } from '../../core/Format';
 import type { AppFacade } from '../shared/AppFacade.types';
 import { t } from '../../core/i18n/I18n';
 import {
   LAND_BARE_HEIGHT,
   LAND_BUTTON_INSET,
-  LAND_COIN_ROOM,
+  LAND_COIN_GAP,
   LAND_PICTURE,
-  LAND_PRICE_WIDTH,
   LAND_TEXT_INSET,
   LAND_WIDE,
 } from './LandPurchaseView.constants';
@@ -38,6 +36,8 @@ export class LandPurchaseView extends Component {
   private authored = new Map<Node, LandPart>();
   /** The screen is too low for the picture. */
   private bare = false;
+  private offerWidth = 0;
+  private offerSize = 0;
 
   onEnable(): void {
     this.paintShield();
@@ -72,7 +72,7 @@ export class LandPurchaseView extends Component {
   }
 
   /** Fit the card into the given CSS pixels. Returns the scale left over when even that is too large. */
-  private arrange(maxWidth: number, maxHeight: number, priced: boolean): number {
+  private arrange(maxWidth: number, maxHeight: number): number {
     const card = this.capture(this.card),
       wide = maxHeight < card.height && maxWidth >= LAND_WIDE.minWidth,
       width = Math.min(wide ? LAND_WIDE.width : card.width, maxWidth),
@@ -129,13 +129,7 @@ export class LandPurchaseView extends Component {
       node.setPosition(own.x + offerX, wide ? y : own.y + (node.name === 'Eyebrow' ? -closer : closer));
       node.getComponent(UITransform)!.setContentSize(Math.min(own.width, room), own.height);
     }
-    // The coin stands beside the widest price, never under it.
-    const coin = this.capture(this.coin),
-      priceWidth = Math.min(LAND_PRICE_WIDTH, room - LAND_COIN_ROOM * 2);
-    if (priced)
-      this.offer.node.getComponent(UITransform)!.setContentSize(priceWidth, this.capture(this.offer.node).height);
-    this.coin.setPosition(offerX - (priceWidth + coin.width) / 2, wide ? LAND_WIDE.offerY : coin.y + closer);
-
+    this.offerWidth = Math.min(this.capture(this.offer.node).width, room);
     const buy = this.capture(this.buyButton),
       later = this.capture(this.laterButton),
       row = width - (wide ? LAND_WIDE.buttonInset : LAND_BUTTON_INSET),
@@ -147,6 +141,7 @@ export class LandPurchaseView extends Component {
     this.resize(this.buyButton, buyWidth, buyHeight);
     this.resize(this.buyFace.node, buyWidth, buyHeight);
     this.resize(this.laterButton, laterWidth, later.height);
+    this.resize(this.laterButton.getChildByName('ButtonFace')!, laterWidth, later.height);
     const buyTitle = this.capture(this.buyTitle.node);
     this.buyTitle.node.getComponent(UITransform)!.setContentSize(buyWidth - 24, buyTitle.height);
     return Math.min(1, maxHeight / height);
@@ -165,7 +160,7 @@ export class LandPurchaseView extends Component {
       affordable = available && game.state.coins >= field.price!,
       canBuy = app.session.canAct && affordable;
     const margin = this.screenMargin * 2,
-      fit = this.arrange(screenWidth - margin, screenHeight - margin, available);
+      fit = this.arrange(screenWidth - margin, screenHeight - margin);
     this.card.setScale(unit * fit, unit * fit, 1);
     // Fixed wording authored in the prefab, rewritten for the player's language.
     for (const [label, key] of [
@@ -182,7 +177,7 @@ export class LandPurchaseView extends Component {
     this.lock.active = !available && !this.bare;
     this.coin.active = available;
     this.offer.string = available
-      ? t('common.coins', { coins: formatWallet(field.price!) })
+      ? t('common.coins', { coins: field.price! })
       : belowLevel
         ? t('common.needLevel', { level: field.requiredLevel })
         : field.reason;
@@ -196,8 +191,19 @@ export class LandPurchaseView extends Component {
       : !app.session.canAct
         ? app.session.blockedMessage.replace(/\.$/, '')
         : available && !affordable
-          ? t('land.missingCoins', { coins: formatWallet(field.price! - game.state.coins) })
-          : t('land.balance', { coins: formatWallet(game.state.coins) });
+          ? t('land.missingCoins', { coins: field.price! - game.state.coins })
+          : belowLevel && field.price !== null
+            ? t('land.price', { coins: field.price })
+            : t('land.balance', { coins: game.state.coins });
+    if (available) {
+      const { x, y } = this.offer.node.position;
+      this.offerSize ||= this.offer.fontSize;
+      this.offer.fontSize = this.offerSize;
+      app.ui.centerPair(this.offer, this.coin, x, y, LAND_COIN_GAP, true, this.offerWidth);
+    } else {
+      this.offer.overflow = Label.Overflow.SHRINK;
+      this.offer.node.getComponent(UITransform)!.setContentSize(this.offerWidth, this.capture(this.offer.node).height);
+    }
     this.buyTitle.string = belowLevel
       ? t('land.reachLevel', { level: field.requiredLevel })
       : !available

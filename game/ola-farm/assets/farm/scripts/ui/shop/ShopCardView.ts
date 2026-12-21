@@ -1,4 +1,5 @@
 import { _decorator, Component, instantiate, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
+import { format } from '../../core/Format';
 import type { PanelContext } from '../shared/PanelContext.types';
 import type { ShopEntry } from './ShopView.types';
 
@@ -39,7 +40,7 @@ export class ShopCardView extends Component {
     this.quantity.string = entry.quantity;
     this.description.string = entry.description;
     this.description.node.active = entry.detail;
-    this.priceLabel.string = entry.coinPrice === undefined ? entry.label : String(entry.coinPrice);
+    this.priceLabel.string = entry.coinPrice === undefined ? entry.label : format(entry.coinPrice);
     this.lock.active = entry.locked;
     this.coin.node.active = entry.coinPrice !== undefined;
 
@@ -53,7 +54,12 @@ export class ShopCardView extends Component {
     };
     label(this.title, 12);
     label(this.priceLabel, 11);
-    label(this.description, 10);
+    label(this.description, 11);
+    label(this.quantity, 11);
+    // A price that cannot be paid now is grey, like every other button that waits.
+    this.priceBackground.grayscale = !entry.enabled;
+    // A finished building has nothing to buy, so its note is plain text rather than a button.
+    this.priceBackground.node.active = entry.coinPrice !== undefined || entry.enabled || entry.locked;
     const titleTransform = this.title.node.getComponent(UITransform)!,
       authoredTitleHeight = titleTransform.height;
     titleTransform.height = Math.max(titleTransform.height, 16 * cssUnit);
@@ -104,7 +110,7 @@ export class ShopCardView extends Component {
       descriptionTransform.height = descriptionHeight;
       this.description.node.setPosition(this.description.node.position.x, descriptionY);
       const modelHeight =
-        ((entry.detail ? (compact ? 24 : 64) : compact ? 66 : 94) *
+        ((entry.detail ? (compact ? 36 : 64) : compact ? 66 : 94) *
           cssUnit *
           this.model.getComponent(UITransform)!.height) /
         130;

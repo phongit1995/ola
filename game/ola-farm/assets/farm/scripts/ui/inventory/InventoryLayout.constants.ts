@@ -10,22 +10,28 @@ export const INVENTORY_LAYOUT = {
   buttonInset: 4,
   shortHeight: 420,
   summaryTop: 62,
-  tabsTop: 92,
-  tabHeight: 36,
-  gridTop: 114,
-  footerHeight: 114,
-  shortFooterHeight: 90,
+  tabsTop: 95,
+  tabHeight: 44,
+  gridTop: 121,
+  footerHeight: 122,
+  shortFooterHeight: 96,
   footerBottom: 40,
+  /** How far the frame reaches below the list, so a cut row ends inside its rounded corners. */
+  gridFrameBottom: 11,
   hintOffset: 36,
   buttonHeight: 44,
-  preferredCellWidth: 75,
+  /** Wide enough for a long name on two lines. */
+  preferredCellWidth: 88,
   minColumns: 3,
   maxColumns: 8,
-  rowHeight: 96,
+  rowHeight: 104,
   /** Two rows fill a short window's grid, down to the height a card needs. */
-  shortRowHeight: 80,
-  minRowHeight: 72,
+  shortRowHeight: 82,
+  minRowHeight: 74,
 } as const;
+
+/** The name under an item, in CSS pixels: room for two lines, never shrunk below what a phone can show. */
+export const STOCK_NAME = { size: 11.5, line: 1.12, height: 28, icon: 52 } as const;
 
 /** The sale dialog on a short screen: distances from the top of the card, at the lowest height it has to fit. */
 export const SHORT_SALE = {

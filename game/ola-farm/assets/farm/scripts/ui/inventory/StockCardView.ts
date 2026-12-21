@@ -4,6 +4,7 @@ import { format } from '../../core/Format';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { stockIcon } from '../../render/Icons';
+import { STOCK_NAME } from './InventoryLayout.constants';
 import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
 
 const FULL = new Color(255, 255, 255, 255),
@@ -36,25 +37,43 @@ export class StockCardView extends AuthoredUiView {
       ctx.state.saleQuantity = 1;
       ctx.app.open('inventory-item');
     });
-    this.icon(this.product, ctx.art, stockIcon(ctx.art, item), 0, 12, Math.min(50, columnWidth - 26), unit);
+    // The name takes up to two lines at the bottom and the picture what is left above it.
+    const nameHeight = STOCK_NAME.height,
+      bottom = -rowHeight / 2 + 3,
+      room = rowHeight - 6 - nameHeight,
+      iconY = bottom + nameHeight + room / 2,
+      badgeY = bottom + nameHeight + 11;
+    this.icon(
+      this.product,
+      ctx.art,
+      stockIcon(ctx.art, item),
+      0,
+      iconY,
+      Math.min(STOCK_NAME.icon, room - 2, columnWidth - 26),
+      unit
+    );
     // Items not in stock stay visible for discovery but fade out and drop their badge.
     const count = ctx.game.quantity(item.key),
       digits = format(count).length,
       badgeWidth = Math.max(26, 14 + digits * 8);
     this.product.color = count > 0 ? FULL : FADED;
     this.badge.active = this.count.node.active = count > 0;
-    this.place(this.badge, columnWidth * 0.22, -6, badgeWidth, 26, unit);
-    this.text(this.count, format(count), columnWidth * 0.22, -6, badgeWidth, 22, digits > 3 ? 11 : 13, unit);
+    this.place(this.badge, columnWidth * 0.22, badgeY, badgeWidth, 26, unit);
+    this.text(this.count, format(count), columnWidth * 0.22, badgeY, badgeWidth, 22, digits > 3 ? 11 : 13, unit);
     this.text(
       this.itemName,
-      item.name,
+      // A note in brackets takes the second line whole.
+      item.name.replace(' (', '\n('),
       0,
-      -rowHeight / 2 + 16,
-      columnWidth - 6,
-      20,
-      12,
+      bottom + nameHeight / 2,
+      columnWidth - 4,
+      nameHeight,
+      STOCK_NAME.size,
       unit,
       count > 0 ? PANEL_BROWN : PANEL_MUTED
     );
+    this.itemName.enableWrapText = true;
+    this.itemName.overflow = Label.Overflow.SHRINK;
+    this.itemName.lineHeight = this.itemName.fontSize * STOCK_NAME.line;
   }
 }

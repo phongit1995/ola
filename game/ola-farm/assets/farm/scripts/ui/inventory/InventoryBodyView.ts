@@ -10,14 +10,19 @@ import {
   Size,
   Sprite,
   SpriteFrame,
+  UITransform,
   Vec2,
   view,
 } from 'cc';
 import { format } from '../../core/Format';
+import { Ui } from '../../render/Ui';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
 import { inventoryLayout } from './InventoryLayout';
+import { INVENTORY_LAYOUT } from './InventoryLayout.constants';
+import { softFace } from './SoftUi';
+import { GRID_FRAME } from './SoftUi.constants';
 import { StockCardView } from './StockCardView';
 import { t } from '../../core/i18n/I18n';
 
@@ -111,8 +116,13 @@ export class InventoryBodyView extends AuthoredUiView {
     this.gridFrame ??= gridSprite.spriteFrame;
     if (this.gridFrame) gridSprite.spriteFrame = squareTopFrame(this.gridFrame);
     const frameTop = layout.tabsY - layout.tabHeight / 2,
-      frameBottom = layout.gridY - layout.gridHeight / 2 - 6;
-    this.place(this.grid, 0, (frameTop + frameBottom) / 2, contentWidth + 12, frameTop - frameBottom, u);
+      frameBottom = layout.gridY - layout.gridHeight / 2 - INVENTORY_LAYOUT.gridFrameBottom;
+    // Drawn at the shared frame scale and tinted like the open tab, so tab and list read as one sheet.
+    this.place(this.grid, 0, (frameTop + frameBottom) / 2, contentWidth + 6, frameTop - frameBottom, u);
+    const sheet = this.grid.getComponent(UITransform)!;
+    sheet.setContentSize(sheet.width / GRID_FRAME.scale, sheet.height / GRID_FRAME.scale);
+    this.grid.setScale(GRID_FRAME.scale, GRID_FRAME.scale, 1);
+    gridSprite.color = GRID_FRAME.tint;
     // Owned items first, each group in catalog order.
     const items = game
         .stock(tab)
@@ -162,7 +172,10 @@ export class InventoryBodyView extends AuthoredUiView {
     if (!layout.short) this.text(this.hint, t('stock.hint'), 0, layout.hintY, w - 60, 20, 13, u);
     this.place(this.quickSale, 0, layout.buttonY, layout.buttonWidth, layout.buttonHeight, u);
     // The only button on this screen uses the primary green frame so it does not read as disabled.
-    this.stateFrame(this.quickSale.getComponent(Sprite)!, ctx.art.frame('island-ui/green'));
+    // It is drawn on a child at the shared frame scale, so its corners match the buttons of the other dialogs.
+    this.quickSale.getComponent(Sprite)!.enabled = false;
+    this.quickSale.getChildByName('Face')?.destroy();
+    softFace(ctx, this.quickSale, 'green', layout.buttonWidth, layout.buttonHeight, u).setSiblingIndex(0);
     this.text(
       this.quickSaleTitle,
       t('stock.quickSale'),
@@ -174,6 +187,7 @@ export class InventoryBodyView extends AuthoredUiView {
       u,
       Color.WHITE
     );
+    Ui.outline(this.quickSaleTitle);
     this.bind(ctx.ui, this.quickSale, 'inventory-sales', () => ctx.app.open('inventory-sales'));
     ctx.adoptScroll(this.scroll);
   }

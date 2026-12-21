@@ -2,4 +2,5 @@
 export const PLOT_FOOTER_TOP = 184;
 
 export const FOOTER_BOTTOM = 8,
-  FOOTER_MAX_WIDTH = 1000;
+  /** All eight crops side by side on a wide screen. */
+  FOOTER_MAX_WIDTH = 1184;

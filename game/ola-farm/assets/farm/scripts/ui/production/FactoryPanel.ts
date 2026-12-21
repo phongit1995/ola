@@ -9,14 +9,17 @@ import { rememberProductionTarget, returnToProduction } from './ProductionNaviga
 import { PANEL_BROWN as brown, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
 import { factoryLayout } from './FactoryLayout';
 import {
+  FACTORY_LAYOUT,
   QUEUE_BOOST_GAP,
   QUEUE_BOOST_HEIGHT,
+  QUEUE_PEEK,
   QUEUE_ROW_TOP,
   QUEUE_SLOT_GAP,
   QUEUE_SLOT_MAX,
   QUEUE_SLOT_SIZE,
 } from './FactoryLayout.constants';
 import { PANEL_BOOST_SCALE } from './FactoryPanel.constants';
+import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { t } from '../../core/i18n/I18n';
 
@@ -86,21 +89,7 @@ export const factoryPanel: PanelDefinition = {
             : id === 'pin-recipe' || id === 'factory-production-return'
               ? v.pin
               : v.element(parent, id);
-      return v.action(
-        node,
-        ui,
-        art,
-        id,
-        title,
-        x,
-        y,
-        width,
-        height,
-        u,
-        action,
-        enabled,
-        key === 'green' && !enabled ? 'info' : key
-      );
+      return v.action(node, ui, art, id, title, x, y, width, height, u, action, enabled, key);
     };
     const all = v.place(
       v.element(card, 'all-buildings'),
@@ -114,8 +103,7 @@ export const factoryPanel: PanelDefinition = {
     v.bind(ui, all, 'all-buildings', () => app.open('industries'));
     text(all, 'Title', t('factory.back'), 0, 0, 46, 28, 12);
     const wait = (seconds: number): string =>
-      t('time.seconds', { count: Math.max(0, Math.ceil(seconds / ctx.speed)) }) +
-      (ctx.speed === 1 ? '' : ` · ${ctx.speed}×`);
+      countdown(seconds / ctx.speed) + (ctx.speed === 1 ? '' : ` · ${ctx.speed}×`);
     const product = (id: number) => {
       const r = game.product(id);
       if (!r) throw Error('Công thức không hợp lệ: ' + id);
@@ -128,7 +116,12 @@ export const factoryPanel: PanelDefinition = {
     const inputs = recipeInputs(r),
       enough = game.has(inputs),
       unlock = game.recipeUnlockStatus(r.id);
-    const queueWidth = split ? Math.max(236, w * 0.44) : w;
+    const queueWidth = split
+      ? Math.max(
+          FACTORY_LAYOUT.queueMinWidth,
+          Math.min(Math.max(FACTORY_LAYOUT.queueWidth, w * 0.44), w - FACTORY_LAYOUT.recipeWidth - 18)
+        )
+      : w;
     const workspaceWidth = split ? w - queueWidth - 18 : w;
     const workspaceX = split ? left + queueWidth + 18 + workspaceWidth / 2 : 0;
     // The queue row opens the panel. Finished batches come first (tap to collect them all), then the running job,
@@ -147,14 +140,14 @@ export const factoryPanel: PanelDefinition = {
       slotCount = ready + queueLimit;
     const slots = v.queueSlotNodes(slotCount);
     const boostRow = v.resetBoostRow();
-    // Slots that all fit stretch to fill the row (up to QUEUE_SLOT_MAX); when some overflow, size them so the
-    // last visible one is cut in half, a hint that the row scrolls.
+    // Slots that all fit stretch to fill the row (up to QUEUE_SLOT_MAX); when some overflow, the start of the next
+    // one shows and a bar under the row says how far it goes.
     const slotGap = QUEUE_SLOT_GAP,
       fit = queueWidth / (QUEUE_SLOT_SIZE + slotGap),
       slotSize =
         slotCount <= fit
           ? Math.min(QUEUE_SLOT_MAX, queueWidth / slotCount - slotGap)
-          : queueWidth / (Math.floor(fit) + 0.5) - slotGap,
+          : Math.min(QUEUE_SLOT_MAX, queueWidth / (Math.floor(fit) + QUEUE_PEEK) - slotGap),
       rowHeight = slotSize + QUEUE_BOOST_GAP + QUEUE_BOOST_HEIGHT,
       rowTop = h / 2 - QUEUE_ROW_TOP,
       rowY = rowTop - rowHeight / 2,
@@ -162,8 +155,18 @@ export const factoryPanel: PanelDefinition = {
       boostY = -rowHeight / 2 + QUEUE_BOOST_HEIGHT / 2,
       // A row that fits sits centred; an overflowing one starts at the left edge.
       rowOffset = Math.max(0, (queueWidth - slotCount * (slotSize + slotGap)) / 2);
+    // With no job there are no buttons under the row, so its bar moves up to the slots.
+    const cueLift = selected.job || selected.waiting.length ? 0 : QUEUE_BOOST_GAP + QUEUE_BOOST_HEIGHT;
     // Extra height above and below keeps the cancel badges, which overhang the slot corners, inside the mask.
-    v.resizeQueue(left + queueWidth / 2, rowY, queueWidth, rowHeight + 24, slotCount * (slotSize + slotGap), u);
+    v.resizeQueue(
+      left + queueWidth / 2,
+      rowY,
+      queueWidth,
+      rowHeight + 24,
+      slotCount * (slotSize + slotGap),
+      u,
+      cueLift
+    );
     for (let index = 0; index < slotCount; index++) {
       const slotView = slots[index].getComponent(FactoryQueueSlotView)!,
         slotX = rowOffset + slotGap / 2 + index * (slotSize + slotGap) + slotSize / 2;
@@ -252,7 +255,7 @@ export const factoryPanel: PanelDefinition = {
           'BoostCaption',
           t('boost.finishJob'),
           0,
-          9 * u,
+          11 * u,
           (slotSize - 12) * u,
           16 * u,
           11 * u,
@@ -261,10 +264,10 @@ export const factoryPanel: PanelDefinition = {
         const label = ui.text(
           pill,
           'Title',
-          String(boostPrice),
+          format(boostPrice),
           // "N" ends just left of centre and the gem sits just right of it, so the pair reads as one centred group.
           -(slotSize / 4 + 1) * u,
-          -8 * u,
+          -9 * u,
           (slotSize / 2 - 6) * u,
           18 * u,
           13 * u,
@@ -273,7 +276,7 @@ export const factoryPanel: PanelDefinition = {
         label.horizontalAlign = Label.HorizontalAlign.RIGHT;
         label.overflow = Label.Overflow.SHRINK;
         if (art.shopFont) label.font = art.shopFont;
-        art.plot(pill, 'gem', 10 * u, -9 * u, 15 * u, 15 * u, 'Gem');
+        art.plot(pill, 'gem', 10 * u, -10 * u, 15 * u, 15 * u, 'Gem');
         const target = job.id;
         ui.bindButton(
           pill,
@@ -343,8 +346,8 @@ export const factoryPanel: PanelDefinition = {
     } else {
       item(content, r.image, 28, -heroHeight / 2, 54, 'RecipeHero');
       const quantity = recipeOutputs(r).reduce((n, output) => n + output.quantity, 0);
-      skin(content, 'shopQuantity', 44, -heroHeight / 2 - 20, 26, 15, 'RecipeQuantityBackground');
-      text(content, 'RecipeQuantity', `×${quantity}`, 44, -heroHeight / 2 - 20, 24, 15, 10, Color.WHITE);
+      skin(content, 'shopQuantity', 44, -heroHeight / 2 - 20, 28, 16, 'RecipeQuantityBackground');
+      text(content, 'RecipeQuantity', `×${quantity}`, 44, -heroHeight / 2 - 20, 24, 15, 11, Color.WHITE);
       const titleWidth = workspaceWidth - 134,
         titleX = 65 + titleWidth / 2;
       text(
@@ -433,7 +436,7 @@ export const factoryPanel: PanelDefinition = {
         -contentHeight + 9,
         workspaceWidth - 4,
         18,
-        10,
+        11,
         muted
       );
     }

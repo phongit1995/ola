@@ -10,5 +10,11 @@ export const READY_BUBBLE = {
   compactIconScale: 1.35,
 } as const;
 
+/** Finger targets of "Chín ngay" and "Hủy": width, height and offset from the middle of each. They meet, never overlap. */
+export const GROWING_TOUCH = {
+  finish: [224, 88, -4, 14],
+  cancel: [84, 112, 6, -10],
+} as const;
+
 /** How far the growing bubble and its buttons reach from its centre, with a small margin, in design units. */
-export const GROWING_BUBBLE = { left: 126, right: 196 } as const;
+export const GROWING_BUBBLE = { left: 126, right: 202 } as const;

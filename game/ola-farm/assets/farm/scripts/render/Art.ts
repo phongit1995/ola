@@ -1,11 +1,5 @@
 import type { ArtFonts, ArtLoadProgress } from './types/Art.types';
-import {
-  TOWN_UI_PREFIX,
-  PLOT_UI_PREFIX,
-  ISLAND_UI_PREFIX,
-  TEXT_FONT,
-  CARD_CORNER_SHARE,
-} from './constants/Art.constants';
+import { TOWN_UI_PREFIX, PLOT_UI_PREFIX, ISLAND_UI_PREFIX, TEXT_FONT, FRAME_SCALE } from './constants/Art.constants';
 import {
   resources,
   assetManager,
@@ -257,26 +251,25 @@ export class Art {
   }
 
   /**
-   * The white card at any size. Its corners are drawn for a large tile and squash into an oval on a button or a row,
-   * so the picture sits on a child that shrinks as a whole. Follows later resizes of the returned node.
+   * One frame for every white card, row and second button of a dialog: the same border and corners at any size.
+   * The artwork is drawn on a child that shrinks as a whole. Follows later resizes of the returned node.
    */
   card(parent: Node, x: number, y: number, width: number, height: number, name: string): Node {
+    return this.framed(parent, 'info', x, y, width, height, name);
+  }
+
+  /** Island artwork at the scale of the dialogs drawn in CSS pixels, so its corners match theirs. */
+  framed(parent: Node, key: string, x: number, y: number, width: number, height: number, name: string): Node {
     const node = new Node(name);
     node.layer = Layers.Enum.UI_2D;
     parent.addChild(node);
     node.setPosition(x, y);
     const area = node.addComponent(UITransform);
     area.setContentSize(width, height);
-    const face = this.island(node, 'card', 0, 0, width, height, 'Face');
-    const [left, bottom, right, top] = this.islandUi.images.card.border;
-    const fit = (): void => {
-      const scale = Math.min(
-        1,
-        (CARD_CORNER_SHARE * Math.min(area.width, area.height)) / Math.max(left + right, bottom + top)
-      );
-      face.setScale(scale, scale, 1);
-      face.getComponent(UITransform)!.setContentSize(area.width / scale, area.height / scale);
-    };
+    const face = this.island(node, key, 0, 0, width, height, 'Face');
+    face.setScale(FRAME_SCALE, FRAME_SCALE, 1);
+    const fit = (): void =>
+      face.getComponent(UITransform)!.setContentSize(area.width / FRAME_SCALE, area.height / FRAME_SCALE);
     node.on(Node.EventType.SIZE_CHANGED, fit);
     fit();
     return node;

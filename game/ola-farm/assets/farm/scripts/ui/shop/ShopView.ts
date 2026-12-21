@@ -17,6 +17,7 @@ import { ShopCardView } from './ShopCardView';
 import { productionReturnLabel, returnToProduction } from '../production/ProductionNavigation';
 import type { ShopEntry, AuthoredNode } from './ShopView.types';
 import { t } from '../../core/i18n/I18n';
+import { SHOP_PEEK, SHOP_SQUEEZE } from './ShopPanel.constants';
 
 const { ccclass, property, executeInEditMode } = _decorator;
 
@@ -41,7 +42,7 @@ export class ShopView extends Component {
   @property portraitCardHeight = 190;
   @property portraitHeaderHeight = 60;
   @property compactCardWidth = 120;
-  @property compactCardHeight = 145;
+  @property compactCardHeight = 160;
   @property compactHeaderHeight = 52;
 
   private authored = new Map<Node, AuthoredNode>();
@@ -83,6 +84,16 @@ export class ShopView extends Component {
     return value;
   }
 
+  /** On a phone, cards take the width that ends the row on the edge of the next one. */
+  private cardWidth(width: number, scale: number, screen: number, count: number, phone: boolean): number {
+    const gap = this.cardGap * scale,
+      row = screen - this.cardPadding * scale,
+      visible = row / (width + gap);
+    if (!phone || count <= visible) return width;
+    const whole = Math.max(1, Math.floor(visible - SHOP_PEEK + SHOP_SQUEEZE));
+    return row / (whole + SHOP_PEEK) - gap;
+  }
+
   render(ctx: PanelContext, entries: ShopEntry[]): void {
     if (!this.cardPrefab || !this.scroll?.content) throw Error('Shop prefab chưa liên kết đủ ShopCard và ScrollView.');
     const { width: w, height: h, app, state, ui } = ctx,
@@ -102,7 +113,7 @@ export class ShopView extends Component {
       : compact
         ? (this.compactCardWidth * cssRatio) / source.width
         : h / 1080;
-    const cardWidth = source.width * scale,
+    const cardWidth = this.cardWidth(source.width * scale, scale, w, entries.length, portrait || compact),
       cardHeight = portrait
         ? this.portraitCardHeight * cssRatio
         : compact
@@ -139,16 +150,19 @@ export class ShopView extends Component {
       tab.setScale(headerScale, headerScale, 1);
       tab.setPosition(x, bodyTop + headerHeight / 2);
       size(tab, Math.max(touch, tabWidth - 9 * headerScale) / headerScale, Math.max(touch, headerHeight) / headerScale);
+      let lift = 0;
       for (const label of tab.getComponentsInChildren(Label)) {
         label.fontSize = Math.max(this.labelSizes.get(label)!, (12 * cssRatio) / headerScale);
         label.lineHeight = label.fontSize * 1.08;
         const transform = label.node.getComponent(UITransform)!,
           original = this.original(label.node);
         transform.height = Math.max(original.height, (16 * cssRatio) / headerScale);
-        label.node.setPosition(
-          original.x,
-          Math.max(original.y, -this.headerHeight / 2 + transform.height / 2 + (2 * cssRatio) / headerScale)
+        const y = Math.max(
+          original.y,
+          -this.headerHeight / 2 + transform.height / 2 + ((state.shopTab === key ? 2 : 6) * cssRatio) / headerScale
         );
+        label.node.setPosition(original.x, y);
+        lift = y - original.y;
       }
       const prefix = key === 'animals' ? 'Animal' : 'Building';
       for (const selected of [false, true]) {
@@ -173,7 +187,11 @@ export class ShopView extends Component {
         (authoredIcon.scaleY / authoredStateScale) * factor,
         1
       );
-      icon.setPosition(authoredIcon.x, authoredIcon.y + authoredIcon.height * 0.25 * (factor - authoredStateScale));
+      // The picture rises with the title, which would otherwise be written over it.
+      icon.setPosition(
+        authoredIcon.x,
+        authoredIcon.y + lift + authoredIcon.height * 0.25 * (factor - authoredStateScale)
+      );
       tab.off(Button.EventType.CLICK);
       ui.bindButton(tab, 'shop-tab-' + key, () => {
         this.scroll.scrollToOffset(new Vec2(), 0);

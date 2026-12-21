@@ -1,8 +1,9 @@
-import { Color, Label, LabelOutline, Node, view } from 'cc';
+import { Color, Label, Node, Sprite, view } from 'cc';
+import { Ui } from '../../render/Ui';
 import { inventoryLayout } from './InventoryLayout';
-import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
+import { PANEL_BROWN, PANEL_DISABLED } from '../shared/PanelPalette.constants';
 import type { PanelContext } from '../shared/PanelContext.types';
-import { FACE_SCALE, PRIMARY_OUTLINE } from './SoftUi.constants';
+import { FACE_SCALE } from './SoftUi.constants';
 
 /** Small-corner Golden Island buttons and cards for code-built panels in the warehouse frame (sale, diamonds). */
 
@@ -24,8 +25,6 @@ export function fitLine(label: Label): void {
   label.overflow = Label.Overflow.SHRINK;
 }
 
-const DISABLED_TITLE = new Color(PANEL_MUTED.r, PANEL_MUTED.g, PANEL_MUTED.b, 140);
-
 /** Island artwork behind a card or button, scaled like the factory's so its corners stay small. */
 export function softFace(ctx: PanelContext, parent: Node, key: string, width: number, height: number, u: number): Node {
   const face = ctx.art.island(parent, key, 0, 0, width / FACE_SCALE, height / FACE_SCALE, 'Face');
@@ -35,7 +34,7 @@ export function softFace(ctx: PanelContext, parent: Node, key: string, width: nu
 
 /**
  * A factory-style button in CSS pixels: green or white (`info`) artwork with small corners and a one-line title.
- * A disabled green button turns white, and a disabled white one fades its title, as in the factory dialog.
+ * A button that cannot be pressed turns grey, as on every other panel.
  */
 export function softButton(
   ctx: PanelContext,
@@ -51,9 +50,10 @@ export function softButton(
 ): Node {
   const u = saleLayout(ctx).unit,
     enabled = options.enabled ?? true,
-    primary = (options.primary ?? false) && enabled;
+    primary = options.primary ?? false;
   const node = ctx.ui.node(parent, id, x * u, y * u, width * u, height * u);
-  softFace(ctx, node, primary ? 'green' : 'info', width, height, u);
+  const face = softFace(ctx, node, primary ? 'green' : 'info', width, height, u);
+  face.getComponent(Sprite)!.grayscale = !enabled;
   const label = ctx.ui.text(
     node,
     'Title',
@@ -63,13 +63,9 @@ export function softButton(
     (width - 12) * u,
     (height - 6) * u,
     (options.size ?? 15) * u,
-    primary ? Color.WHITE : enabled ? PANEL_BROWN : DISABLED_TITLE
+    primary ? Color.WHITE : enabled ? PANEL_BROWN : PANEL_DISABLED
   );
   fitLine(label);
-  if (primary) {
-    const outline = label.node.addComponent(LabelOutline);
-    outline.color = PRIMARY_OUTLINE;
-    outline.width = 2;
-  }
+  if (primary) Ui.outline(label, enabled);
   return ctx.ui.bindButton(node, id, action, enabled);
 }

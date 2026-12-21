@@ -20,10 +20,18 @@ export function currentLocale(): Locale {
   return current;
 }
 
+/** Whole numbers grouped the local way: 7.800 in Vietnamese, 7,800 in English. */
+export function localNumber(n: number): string {
+  return Math.floor(n).toLocaleString(current === 'en' ? 'en-US' : 'vi-VN');
+}
+
+/** A number in a sentence reads like every other number on screen. */
+const written = (value: string | number): string => (typeof value === 'number' ? localNumber(value) : value);
+
 /** The sentence for `key` in the current language, with `{name}` placeholders filled from `params`. */
 export function t(key: StringKey, params?: StringParams): string {
   const template = TABLES[current][key] ?? STRINGS_VI[key];
   return params
-    ? template.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match))
+    ? template.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? written(params[name]) : match))
     : template;
 }

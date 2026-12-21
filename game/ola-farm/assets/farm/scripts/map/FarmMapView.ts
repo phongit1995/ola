@@ -1,6 +1,19 @@
-import type { ScreenPoint, MapTarget, BuildingTarget, MapCallbacks, MapSetup } from './types/FarmMapView.types';
+import type {
+  ScreenPoint,
+  MapTarget,
+  BuildingTarget,
+  MapCallbacks,
+  MapSetup,
+  HomeFit,
+} from './types/FarmMapView.types';
 import { FIELD_COUNT, LIVESTOCK_CELLS, LIVESTOCK_FIRST_CELL } from './constants/MapLayout.constants';
-import { GRASS_TILE, GRASS_TEXTURE, MAX_MARGIN_TREES, MAX_MARGIN_ROCKS } from './constants/FarmMapView.constants';
+import {
+  EFFECT,
+  GRASS_TILE,
+  GRASS_TEXTURE,
+  MAX_MARGIN_TREES,
+  MAX_MARGIN_ROCKS,
+} from './constants/FarmMapView.constants';
 import { runtimeConfig } from '../core/FarmRuntime';
 import { penDefinition, penBuildingId, penPlotId } from '../core/FarmCatalog';
 import {
@@ -77,7 +90,7 @@ export class FarmMapView extends Component {
   private canAnimate: () => boolean = () => true;
   private presentationTime = 0;
   private callbacks!: MapCallbacks;
-  private inset = { top: 0, bottom: 0 };
+  private inset: MapSetup['inset'] = { top: 0, bottom: 0, buttonsTop: 0, buttonsWidth: 0 };
   private layout!: FarmMapLayout;
   private staticRoot!: Node;
   private liveRoot!: Node;
@@ -565,7 +578,7 @@ export class FarmMapView extends Component {
   }
 
   /** Fit fields, yards, house and barn; the surrounding workshops remain reachable by panning. */
-  private homeFit(): { zoom: number; bounds: MapBounds } {
+  private homeFit(): HomeFit {
     const game = this.getGame();
     const active = this.model
       .plotPositions()
@@ -584,15 +597,26 @@ export class FarmMapView extends Component {
       .filter(t => FARM_LAYOUT.buildings.some(b => b.id === t.buildingId && b.kind === 'facility'))
       .map(t => ({ width: t.w, height: t.h, matrix: [1, 0, 0, 1, t.x, t.y] }));
     const b = this.model.widgetBounds([...active, ...buildings]);
-    const free = this.height - this.inset.top - this.inset.bottom;
-    const zoom = Math.min(
-      this.camera.maxZoom,
-      Math.min(
-        this.width / (b.right - b.left + this.runtime.camera.homePadding),
-        free / (b.top - b.bottom + this.runtime.camera.homePadding)
-      ) / this.camera.scale
-    );
-    return { zoom, bounds: b };
+    const { inset, runtime } = this,
+      boxWidth = b.right - b.left + runtime.camera.homePadding,
+      boxHeight = b.top - b.bottom + runtime.camera.homePadding,
+      // The free part of the screen, by what is reserved at the bottom and on the right.
+      fitIn = (bottom: number, right: number): HomeFit => {
+        const scale = Math.min((this.width - right) / boxWidth, (this.height - inset.top - bottom) / boxHeight);
+        return {
+          zoom: Math.min(this.camera.maxZoom, scale / this.camera.scale),
+          bounds: b,
+          offsetX: -right / 2,
+          offsetY: (bottom - inset.top) / 2,
+        };
+      },
+      whole = fitIn(inset.bottom, 0),
+      lowest = this.height / 2 + whole.offsetY - ((b.top - b.bottom) / 2) * whole.zoom * this.camera.scale;
+    if (lowest >= inset.buttonsTop) return whole;
+    // Beds under the button column could not be tapped: use the space above it or beside it, whichever is larger.
+    const above = fitIn(inset.buttonsTop, 0),
+      beside = fitIn(inset.bottom, inset.buttonsWidth);
+    return above.zoom > beside.zoom ? above : beside;
   }
 
   /** Opening view of the central fields and yards, centered in the free area. */
@@ -601,13 +625,14 @@ export class FarmMapView extends Component {
     // A saved pen/facility may have moved since the previous fit. Refresh its limit and reach
     // only when returning home, never while the player's held building is being dragged.
     if (Math.abs(this.homeFit().zoom - this.camera.minZoom) > 1e-8) this.buildScenery();
-    const { zoom, bounds: b } = this.homeFit();
+    const { zoom, bounds: b, offsetX, offsetY } = this.homeFit();
     this.camera.lookAt(
       (b.left + b.right) / 2,
       (b.top + b.bottom) / 2,
       Math.max(this.camera.minZoom, zoom),
       'home',
-      (this.inset.bottom - this.inset.top) / 2
+      offsetY,
+      offsetX
     );
   }
 
@@ -717,8 +742,8 @@ export class FarmMapView extends Component {
       halfH = this.height / s / 2;
     const home = this.homeFit(),
       homeScale = home.zoom * camera.scale;
-    const homeX = (home.bounds.left + home.bounds.right) / 2;
-    const homeY = (home.bounds.bottom + home.bounds.top) / 2 - (this.inset.bottom - this.inset.top) / (2 * homeScale);
+    const homeX = (home.bounds.left + home.bounds.right) / 2 - home.offsetX / homeScale;
+    const homeY = (home.bounds.bottom + home.bounds.top) / 2 - home.offsetY / homeScale;
     // Allow the fitted farm to center in the HUD's free area. A view-sized reach alone locks pan
     // on short screens, pushing the upper yard under the HUD after the neighborhood grows.
     const reachW = halfW + Math.abs(homeX - cx),
@@ -801,8 +826,11 @@ export class FarmMapView extends Component {
   effect(text: string, id: number): void {
     const p = this.model.plotPositions().find(position => position.plot.id === id);
     if (!p) return;
-    const scale = this.camera.displayScale;
-    const label = this.ui.text(this.world, 'PlotFeedback', text, p.x, p.y + 45, 180, 65, 34);
+    const scale = this.camera.displayScale,
+      // A cost rises under the plot's bubble, which shows the time from the same moment; a yield rises over the bed.
+      cost = text.startsWith('-'),
+      from = cost ? p.y + p.h / 2 - EFFECT.costFrom / scale : p.y + 45;
+    const label = this.ui.text(this.world, 'PlotFeedback', text, p.x, from, 180, 65, 34);
     label.font = this.art.plotFont;
     label.color = Color.WHITE;
     // Cost and harvest feedback stays legible at the opening view as well as when zoomed in.
@@ -810,7 +838,7 @@ export class FarmMapView extends Component {
     const opacity = label.node.addComponent(UIOpacity);
     tween(opacity).to(1.5, { opacity: 0 }).start();
     tween(label.node)
-      .by(1.5, { position: new Vec3(0, 68 / scale) })
+      .by(1.5, { position: new Vec3(0, (cost ? EFFECT.costRise : EFFECT.yieldRise) / scale) })
       .call(() => label.node.destroy())
       .start();
   }

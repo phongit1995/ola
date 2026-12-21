@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { format } from '../assets/farm/scripts/core/Format';
 import { FarmGame, orderedCrops } from '../assets/farm/scripts/core/FarmGame';
 import { SIMPLE_FARM_KEY } from '../assets/farm/scripts/core/constants/SaveKeys';
 import { FarmSave } from '../assets/farm/scripts/core/FarmSave';
@@ -59,7 +60,7 @@ test('each next field rejects early/poor/repeated purchases and unlocks exactly 
     game.state.coins = price - 1;
     const beforeCoins = copy(game.state);
     assert.equal(game.fieldUnlockOffer(field.id).unlocked, true);
-    assert.match(game.improve(field.id).error!, new RegExp(`${price} xu`));
+    assert.ok(game.improve(field.id).error!.includes(` ${format(price)} xu`));
     assert.deepEqual(game.state, beforeCoins);
 
     game.state.coins = price;

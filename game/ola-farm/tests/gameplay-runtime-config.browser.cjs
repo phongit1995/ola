@@ -57,7 +57,7 @@ const labels = page => page.evaluate(() => farmCocos.labels().map(l => l.text));
         await page.evaluate(() => { testApp.close(); testApp.map.focusBuilding('pen:12'); });
         await plot(page,12,true);
         assert.equal(await page.evaluate(() => testApp.panels.node.getComponentInChildren('LivestockBodyView').scroll.content.children.filter(n=>n.active).length),3);
-        assert.ok((await labels(page)).some(t=>t.includes('4 phần cám')));
+        assert.ok((await labels(page)).some(t=>t.includes('4 phần thức ăn')));
         const firstAnimal = s.plots[12].residents.animals[0].id;
         await tap(page,'animal-'+firstAnimal,true); assert.equal((await state(page)).inventory['farm40:chicken-feed'],3);
         await tap(page,'feed-all',true); assert.equal((await state(page)).inventory['farm40:chicken-feed'],1);

@@ -1,5 +1,7 @@
 /** The KEN form on a short screen: distances from the top of the card, at the lowest height it has to fit. */
 export const SHORT_GEMS = {
+  /** Below this height the tall form would run into its button. */
+  below: 440,
   height: 296,
   wallets: 77,
   amount: 127,

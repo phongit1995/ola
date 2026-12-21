@@ -1,4 +1,5 @@
 import { _decorator, instantiate, Mask, Node, Prefab, ScrollView, UITransform } from 'cc';
+import { ScrollCue } from '../../render/ScrollCue';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import { RecipeChoiceView } from './RecipeChoiceView';
 import { IngredientItemView } from './IngredientItemView';
@@ -66,8 +67,9 @@ export class FactoryBodyView extends AuthoredUiView {
   /**
    * Places the authored queue row inside a horizontal scroll view, created once at runtime so larger slots can
    * overflow a narrow screen. The player's scroll position survives refreshes until the row changes width.
+   * `cueLift` raises the bar under the row when no buttons are there.
    */
-  resizeQueue(x: number, y: number, w: number, h: number, contentWidth: number, u: number): void {
+  resizeQueue(x: number, y: number, w: number, h: number, contentWidth: number, u: number, cueLift = 0): void {
     if (!this.queueScroll) {
       const root = new Node('QueueScroll'),
         viewport = new Node('QueueViewport');
@@ -96,6 +98,8 @@ export class FactoryBodyView extends AuthoredUiView {
       this.queueViewportWidth = w * u;
       this.queue.setPosition((-w / 2) * u, 0);
     } else this.queue.setPosition(this.queue.position.x, 0);
+    // Inside the extra height the row keeps under its buttons.
+    ScrollCue.attach(this.queueScroll, u, -3 - cueLift);
   }
 
   /** Queue slot views, excluding the runtime boost row that shares their scrolling content. */

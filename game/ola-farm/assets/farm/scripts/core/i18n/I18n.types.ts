@@ -6,5 +6,5 @@ export type Locale = 'vi' | 'en';
 /** Every player-facing sentence has a key in the Vietnamese table; other languages must cover the same keys. */
 export type StringKey = keyof typeof STRINGS_VI;
 
-/** Values for `{name}` placeholders; numbers are inserted as given, so format them first when needed. */
+/** Values for `{name}` placeholders; numbers are grouped the way the language writes them. */
 export type StringParams = Readonly<Record<string, string | number>>;

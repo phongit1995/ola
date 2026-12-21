@@ -4,6 +4,7 @@ import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types
 import { LivestockBodyView } from './LivestockBodyView';
 import { HerdSlotView } from './HerdSlotView';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
+import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { penNames, yardPrefabs, READY_LABELS } from './LivestockPanel.constants';
 import {
@@ -123,7 +124,7 @@ export const livestockPanel: PanelDefinition = {
         u,
         action,
         active,
-        primary && active ? 'green' : 'info'
+        primary ? 'green' : 'info'
       );
     };
     const portrait = (
@@ -186,7 +187,7 @@ export const livestockPanel: PanelDefinition = {
       button(
         card,
         'purchase-pen',
-        unlock.unlocked ? t('pen.buildButton', { name, coins: String(price) }) : t('pen.locked'),
+        unlock.unlocked ? t('pen.buildButton', { name, coins: price ?? 0 }) : t('pen.locked'),
         0,
         footerY,
         w,
@@ -205,7 +206,7 @@ export const livestockPanel: PanelDefinition = {
       feedStock = game.quantity(type.feed);
     const feedLink = v.place(v.element(card, 'FeedStockDisplay'), 0, layout.feedY, w, layout.feedHeight, u);
     if (feed) v.image(feedLink, 'FeedIcon', art, `assets/sprites/${feed.image}.png`, -96, 0, layout.feedSize, u);
-    text(
+    const feedLabel = text(
       feedLink,
       'FeedStock',
       t('pen.feedStock', { count: feedStock, name: feed?.name.toLowerCase() ?? t('pen.feedFallback') }),
@@ -217,6 +218,7 @@ export const livestockPanel: PanelDefinition = {
       feedStock > 0 ? green : muted,
       Label.HorizontalAlign.LEFT
     );
+    if (feed) ui.centerPair(feedLabel, v.element(feedLink, 'FeedIcon'), 0, 0, 8 * u);
     v.resizeScroll(
       h / 2 - layout.gridTop - layout.gridHeight / 2,
       w,
@@ -243,7 +245,7 @@ export const livestockPanel: PanelDefinition = {
       cell.getComponent(UITransform)!.setContentSize(cellWidth * u, cellHeight * u);
       const animal = pen.animals.find(a => a.slot === slot),
         locked = slot >= pen.capacity,
-        small = cellHeight < 176;
+        small = layout.small;
       slotView.setState(
         locked,
         !!animal,
@@ -289,7 +291,7 @@ export const livestockPanel: PanelDefinition = {
         button(
           cell,
           'unlock-pen-slot-' + slot,
-          access.unlocked ? String(price) : `Level ${access.requiredLevel}`,
+          access.unlocked ? format(price) : `Level ${access.requiredLevel}`,
           0,
           actionY,
           actionWidth,
@@ -302,7 +304,7 @@ export const livestockPanel: PanelDefinition = {
         if (access.unlocked) {
           slotView.text(
             slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
-            String(price),
+            format(price),
             -18,
             0,
             54,
@@ -375,7 +377,7 @@ export const livestockPanel: PanelDefinition = {
         button(
           cell,
           (boosting ? 'boost-animal-' : 'animal-') + animal.id,
-          isReady ? collectLabel : boosting ? String(price) : t('livestock.feed'),
+          isReady ? collectLabel : boosting ? format(price) : t('livestock.feed'),
           0,
           actionY,
           actionWidth,
@@ -395,7 +397,7 @@ export const livestockPanel: PanelDefinition = {
         if (boosting) {
           slotView.text(
             slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
-            String(price),
+            format(price),
             -14,
             -7,
             32,

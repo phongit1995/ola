@@ -502,7 +502,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 183.22,
+      "x": 191.22,
       "y": 16.24,
       "z": 0
     },
@@ -593,7 +593,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 220,
+      "width": 193.3,
       "height": 55.19
     },
     "_anchorPoint": {
@@ -688,7 +688,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -60.78,
+      "x": -52.8,
       "y": 0.48,
       "z": 0
     },
@@ -865,7 +865,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 82.1,
+      "width": 66,
       "height": 30
     },
     "_anchorPoint": {
@@ -990,7 +990,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 73.32,
+      "x": 65.3,
       "y": -0.36,
       "z": 0
     },
@@ -1266,7 +1266,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 132,
+      "width": 116,
       "height": 33.11
     },
     "_anchorPoint": {
@@ -1410,7 +1410,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 6.699999999999989,
+      "x": 14.7,
       "y": 16.24,
       "z": 0
     },
@@ -1501,7 +1501,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 200,
+      "width": 226.7,
       "height": 55.19
     },
     "_anchorPoint": {
@@ -1596,7 +1596,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": -46.8,
+      "x": -54.8,
       "y": 0.48,
       "z": 0
     },
@@ -1773,7 +1773,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 63.92,
+      "width": 80,
       "height": 30
     },
     "_anchorPoint": {
@@ -1898,7 +1898,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 67.32,
+      "x": 75.3,
       "y": -0.36,
       "z": 0
     },
@@ -2174,7 +2174,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 120,
+      "width": 136,
       "height": 33.11
     },
     "_anchorPoint": {
@@ -2245,7 +2245,7 @@
     "_alignFlags": 34,
     "_target": null,
     "_left": 0,
-    "_right": 293.3,
+    "_right": 277.3,
     "_top": 0,
     "_bottom": 0,
     "_horizontalCenter": 0,
@@ -3480,7 +3480,7 @@
     },
     "_lpos": {
       "__type__": "cc.Vec3",
-      "x": 54.24,
+      "x": 62,
       "y": 19.64,
       "z": 0
     },
@@ -3521,7 +3521,7 @@
     },
     "_contentSize": {
       "__type__": "cc.Size",
-      "width": 95.81,
+      "width": 112,
       "height": 32.29
     },
     "_anchorPoint": {
@@ -4427,8 +4427,8 @@
     "_string": "Shop",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 18,
-    "_fontSize": 19,
+    "_actualFontSize": 22,
+    "_fontSize": 22,
     "_fontFamily": "Arial",
     "_lineHeight": 26,
     "_overflow": 2,
@@ -4881,8 +4881,8 @@
     "_string": "Kho 0",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 18,
-    "_fontSize": 19,
+    "_actualFontSize": 22,
+    "_fontSize": 22,
     "_fontFamily": "Arial",
     "_lineHeight": 26,
     "_overflow": 2,
@@ -5335,8 +5335,8 @@
     "_string": "Nhà máy",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 18,
-    "_fontSize": 19,
+    "_actualFontSize": 22,
+    "_fontSize": 22,
     "_fontFamily": "Arial",
     "_lineHeight": 26,
     "_overflow": 2,
@@ -5676,8 +5676,8 @@
     "_string": "Chạm ô đất để chọn giống",
     "_horizontalAlign": 1,
     "_verticalAlign": 1,
-    "_actualFontSize": 20,
-    "_fontSize": 19,
+    "_actualFontSize": 22,
+    "_fontSize": 22,
     "_fontFamily": "Arial",
     "_lineHeight": 26,
     "_overflow": 2,

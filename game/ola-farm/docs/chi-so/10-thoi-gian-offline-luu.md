@@ -48,7 +48,7 @@ Từ 26/09/2026 game xin accessToken từ app Ola như các game khác (`?token=
 | Mở cùng nông trại ở hai cửa sổ | Chỉ cửa sổ mở (hoặc quay lại) sau cùng được ghi. Cửa sổ kia dừng và hiện **Đang chơi ở cửa sổ khác**; bấm **Chơi ở đây** thì nhận bản mới nhất rồi chơi tiếp |
 | Mất bản lưu chính, còn bản dự phòng | Mở từ bản dự phòng và báo cho người chơi; bản dự phòng chỉ bị thay sau khi bản chính đã ghi xong |
 | Lưu lỗi, trong lúc đó cửa sổ khác đã chơi tiếp | Bấm **Thử lưu lại** thì mở bản mới nhất của cửa sổ kia và báo rõ; thao tác đang chờ ở cửa sổ này bị bỏ |
-| Lưu lỗi ở màn chào | Chuyển sang **Cách chơi & bản lưu**, nút **Thử lưu lại** nằm trên cùng |
+| Lưu lỗi ở màn chào | Chuyển sang **Cách chơi & lưu**, nút **Thử lưu lại** nằm trên cùng |
 
 ## Việc được chốt lúc bắt đầu
 

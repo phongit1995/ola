@@ -1,6 +1,13 @@
 import { PANEL_BROWN as brown, PANEL_ERROR as red, PANEL_GREEN as green } from '../shared/PanelPalette.constants';
 import { _decorator, Label, Layers, Node, Sprite, UITransform } from 'cc';
-import { CANCEL_BADGE_SIZE, CANCEL_FACE_SCALE } from './FactoryQueueSlotView.constants';
+import { format } from '../../core/Format';
+import {
+  CANCEL_BADGE_SIZE,
+  CANCEL_CLEAR,
+  CANCEL_FACE_SCALE,
+  CANCEL_TOUCH_SIZE,
+} from './FactoryQueueSlotView.constants';
+import { QUEUE_SLOT_GAP } from './FactoryLayout.constants';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import type { QueueSlotJob } from './FactoryQueueSlotView.types';
@@ -61,7 +68,7 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     const k = size / 52;
     this.node.getComponent(UITransform)!.setContentSize(size * unit, size * unit);
     this.bind(ctx.ui, this.node, id, action, enabled);
-    this.place(this.face, 0, 0, size, (size * 196) / 198, unit);
+    this.skin(this.face, 0, 0, size, size, unit);
     this.product.node.active = this.stateLabel.node.active = !!job;
     this.add.node.active = locked && (next || !!requiredLevel);
     this.lock.active = locked && !next && !requiredLevel;
@@ -104,6 +111,11 @@ export class FactoryQueueSlotView extends AuthoredUiView {
       mark.lineHeight = Math.ceil(26 * unit);
       mark.node.getComponent(UITransform)!.setContentSize(d * unit, d * unit);
       mark.node.setPosition(0, 2 * unit);
+      // The finger target ends at the next slot and before the middle of this one, so a tap on the product never cancels.
+      const edge = size / 2 + QUEUE_SLOT_GAP,
+        target = Math.min(CANCEL_TOUCH_SIZE, edge - CANCEL_CLEAR),
+        shift = (edge - target / 2 - (size / 2 - d / 2 + 6)) * unit;
+      ctx.ui.touchArea(this.cancel, target * unit, target * unit, shift, shift);
       this.bind(ctx.ui, this.cancel, job.cancel.id, job.cancel.action, job.cancel.enabled);
     }
     this.text(
@@ -118,7 +130,7 @@ export class FactoryQueueSlotView extends AuthoredUiView {
       requiredLevel ? muted : green
     );
     this.place(this.lock, 0, 9 * k, 13 * k, 14.5 * k, unit);
-    this.text(this.price, String(price), -6 * k, -13 * k, size - 16 * k, 16 * k, 10 * k, unit, muted);
+    this.text(this.price, format(price), -6 * k, -13 * k, size - 16 * k, 16 * k, 10 * k, unit, muted);
     this.place(this.coin, size / 2 - 10 * k, -13 * k, 11 * k, 11 * k, unit);
     this.text(this.empty, '—', 0, 0, size - 8, 24 * k, 17 * k, unit);
   }

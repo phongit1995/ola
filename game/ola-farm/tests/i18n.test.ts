@@ -46,10 +46,12 @@ test('the language comes from a tag; Vietnamese is the default and fills placeho
   assert.equal(t('common.coins', {}), '{coins} coins', 'a missing parameter stays visible instead of vanishing');
 });
 
-test('numbers group the way each language writes them', () => {
+test('numbers group the way each language writes them, also inside a sentence', () => {
   assert.equal(format(12345), '12.345');
+  assert.equal(t('common.coins', { coins: 12345 }), '12.345 xu');
   setLocale('en');
   assert.equal(format(12345), '12,345');
+  assert.equal(t('common.coins', { coins: 12345 }), '12,345 coins');
 });
 
 test('every content name players can see has an English name', () => {

@@ -23,7 +23,8 @@ export const gemsPanel: PanelDefinition = {
   render(ctx: PanelContext): void {
     const { app, state, game, ui, art, card, farm: s } = ctx,
       layout = saleLayout(ctx),
-      { unit: u, height: h, contentWidth: cw, short } = layout,
+      { unit: u, height: h, contentWidth: cw } = layout,
+      short = h < SHORT_GEMS.below,
       exchange = game.catalog.economy!.kenExchange,
       rate = exchange.kenPerDiamond,
       ken = app.ken,
@@ -43,11 +44,10 @@ export const gemsPanel: PanelDefinition = {
       bare = h < SHORT_GEMS.height,
       extra = stacked ? SHORT_GEMS.chipsRow : bare ? -SHORT_GEMS.walletsRow : 0,
       gap = short ? Math.max(0, (h - (bare ? SHORT_GEMS.bareHeight : SHORT_GEMS.height + extra)) / 4) : 0;
-    if (!short)
-      fitLine(ui.text(card, 'GemRule', t('gems.rule'), 0, (top - 72) * u, cw * u, 18 * u, 12 * u, PANEL_MUTED));
+    if (!short) ui.text(card, 'GemRule', t('gems.rule'), 0, (top - 77) * u, cw * u, 36 * u, 13 * u, PANEL_MUTED);
 
     // From the KEN wallet → to the diamond wallet.
-    const walletY = top - (short ? SHORT_GEMS.wallets + gap : 120),
+    const walletY = top - (short ? SHORT_GEMS.wallets + gap : 132),
       walletH = short ? 44 : 60,
       arrow = 34,
       walletW = (cw - arrow) / 2;
@@ -154,6 +154,13 @@ export const gemsPanel: PanelDefinition = {
       PANEL_MUTED
     );
     fitLine(note);
+    // Why no transfer can start at all; the button then says so instead of looking ready.
+    const online = app.session.online,
+      closed = !online
+        ? { button: t('gems.openInOlaButton'), note: t('gems.openInOla') }
+        : !online.exchangeOpen
+          ? { button: t('gems.closedButton'), note: t('gems.closed') }
+          : null;
     const describe = (amount: number): void => {
       const cost = amount * rate,
         missing = ken !== null && cost > ken;
@@ -167,14 +174,13 @@ export const gemsPanel: PanelDefinition = {
       receiveGem.setPosition(start + iconW / 2, receiveY * u);
       receive.node.setPosition(start + iconW + gap + textW / 2, receiveY * u);
       note.string =
-        amount === 0
+        closed?.note ??
+        (amount === 0
           ? t('gems.minimum', { rate: format(rate) })
           : missing
             ? t('gems.missingKen', { ken: format(cost - ken!) })
-            : ken === null
-              ? t('gems.openInOla')
-              : t('gems.uses', { ken: format(cost), rate: format(rate) });
-      note.color = missing ? PANEL_ERROR : PANEL_MUTED;
+            : t('gems.uses', { ken: format(cost), rate: format(rate) }));
+      note.color = missing && !closed ? PANEL_ERROR : PANEL_MUTED;
     };
     describe(gems);
     const typedGems = (): number => Math.min(MAX_GEMS, Math.floor(typedKen(edit.string) / rate));
@@ -187,29 +193,30 @@ export const gemsPanel: PanelDefinition = {
     });
 
     const cost = gems * rate,
-      online = app.session.online,
       arriving = online?.arriving ?? 0,
-      ready = gems > 0 && !arriving && (ken === null || ken >= cost);
+      missingKen = ken !== null && ken < cost,
+      ready = !closed && gems > 0 && !arriving && !missingKen;
     softButton(
       ctx,
       card,
       'gem-transfer',
-      arriving
-        ? t('gems.transferring')
-        : gems > 0
-          ? t('gems.transferAmount', { ken: format(cost) })
-          : t('gems.transfer'),
+      closed
+        ? closed.button
+        : arriving
+          ? t('gems.transferring')
+          : missingKen
+            ? t('gems.shortButton')
+            : gems > 0
+              ? t('gems.transferAmount', { ken: format(cost) })
+              : t('gems.transfer'),
       0,
       layout.buttonY,
       layout.buttonWidth,
       layout.buttonHeight,
       () => {
-        if (!online?.exchangeOpen) return app.toast(t('gems.comingSoon'));
-        if (gems <= 0) return app.toast(t('gems.minimum', { rate: format(rate) }));
-        if (ken !== null && ken < cost) return app.toast(t('gems.missingKen', { ken: format(cost - ken) }));
-        if (online.buyDiamonds(gems)) state.gemAmount = 0;
+        if (online?.buyDiamonds(gems)) state.gemAmount = 0;
       },
-      { primary: ready, size: 16, enabled: !arriving }
+      { primary: true, size: 16, enabled: ready }
     );
     goldenIsland(ctx, card);
   },

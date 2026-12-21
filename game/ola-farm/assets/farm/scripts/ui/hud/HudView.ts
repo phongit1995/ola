@@ -1,9 +1,9 @@
 import { _decorator, Component, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
 import { GameSession } from '../../core/GameSession';
-import { format, formatWallet } from '../../core/Format';
+import { format } from '../../core/Format';
 import { Ui } from '../../render/Ui';
 import type { HudActions } from './HudView.types';
-import { COMPACT_WIDTH } from './HudView.constants';
+import { COMPACT_WIDTH, HUD_TOUCH } from './HudView.constants';
 import { t } from '../../core/i18n/I18n';
 
 const { ccclass, property, executeInEditMode } = _decorator;
@@ -60,6 +60,10 @@ export class HudView extends Component {
     ui.bindButton(this.shopButton, 'shop', () => actions.open('shop'));
     ui.bindButton(this.inventoryButton, 'inventory', () => actions.open('inventory'));
     ui.bindButton(this.factoryButton, 'factory', () => actions.open('factory'));
+    // Small artwork, full finger targets: a whole wallet opens its top-up. The three stop where the next one starts.
+    ui.touchArea(this.coinsPlusButton, ...HUD_TOUCH.coins);
+    ui.touchArea(this.gemsPlusButton, ...HUD_TOUCH.gems);
+    ui.touchArea(this.pauseButton, ...HUD_TOUCH.pause);
     // The prefab carries the Vietnamese titles; the stock button's title is rewritten on every refresh.
     for (const [button, key] of [
       [this.shopButton, 'hud.shop'],
@@ -80,16 +84,16 @@ export class HudView extends Component {
   /** Only the hint size depends on the header width; the wallets and the level group are Widget-anchored. */
   private layout(): void {
     if (!this.header || !this.hint) return;
-    this.hint.fontSize = this.header.getComponent(UITransform)!.width < COMPACT_WIDTH ? 19 : 21;
+    this.hint.fontSize = this.header.getComponent(UITransform)!.width < COMPACT_WIDTH ? 22 : 23;
   }
 
   refresh(session: GameSession): void {
     const s = session.game.state,
       p = session.game.progress;
-    this.coins.string = formatWallet(s.coins);
-    this.diamonds.string = formatWallet(s.diamonds);
+    this.coins.string = format(s.coins);
+    this.diamonds.string = format(s.diamonds);
     this.level.string = String(p.level);
-    this.xp.string = `${p.current}/${p.need}`;
+    this.xp.string = `${format(p.current)}/${format(p.need)}`;
     this.fillXp(p.current / p.need);
     this.stock.string = t('hud.stock', { count: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)) });
   }

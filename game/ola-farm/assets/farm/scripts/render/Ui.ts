@@ -1,5 +1,5 @@
 import type { Theme, ButtonOptions, Alignment } from './types/Ui.types';
-import { cream, ink, islandInk } from './constants/Ui.constants';
+import { cream, disabledInk, GREEN_OUTLINE, GREY_OUTLINE, ink, islandInk } from './constants/Ui.constants';
 import { runtimeConfig } from '../core/FarmRuntime';
 import {
   Node,
@@ -220,8 +220,9 @@ export class Ui {
     skin = 'green',
     fontSize = 25
   ): Node {
-    const n = skin === 'card' ? this.art.card(parent, x, y, w, h, id) : this.art.island(parent, skin, x, y, w, h, id);
-    (n.getComponent(Sprite) ?? n.getComponentInChildren(Sprite))!.grayscale = !enabled;
+    // Every second choice is white with a border, on every panel.
+    const n = skin === 'card' ? this.art.card(parent, x, y, w, h, id) : this.art.framed(parent, skin, x, y, w, h, id);
+    n.getComponentInChildren(Sprite)!.grayscale = !enabled;
     const primary = skin === 'green';
     const label = this.text(
       n,
@@ -232,14 +233,17 @@ export class Ui {
       w - 24,
       h - 12,
       fontSize,
-      primary ? Color.WHITE : ink
+      primary ? Color.WHITE : enabled ? ink : disabledInk
     );
-    if (primary) {
-      const outline = label.node.addComponent(LabelOutline);
-      outline.color = new Color(54, 105, 15);
-      outline.width = 2;
-    }
+    if (primary) Ui.outline(label, enabled);
     return this.bindButton(n, id, action, enabled);
+  }
+
+  /** The dark edge that keeps white letters readable on a green button, and on the grey one it turns into. */
+  static outline(label: Label, enabled = true): void {
+    label.enableOutline = true;
+    label.outlineColor = enabled ? GREEN_OUTLINE : GREY_OUTLINE;
+    label.outlineWidth = 2;
   }
 
   /** Make a panel typeable: `text` and `placeholder` are its labels, placed by the field with a margin of a few units. */
@@ -274,6 +278,46 @@ export class Ui {
     n.on(Button.EventType.CLICK, () => action());
     this.controls.set(id, n);
     return n;
+  }
+
+  /**
+   * A larger invisible finger target for a control whose artwork stays small; it presses that control. `x` and `y`
+   * move its middle away from the middle of the control. Safe to call on every render.
+   */
+  touchArea(control: Node, w: number, h: number, x = 0, y = 0): void {
+    let area = control.getChildByName('TouchArea');
+    if (!area) {
+      area = this.node(control, 'TouchArea', x, y, w, h);
+      const button = area.addComponent(FarmButton);
+      button.dragSlop = runtimeConfig(this.art.data?.data).input.buttonDragSlop;
+      button.transition = Button.Transition.NONE;
+      area.on(Button.EventType.CLICK, () => {
+        if (Ui.isEnabled(control)) control.emit(Button.EventType.CLICK);
+      });
+    }
+    area.setPosition(x, y);
+    area.getComponent(UITransform)!.setContentSize(w, h);
+  }
+
+  /**
+   * Centre a one-line label and the picture before or after it as one group, by the width of the text. Letters shrink
+   * when the group is wider than `maxWidth`.
+   */
+  centerPair(label: Label, icon: Node, x: number, y: number, gap: number, iconFirst = true, maxWidth = Infinity): void {
+    label.enableWrapText = false;
+    label.overflow = Label.Overflow.NONE;
+    label.updateRenderData(true);
+    const area = label.node.getComponent(UITransform)!,
+      iconWidth = icon.getComponent(UITransform)!.width * icon.scale.x,
+      room = maxWidth - iconWidth - gap;
+    if (area.width > room) {
+      label.fontSize = Math.floor((label.fontSize * room) / area.width);
+      label.updateRenderData(true);
+    }
+    const textWidth = area.width,
+      start = x - (iconWidth + gap + textWidth) / 2;
+    icon.setPosition(start + (iconFirst ? iconWidth / 2 : textWidth + gap + iconWidth / 2), y);
+    label.node.setPosition(start + (iconFirst ? iconWidth + gap : 0) + textWidth / 2, y);
   }
 
   static isEnabled(control: Node): boolean {

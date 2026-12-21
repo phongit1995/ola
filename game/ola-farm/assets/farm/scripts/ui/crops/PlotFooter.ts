@@ -1,5 +1,5 @@
 import { runtimeConfig } from '../../core/FarmRuntime';
-import { EventTouch, instantiate, Label, Node, UITransform, Vec3 } from 'cc';
+import { EventTouch, instantiate, Label, Node, UITransform, Vec3, view } from 'cc';
 import { SeedPickerView } from './SeedPickerView';
 import { SeedTileView } from './SeedTileView';
 import { Art } from '../../render/Art';
@@ -49,7 +49,7 @@ export class PlotFooter {
     const seeds = game.catalog.farm
       .filter(f => f.group === plot.group)
       .sort((a, b) => (a.requiredLevel ?? 1) - (b.requiredLevel ?? 1));
-    this.view.resize(w, h, seeds.length);
+    this.view.resize(w, h, seeds.length, canvasWidth / Math.max(1, view.getFrameSize().width));
     this.node.once(Node.EventType.NODE_DESTROYED, () => this.release());
     ui.align(this.node, { bottom: FOOTER_BOTTOM, centerX: 0 });
     this.buildCard();

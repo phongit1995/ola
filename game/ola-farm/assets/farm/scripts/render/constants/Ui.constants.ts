@@ -4,3 +4,8 @@ export const cream = new Color(255, 246, 210),
   ink = new Color(80, 56, 29);
 
 export const islandInk = new Color(162, 66, 49);
+/** The title of a white button that cannot be pressed. */
+export const disabledInk = new Color(150, 141, 131);
+/** Edge of white letters on a green button, and on a grey one that cannot be pressed. */
+export const GREEN_OUTLINE = new Color(54, 105, 15),
+  GREY_OUTLINE = new Color(96, 96, 96);

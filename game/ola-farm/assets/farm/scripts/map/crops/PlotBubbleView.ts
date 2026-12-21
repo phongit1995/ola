@@ -7,7 +7,7 @@ import type { BubbleActions } from './PlotBubbles.types';
 import { seedIcon } from '../../render/Icons';
 import { Ui } from '../../render/Ui';
 import { t } from '../../core/i18n/I18n';
-import { READY_BUBBLE } from './PlotBubbles.constants';
+import { GROWING_TOUCH, READY_BUBBLE } from './PlotBubbles.constants';
 
 const { ccclass, property } = _decorator;
 
@@ -71,6 +71,8 @@ export class PlotBubbleView extends Component {
         game.state.diamonds >= game.boostPrice(plot)
       );
       ui.bindButton(this.cancelButton, `cancel-${plot.id}`, () => actions.cancel(plot.id));
+      ui.touchArea(this.finishButton, ...GROWING_TOUCH.finish);
+      ui.touchArea(this.cancelButton, ...GROWING_TOUCH.cancel);
     }
   }
 }

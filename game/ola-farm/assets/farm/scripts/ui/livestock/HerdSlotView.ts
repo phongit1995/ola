@@ -1,6 +1,6 @@
 import { _decorator, Color, Label, Node, Sprite } from 'cc';
 import { t } from '../../core/i18n/I18n';
-import type { Ui } from '../../render/Ui';
+import { Ui } from '../../render/Ui';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 
 const { ccclass, property } = _decorator;
@@ -26,8 +26,10 @@ export class HerdSlotView extends AuthoredUiView {
     if (!caption && !visible) return;
     caption ??= ui.text(this.actionButton, 'BoostCaption', '', 0, 0, 1, 1, 12, Color.WHITE).node;
     caption.active = visible;
-    if (visible)
-      this.text(caption.getComponent(Label)!, t('boost.finishJob'), 0, 10, width - 12, 18, 11, unit, Color.WHITE);
+    if (!visible) return;
+    const label = caption.getComponent(Label)!;
+    this.text(label, t('boost.finishJob'), 0, 10, width - 12, 18, 11, unit, Color.WHITE);
+    Ui.outline(label, Ui.isEnabled(this.actionButton));
   }
 
   setState(locked: boolean, occupied: boolean, ready: boolean, working = false): void {

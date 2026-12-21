@@ -28,6 +28,10 @@ test('finish-now prices charge one diamond per started minute left for every cro
     [43200, 720],
   ])
     assert.equal(boostGems(catalog, seconds), gems, `${seconds} giây`);
+  // The farm clock is a float. The server counts whole milliseconds, so a trace of noise is not another minute.
+  assert.equal(boostGems(catalog, 1000.3 + 300 - 1000.3), 5);
+  assert.equal(boostGems(catalog, 300 + 1e-7), 5);
+  assert.equal(boostGems(catalog, 300.001), 6);
   assert.equal(boostGems(catalog, 0), 0);
   assert.equal(boostGems(catalog, -5), 0);
   const full = (duration: number) => boostGems(catalog, duration);
@@ -227,7 +231,7 @@ test('each new level pays its diamonds once, also when one action crosses severa
   assert.equal(g.progress.level, 2);
   assert.equal(g.state.diamonds, start + reward);
   assert.equal(g.state.rewardedLevel, 2);
-  assert.ok(harvest.message!.endsWith(` · Lên level 2 · +${reward} kim cương`), harvest.message);
+  assert.equal(harvest.message, '+3 lúa mì', 'the level-up banner, not the message, tells the new level');
 
   // 2.000 wheat sell for 16.000 coins = 160 XP: levels 3, 4 and 5 at once.
   g.state.inventory['raw:1'] = 2000;
@@ -236,7 +240,7 @@ test('each new level pays its diamonds once, also when one action crosses severa
   assert.equal(g.progress.level, 5);
   assert.equal(g.state.diamonds, start + 4 * reward);
   assert.equal(g.state.rewardedLevel, 5);
-  assert.ok(sale.message!.endsWith(` · Lên level 5 · +${3 * reward} kim cương`), sale.message);
+  assert.equal(sale.message, 'Đã bán 2.000 lúa mì · +16.000 xu');
 
   // A steeper curve later drops the farm to level 3; climbing back to 4 and 5 pays nothing, level 6 pays once.
   const steep = copy(catalog);
@@ -248,7 +252,6 @@ test('each new level pays its diamonds once, also when one action crosses severa
   ok(back);
   assert.equal(again.progress.level, 5);
   assert.equal(again.state.diamonds, start + 4 * reward);
-  assert.ok(back.message!.endsWith(' · Lên level 5'), back.message);
   again.state.inventory['raw:1'] = 1350;
   ok(again.sellItem('raw:1', 1350));
   assert.equal(again.progress.level, 6);
@@ -281,7 +284,6 @@ test('older saves get no back pay; a zero reward pays nothing and never writes t
   assert.equal(g.progress.level, 2);
   assert.equal(g.state.diamonds, none.economy!.startingWallet.diamonds);
   assert.equal(g.state.rewardedLevel, undefined);
-  assert.ok(result.message!.endsWith(' · Lên level 2'), result.message);
 
   for (const bad of [0, -1, 1.5, 100, '3', null]) {
     const state = copy(loaded.state) as unknown as Record<string, unknown>;
@@ -324,7 +326,7 @@ test('construction pays its configured one-time XP; restocking a sold animal pay
     machine = g.buyMachine(feedmill.id, 'feed-1');
   ok(machine);
   assert.equal(g.state.xp, build.machine);
-  assert.equal(machine.message, `Đã mua máy thức ăn · −200 xu · +20 EXP · Lên level 2 · +${reward} kim cương`);
+  assert.equal(machine.message, 'Đã mua máy thức ăn · −200 xu · +20 EXP');
   const pen = g.buyPen(12);
   ok(pen);
   assert.equal(pen.message, 'Đã xây chuồng kèm 1 con · −220 xu · +15 EXP');

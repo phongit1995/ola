@@ -486,6 +486,8 @@ export class GameApp extends Component implements AppFacade {
     if (this.session.displaced) view = 'elsewhere';
     if (this.session.online?.issue) view = 'connection';
     this.panels.show(view);
+    // The Shop covers only the lower part of the map; its top edge would cut the buttons in half.
+    if (view === 'shop') this.hud.setNavigationVisible(false);
     if (view === 'factory')
       this.map.selectedMachine = this.game.state.machines.find(m => m.id === this.panels.machineId)?.buildingId ?? null;
     else if (view === 'industry') {

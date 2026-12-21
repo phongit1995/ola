@@ -25,7 +25,7 @@
 
 Đổi xu không cho EXP và không tính vào doanh thu bán hàng. Tính theo xu thì đổi kim cương lấy xu luôn lợi hơn boost: 1 kim cương đổi được 50–60 xu, còn boost 1 kim cương chỉ bớt được 1 phút chờ (ví dụ lúa mì vừa gieo tốn 5 kim cương để lấy sớm một lứa lãi 4 xu). Boost là để có hàng ngay, không phải để kiếm xu; xem C5 ở [12](12-diem-can-chot.md).
 
-### Đổi KEN lấy kim cương (mới có giao diện)
+### Đổi KEN lấy kim cương
 
 Tỷ giá đã chốt ngày 26/09/2026: **1 kim cương = 1.000 KEN** (nạp 1 VND = 1 KEN). Không có gói giảm giá.
 
@@ -35,10 +35,10 @@ Tỷ giá đã chốt ngày 26/09/2026: **1 kim cương = 1.000 KEN** (nạp 1 V
 | 2 | 50 | 50.000 |
 | 3 | 100 | 100.000 |
 
-- **Kim cương chỉ có thêm bằng cách chuyển từ KEN** (ngoài thưởng lên level). Bảng "Thêm kim cương" (nút "+" cạnh số kim cương) là form chuyển: thẻ "Từ KEN của bạn" → thẻ "Sang kim cương", ô nhập số KEN muốn chuyển, nút chọn nhanh 10.000 / 50.000 / 100.000 / Tất cả, dòng "Nhận N kim cương" và nút "Chuyển … KEN".
+- **Kim cương chỉ có thêm bằng cách chuyển từ KEN** (ngoài thưởng lên level). Bảng "Thêm kim cương" (nút "+" cạnh số kim cương) là form chuyển: hai thẻ "Đang có" (số KEN → số kim cương), ô nhập số KEN muốn chuyển, nút chọn nhanh 10.000 / 50.000 / 100.000 / Tất cả, dòng "Nhận N kim cương" và nút "Chuyển … KEN".
 - Số KEN do app Ola gửi qua bridge `ken_updated`; mở game ngoài app thì hiện "—".
-- Nhập tay được làm tròn xuống bội số 1.000 KEN (nhập 25.500 → chuyển 25.000 KEN, nhận 25 kim cương). "Tất cả" lấy hết số KEN chia hết cho 1.000. Thiếu KEN thì báo đỏ số còn thiếu và nút chuyển sang trắng.
-- **Chưa chuyển thật:** bấm "Chuyển … KEN" chỉ hiện thông báo "đang được hoàn thiện". Phần server trừ KEN (sổ `ken_transactions`, chống trừ trùng, cộng kim cương vào bản lưu) và giới hạn theo ngày chưa làm; xem C4 ở [12](12-diem-can-chot.md).
+- Nhập tay được làm tròn xuống bội số 1.000 KEN (nhập 25.500 → chuyển 25.000 KEN, nhận 25 kim cương). "Tất cả" lấy hết số KEN chia hết cho 1.000. Thiếu KEN thì báo số còn thiếu và nút xám lại, ghi rõ lý do.
+- **Mặc định đang tắt.** Server đã có phần trừ KEN và cộng kim cương; admin bật thì mới chuyển được. Khi tắt, nút xám ghi "Chưa mở chuyển KEN"; mở game ngoài app Ola thì ghi "Chỉ chuyển được trong app Ola".
 
 ## Giá làm xong ngay
 

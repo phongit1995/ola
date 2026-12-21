@@ -342,13 +342,12 @@ export class FarmGame {
       snapshot: snap,
     });
     this.state.planted[key] = planted;
-    const levelUp = this.gainXP(xp);
+    this.gainXP(xp);
     if (f.id > 9) this.state.guide.plantedNew = true;
     return {
-      message:
-        (rescue
-          ? t('plant.rescue')
-          : t(f.group === PlotGroups.Crop ? 'plant.sown' : 'plant.raised', { name: f.name.toLowerCase() })) + levelUp,
+      message: rescue
+        ? t('plant.rescue')
+        : t(f.group === PlotGroups.Crop ? 'plant.sown' : 'plant.raised', { name: f.name.toLowerCase() }),
       plot: p,
     };
   }
@@ -442,12 +441,12 @@ export class FarmGame {
       return failure(t('common.statsLimit'));
     this.add([snap.output]);
     this.state.harvested += snap.output.quantity;
-    const levelUp = this.gainXP(snap.harvestXP);
+    this.gainXP(snap.harvestXP);
     this.recordCollected([snap.output]);
     if (f.id > 9) this.state.guide.harvestedNew = true;
     Object.assign(p, { crop: null, boosted: false, ready: 0, started: 0, snapshot: null });
     return {
-      message: `+${snap.output.quantity} ${f.name.toLowerCase()}${levelUp}`,
+      message: `+${snap.output.quantity} ${f.name.toLowerCase()}`,
       amount: snap.output.quantity,
       item: f,
       plot: p,
@@ -501,12 +500,12 @@ export class FarmGame {
     if (!this.canAdd(batch.outputs)) return failure(t('common.stockLimit'));
     if (!this.canRecordCollected(batch.outputs, batch.xp)) return failure(t('common.statsLimit'));
     this.add(batch.outputs);
-    const levelUp = this.gainXP(batch.xp);
+    this.gainXP(batch.xp);
     this.recordCollected(batch.outputs);
     m.tray.splice(m.tray.indexOf(batch), 1);
     this.startNext(m, this.state.time);
     return {
-      message: batch.outputs.map(o => `+${o.quantity} ${this.item(o.key)!.name.toLowerCase()}`).join(', ') + levelUp,
+      message: batch.outputs.map(o => `+${o.quantity} ${this.item(o.key)!.name.toLowerCase()}`).join(', '),
       machine: m,
     };
   }
@@ -522,16 +521,15 @@ export class FarmGame {
       xp = m.tray.reduce((sum, b) => sum + b.xp, 0);
     if (!this.canRecordCollected(outputs, xp)) return failure(t('common.statsLimit'));
     this.add(outputs);
-    const levelUp = this.gainXP(xp);
+    this.gainXP(xp);
     this.recordCollected(outputs);
     m.tray = [];
     this.startNext(m, this.state.time);
     return {
-      message:
-        t('machine.collected', {
-          count,
-          items: outputs.map(o => `+${o.quantity} ${this.item(o.key)!.name.toLowerCase()}`).join(', '),
-        }) + levelUp,
+      message: t('machine.collected', {
+        count,
+        items: outputs.map(o => `+${o.quantity} ${this.item(o.key)!.name.toLowerCase()}`).join(', '),
+      }),
       amount: count,
       machine: m,
     };
@@ -660,7 +658,7 @@ export class FarmGame {
     if (this.state.diamonds < p.diamonds) return failure(t('common.needGems', { count: p.diamonds }));
     this.state.diamonds -= p.diamonds;
     this.state.coins += p.coins;
-    return { message: t('coins.bought', { coins: p.coins.toLocaleString('en-US'), gems: p.diamonds }), coins: p.coins };
+    return { message: t('coins.bought', { coins: p.coins, gems: p.diamonds }), coins: p.coins };
   }
   sellItem(key: string, quantity = 1): ActionResult {
     const item = this.item(key),
@@ -682,7 +680,7 @@ export class FarmGame {
     s.inventory[key] -= quantity;
     s.coins += coins;
     s.earned += coins;
-    const levelUp = this.gainXP(xp);
+    this.gainXP(xp);
     s.sold += quantity;
     if (item.tab === 'goods') s.soldProducts[key] = (s.soldProducts[key] ?? 0) + quantity;
     if (key === 'farm40:tortilla') s.guide.soldTortilla = true;
@@ -690,8 +688,7 @@ export class FarmGame {
       message: t('sell.done', {
         count: format(quantity),
         name: item.name.toLowerCase(),
-        coins: format(coins),
-        levelUp,
+        coins,
       }),
       coins,
     };
@@ -896,38 +893,36 @@ export class FarmGame {
       xp += a.job!.xp;
       a.job = null;
     }
-    const levelUp = this.gainXP(xp);
+    this.gainXP(xp);
     this.state.harvested += amount;
     this.recordCollected(outputs);
     return {
-      message: outputs.map(o => `+${o.quantity} ${this.item(o.key)!.name.toLowerCase()}`).join(', ') + levelUp,
+      message: outputs.map(o => `+${o.quantity} ${this.item(o.key)!.name.toLowerCase()}`).join(', '),
       amount,
       plot: p,
     };
   }
   /**
-   * Adds earned XP and returns the level-up note for the result message. Each level pays its configured diamonds
-   * once: levels already rewarded, or skipped by a later curve change without XP, pay nothing.
+   * Adds earned XP. Each level pays its configured diamonds once: levels already rewarded, or skipped by a later
+   * curve change without XP, pay nothing. The level-up banner tells the player, so messages leave it out.
    */
-  private gainXP(xp: number): string {
+  private gainXP(xp: number): void {
     const before = this.progress.level;
     this.state.xp += xp;
     const level = this.progress.level;
-    if (level <= before) return '';
+    if (level <= before) return;
     const reward = this.catalog.economy?.experience.levelUpDiamonds ?? 0,
       paid = Math.max(this.state.rewardedLevel ?? 0, before);
-    let gems = 0;
     if (reward > 0 && level > paid) {
-      gems = (level - paid) * reward;
-      this.state.diamonds += gems;
+      this.state.diamonds += (level - paid) * reward;
       this.state.rewardedLevel = level;
     }
-    return t('xp.levelUp', { level }) + (gems ? t('xp.levelUpGems', { count: gems }) : '');
   }
   /** One-time construction XP from `experience.buildXP`; buying back a sold animal is not construction. */
   private gainBuildXP(kind: keyof BuildXP): string {
     const xp = this.catalog.economy?.experience.buildXP[kind] ?? 0;
-    return xp > 0 ? ` · +${xp} EXP${this.gainXP(xp)}` : '';
+    this.gainXP(xp);
+    return xp > 0 ? ` · +${xp} EXP` : '';
   }
   tick(seconds: number): void {
     if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isFinite(this.state.time + seconds)) return;

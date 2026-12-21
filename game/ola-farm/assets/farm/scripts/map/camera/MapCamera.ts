@@ -47,10 +47,10 @@ export class MapCamera {
   }
 
   /** Center the view on a map point with the given zoom; `offsetY` shifts the focus in design units. */
-  lookAt(x: number, y: number, zoom: number, mode: CameraMode, offsetY = 0): void {
+  lookAt(x: number, y: number, zoom: number, mode: CameraMode, offsetY = 0, offsetX = 0): void {
     this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, zoom));
     const s = this.displayScale;
-    this.pan.set((this.center.x - x) * s, offsetY + (this.center.y - y) * s);
+    this.pan.set(offsetX + (this.center.x - x) * s, offsetY + (this.center.y - y) * s);
     this.mode = mode;
     this.place();
   }

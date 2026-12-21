@@ -48,3 +48,14 @@ export const HERD_STYLE: Record<string, { scale: number; slots: ReadonlyArray<re
     ],
   },
 };
+
+/** Map scale of a building's tag: `onScreen` is the size it aims for in screen units. */
+export const TAG_SCALE = {
+  open: { least: 0.8, most: 1.8, onScreen: 0.9 },
+  closed: { least: 1, most: 2.4, onScreen: 0.95 },
+} as const;
+
+/** A closed pen's tag: its least width, and the frame around text of any length ("Đói 4", "Ready 12"). */
+export const HERD_TAG = { width: 92, letter: 11.5, margin: 24 } as const;
+/** The tag artwork has its shadow on the right, so its middle is a little left of the picture's. */
+export const TAG_TEXT_X = -5;

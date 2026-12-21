@@ -13,11 +13,16 @@ export const LIVESTOCK_LAYOUT = {
   shortFeedHeight: 58,
   feedSize: 48,
   feedOffset: 22,
-  sectionGap: 8,
+  sectionGap: 10,
   gridTop: 64,
   shortGridTop: 52,
   cellGap: 10,
   contentInset: 56,
   maxColumns: 5,
+  /** How much of the next slot shows. */
+  peek: 0.3,
+  /** Below this height a card puts its text beside the animal and needs this width for a countdown. */
+  sideHeight: 176,
+  sideWidth: 122,
   preferredCellWidth: 144,
 } as const;

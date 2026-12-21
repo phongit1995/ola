@@ -70,6 +70,8 @@ export interface PanelDefinition {
   title: string | ((ctx: PanelContext) => string);
   /** A short question fits its text; other panels fill the shared window. */
   size?: { readonly width: number; readonly height: number };
+  /** Design-unit height the content needs, for a dialog that would otherwise leave empty paper; never above its size. */
+  fitHeight?: (ctx: PanelContext) => number;
   /** The panel puts a back button in the title band. */
   back?: boolean;
   render(ctx: PanelContext): void;

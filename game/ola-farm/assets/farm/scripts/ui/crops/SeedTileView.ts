@@ -1,5 +1,6 @@
-import { SEED_COST_COLOR, SEED_LOCKED_COLOR } from './SeedTileView.constants';
-import { _decorator, Label, Sprite, UIOpacity } from 'cc';
+import { format } from '../../core/Format';
+import { SEED_COST_COLOR, SEED_FADED_COLOR, SEED_LOCKED_COLOR } from './SeedTileView.constants';
+import { _decorator, Color, instantiate, Label, Sprite } from 'cc';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
@@ -12,8 +13,15 @@ export class SeedTileView extends AuthoredUiView {
   @property(Sprite) seed: Sprite = null!;
   @property(Sprite) coin: Sprite = null!;
   @property(Label) cost: Label = null!;
-  @property(UIOpacity) opacity: UIOpacity = null!;
-  private authoredOpacity: number | null = null;
+  private solid = false;
+
+  /** The tile's artwork is half see-through; laid over itself it hides the map behind the seed. */
+  private solidify(): void {
+    if (this.solid) return;
+    this.solid = true;
+    const face = this.node.getChildByName('SeedTileFace');
+    if (face) for (let i = 0; i < 3; i++) this.node.insertChild(instantiate(face), 0);
+  }
 
   render(
     ui: Ui,
@@ -25,11 +33,12 @@ export class SeedTileView extends AuthoredUiView {
     action: () => void,
     requiredLevel?: number
   ): void {
+    this.solidify();
     this.begin(ui);
-    this.authoredOpacity ??= this.opacity.opacity;
-    this.opacity.opacity = this.authoredOpacity * (enabled ? 1 : 135 / 255);
     this.icon(this.seed, art, source, 0, 8, 70);
-    const amount = requiredLevel ? `Lv ${requiredLevel}` : String(price),
+    // Only the pictures fade, so the price or the level needed stays easy to read.
+    this.seed.color = this.coin.color = enabled ? Color.WHITE : SEED_FADED_COLOR;
+    const amount = requiredLevel ? `Lv ${requiredLevel}` : format(price),
       span = Math.max(24, amount.length * 17);
     this.text(
       this.cost,
@@ -38,7 +47,7 @@ export class SeedTileView extends AuthoredUiView {
       -40.5,
       span + 6,
       36,
-      requiredLevel ? 21 : 26,
+      26,
       1,
       enabled ? SEED_COST_COLOR : SEED_LOCKED_COLOR
     );

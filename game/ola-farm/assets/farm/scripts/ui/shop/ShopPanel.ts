@@ -1,3 +1,5 @@
+import { format } from '../../core/Format';
+import type { StringKey } from '../../core/i18n/I18n.types';
 import { penNames } from '../../core/constants/HusbandryDefaults';
 import { penPlotId } from '../../core/FarmCatalog';
 import type { ConstructionOffer } from '../../core/types/ConstructionTypes';
@@ -11,23 +13,22 @@ import { SHORT_MACHINE_NAMES } from './ShopPanel.constants';
 function construction(
   ctx: PanelContext,
   offer: ConstructionOffer,
-  detail: string
+  detail: string,
+  complete: StringKey
 ): Pick<ShopEntry, 'quantity' | 'description' | 'detail' | 'label' | 'coinPrice' | 'locked' | 'enabled'> {
   const full = offer.count >= offer.limit,
     price = offer.price;
   return {
     quantity: `${offer.count}/${offer.limit}`,
-    description: !offer.unlocked
-      ? offer.reason
-      : price !== null && ctx.farm.coins < price
-        ? t('shop.needMoreCoins', { coins: price - ctx.farm.coins })
-        : detail,
+    description: full
+      ? ''
+      : !offer.unlocked
+        ? offer.reason
+        : price !== null && ctx.farm.coins < price
+          ? t('shop.needMoreCoins', { coins: price - ctx.farm.coins })
+          : detail,
     detail: true,
-    label: full
-      ? t('build.limitReached', { limit: offer.limit })
-      : price === null
-        ? t('shop.cannotBuild')
-        : String(price),
+    label: full ? t(complete, { limit: offer.limit }) : price === null ? t('shop.cannotBuild') : format(price),
     coinPrice: !full && price !== null ? price : undefined,
     locked: !full && !offer.unlocked,
     enabled: ctx.canAct && offer.unlocked && !full && price !== null && ctx.farm.coins >= price,
@@ -50,7 +51,8 @@ function entries(ctx: PanelContext): ShopEntry[] {
           t('shop.buildMachine', {
             number: offer.count + 1,
             count: game.catalog.products.filter(r => r.machine === type.id).length,
-          })
+          }),
+          'build.limitReached'
         ),
         buy: () => {
           if (!offer.buildingId) return;
@@ -80,7 +82,8 @@ function entries(ctx: PanelContext): ShopEntry[] {
         ...construction(
           ctx,
           offer,
-          t('shop.buildPen', { number: offer.count + 1, count: game.startingAnimals(type.key) })
+          t('shop.buildPen', { number: offer.count + 1, count: game.startingAnimals(type.key) }),
+          'shop.pensComplete'
         ),
         buy: () => {
           if (offer.plotId === undefined || !offer.buildingId) return;

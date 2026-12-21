@@ -1,8 +1,17 @@
-import { MENU_ROW_COLOR, QUESTION_SIZE, MENU_INPUT_COLOR, GROUP_NAMES } from './MenuPanels.constants';
-import { EditBox, Label } from 'cc';
+import {
+  GUIDE_TEXT_SIZE,
+  MENU_ROW_COLOR,
+  QUESTION_SIZE,
+  MENU_INPUT_COLOR,
+  GROUP_NAMES,
+  WIDE_MENU,
+  WIDE_MENU_HEIGHT,
+  WIDE_WELCOME_HEIGHT,
+} from './MenuPanels.constants';
+import { EditBox, Label, Node, UITransform } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { orderedCrops } from '../../core/FarmGame';
-import { formatWallet } from '../../core/Format';
+import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import type { QuestionAnswer } from './MenuPanels.types';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
@@ -18,51 +27,57 @@ function offlineGuide(ctx: PanelContext): string {
       : t('offline.capped', { time: countdown(offline.maxOfflineSeconds) });
 }
 
+/** Text to read, starting at the left edge and as tall as it needs; returns where it ends. */
+function reading({ ui }: PanelContext, content: Node, name: string, value: string, top: number, x: number, w: number) {
+  const label = ui.text(content, name, value, x, 0, w, GUIDE_TEXT_SIZE, GUIDE_TEXT_SIZE, ink);
+  label.horizontalAlign = Label.HorizontalAlign.LEFT;
+  label.verticalAlign = Label.VerticalAlign.TOP;
+  label.enableWrapText = true;
+  label.overflow = Label.Overflow.RESIZE_HEIGHT;
+  label.updateRenderData(true);
+  const height = label.node.getComponent(UITransform)!.height;
+  label.node.setPosition(x, top - height / 2);
+  return top - height;
+}
+
+/** Make a list as long as what was put in it. */
+function endAt(content: Node, bottom: number): void {
+  const area = content.getComponent(UITransform)!;
+  area.height = Math.max(area.height, 24 - bottom);
+}
+
 export const welcomePanel: PanelDefinition = {
   title: () => t('welcome.title'),
+  fitHeight: ctx => (ctx.width < WIDE_MENU ? Infinity : WIDE_WELCOME_HEIGHT),
   render(ctx: PanelContext): void {
     const { app, ui, width: w } = ctx,
-      content = ctx.list(850, true),
-      legacy = app.session.saver.legacySource();
-    const game = app.game,
-      farm = game.state,
-      cfg = game.catalog;
-    const offlineText = offlineGuide(ctx);
-    const animals = farm.plots.reduce((n, p) => n + (p.residents?.animals.length ?? 0), 0);
-    ui.text(
+      content = ctx.list(0, true),
+      cx = w / 2 - 40;
+    let bottom = reading(
+      ctx,
       content,
       'WelcomeGuide',
-      t('welcome.body', {
-        fields: farm.plots.filter(p => p.group === 'crop' && p.unlocked).length,
-        crops: cfg.farm.length,
-        species: cfg.livestock?.length ?? 0,
-        coins: farm.coins,
-        gems: farm.diamonds,
-        machines: farm.machines.length,
-        animals,
-        offline: offlineText,
-      }),
-      w / 2 - 40,
-      -295,
-      w - 130,
-      590,
-      26,
-      ink
+      t('welcome.body', { offline: offlineGuide(ctx) }),
+      -6,
+      cx,
+      w - 130
     );
-    if (legacy) {
-      ui.text(content, 'LegacySaveNotice', t('welcome.legacy'), w / 2 - 40, -665, w - 130, 120, 23, ink);
+    if (app.session.saver.legacySource()) {
+      bottom = reading(ctx, content, 'LegacySaveNotice', t('welcome.legacy'), bottom - 28, cx, w - 130);
       ui.button(
         content,
         'export-legacy',
         t('save.exportLegacy'),
-        w / 2 - 40,
-        -775,
+        cx,
+        bottom - 64,
         w - 140,
-        64,
+        88,
         () => app.exportSave('legacy'),
         { variant: 'blue' }
       );
+      bottom -= 108;
     }
+    endAt(content, bottom);
     ctx.footer('welcome-start', t('welcome.start'), () =>
       app.act({ type: 'dismissGuide' }, 'Click 1', () => app.close())
     );
@@ -82,8 +97,8 @@ export const plotsPanel: PanelDefinition = {
     plots.forEach((p, i) => {
       const y = -58 - i * 116;
       ui.box(content, 'PlotRow', (w - 80) / 2, y, w - 110, 108, MENU_ROW_COLOR);
-      // Inside the row, whose right edge is at w - 95, also on a narrow phone.
-      const buttonX = Math.min((w - 80) * 0.83, w - 95 - 87),
+      // Against the row's right edge, at w - 95, with the same margin as above and below.
+      const buttonX = w - 95 - 87,
         textLeft = (w - 80) * 0.03,
         textW = Math.min((w - 80) * 0.62, buttonX - 75 - 8 - textLeft);
       const text = ui.text(content, 'PlotText', '', textLeft + textW / 2, y, textW, 90, 24, ink);
@@ -92,7 +107,7 @@ export const plotsPanel: PanelDefinition = {
         const field = game.simple && p.group === 'crop' && !p.unlocked ? game.fieldUnlockOffer(p.id) : null;
         const status = field
           ? field.unlocked
-            ? t('plots.buyLand', { coins: formatWallet(field.price ?? 0) })
+            ? t('plots.buyLand', { coins: field.price ?? 0 })
             : field.reason
           : !p.unlocked
             ? t('plots.notImproved')
@@ -131,11 +146,13 @@ export const plotsPanel: PanelDefinition = {
 
 export const pausePanel: PanelDefinition = {
   title: 'Menu',
+  fitHeight: ctx => (ctx.width < WIDE_MENU ? Infinity : WIDE_MENU_HEIGHT),
   render(ctx: PanelContext): void {
     const { app, ui, art, width: w } = ctx,
       settings = app.session.settings;
-    const content = ctx.list(w < 800 ? 710 : 550),
-      cols = w < 800 ? 2 : 3,
+    // Four across on a wide window, so all eight show without scrolling.
+    const cols = w < WIDE_MENU ? 2 : 4,
+      content = ctx.list((8 / cols) * 158 + 78),
       cw = (w - 100) / cols;
     const buttons: Array<[string, string, string, () => void]> = [
       ['arrange', t('menu.arrange'), 'pauseMenu', () => app.beginArrangement()],
@@ -268,42 +285,40 @@ function confirmPanel(kind: 'improve' | 'restart-confirm'): PanelDefinition {
 export const improvePanel = confirmPanel('improve');
 export const restartConfirmPanel = confirmPanel('restart-confirm');
 
+function guide(ctx: PanelContext): string {
+  const start = ctx.game.catalog.economy?.startingWallet;
+  return t('help.body', { coins: start?.coins ?? 500, gems: start?.diamonds ?? 10, offline: offlineGuide(ctx) });
+}
+
 /** The server keeps the farm, so there is nothing here to export, import or recover. */
 function onlineHelp(ctx: PanelContext): void {
   const { app, game, ui, width: w } = ctx,
     cx = (w - 80) / 2,
-    content = ctx.list(640);
-  ui.text(
+    content = ctx.list(0);
+  const bottom = reading(
+    ctx,
     content,
     'Help',
-    t('help.body', {
-      coins: game.catalog.economy?.startingWallet.coins ?? 500,
-      gems: game.catalog.economy?.startingWallet.diamonds ?? 10,
-      offline: offlineGuide(ctx),
-    }) +
-      '\n\n' +
-      t('help.online'),
+    [guide(ctx), t('help.newFarm'), t('help.online')].join('\n\n'),
+    -6,
     cx,
-    -260,
-    w - 135,
-    500,
-    24,
-    ink
+    w - 135
   );
   ui.button(
     content,
     'rescue',
     t('help.rescue'),
     cx,
-    -570,
+    bottom - 72,
     w - 160,
-    60,
+    88,
     () => {
       app.close();
       app.act({ type: 'rescue' });
     },
     { enabled: game.canRescue() }
   );
+  endAt(content, bottom - 124);
 }
 
 /** The same farm was opened in another window; closing this panel in any way plays here again. */
@@ -338,10 +353,10 @@ export const helpPanel: PanelDefinition = {
     if (app.session.online) return onlineHelp(ctx);
     // A stopped save sends the player here, so its way out comes before the guide.
     const urgent = !!app.session.pendingPack,
-      top = urgent ? -210 : 0,
-      content = ctx.list(2210 - top);
+      content = ctx.list(0);
+    let bottom = urgent ? -210 : -6;
     const recoveryButton = (id: string, title: string, y: number, action: () => void): void => {
-      ui.button(content, id, title, cx, y, w - 160, 60, action, {
+      ui.button(content, id, title, cx, y, w - 160, 88, action, {
         variant: id.startsWith('export') ? 'blue' : 'green',
       });
     };
@@ -350,56 +365,75 @@ export const helpPanel: PanelDefinition = {
       ['export-pending', t('save.exportPending'), () => app.exportSave('pending')],
     ];
     if (urgent) urgentActions.forEach(([id, title, action], i) => recoveryButton(id, title, -50 - i * 100, action));
-    ui.text(
+    bottom = reading(
+      ctx,
       content,
       'Help',
-      t('help.body', {
-        coins: game.catalog.economy?.startingWallet.coins ?? 500,
-        gems: game.catalog.economy?.startingWallet.diamonds ?? 10,
-        offline: offlineGuide(ctx),
-      }) +
-        '\n\n' +
-        t('help.local'),
+      [guide(ctx), t('help.newFarm'), t('help.local')].join('\n\n'),
+      bottom,
       cx,
-      top - 260,
-      w - 135,
-      500,
-      24,
-      ink
+      w - 135
     );
-    ui.button(content, 'export', t('save.exportJson'), cx, top - 570, w - 180, 62, () => app.exportSave(), {
+    ui.button(content, 'export', t('save.exportJson'), cx, bottom - 72, w - 160, 88, () => app.exportSave(), {
       variant: 'blue',
     });
-    ui.button(content, 'import', t('save.importJson'), cx, top - 670, w - 180, 62, () => app.importSave(), {
+    ui.button(content, 'import', t('save.importJson'), cx, bottom - 172, w - 160, 88, () => app.importSave(), {
       variant: 'blue',
     });
-    ui.button(content, 'save-text', t('save.textJson'), cx, top - 770, w - 180, 62, () => {
-      ctx.state.saveText = '';
-      app.open('save-text');
-    });
-    ui.text(content, 'NewFarmHelp', t('help.newFarm'), cx, top - 1150, w - 135, 620, 23, ink);
+    ui.button(
+      content,
+      'save-text',
+      t('save.textJson'),
+      cx,
+      bottom - 272,
+      w - 160,
+      88,
+      () => {
+        ctx.state.saveText = '';
+        app.open('save-text');
+      },
+      { variant: 'blue' }
+    );
     ui.button(
       content,
       'rescue',
       t('help.rescue'),
       cx,
-      top - 1510,
+      bottom - 372,
       w - 160,
-      60,
+      88,
       () => {
         app.close();
         app.act({ type: 'rescue' });
       },
       { enabled: game.canRescue() && !app.session.storageFailed }
     );
-    const recovery: Array<[string, string, () => void]> = [
-      ...(urgent ? [] : urgentActions),
-      ['export-source', t('save.exportSource'), () => app.exportSave('source')],
-      ['export-backup', t('save.exportBackup'), () => app.exportSave('backup')],
-      ['export-legacy', t('save.exportLegacy'), () => app.exportSave('legacy')],
-      ['export-legacy-backup', t('save.exportLegacyBackup'), () => app.exportSave('legacy-backup')],
+    // What to export when something went wrong, under a caption per case so the copies are not mistaken for each other.
+    const groups: Array<[string, Array<[string, string, () => void]>]> = [
+      [
+        t('save.groupRecovery'),
+        [
+          ...(urgent ? [] : urgentActions),
+          ['export-source', t('save.exportSource'), () => app.exportSave('source')],
+          ['export-backup', t('save.exportBackup'), () => app.exportSave('backup')],
+        ],
+      ],
+      [
+        t('save.groupLegacy'),
+        [
+          ['export-legacy', t('save.exportLegacy'), () => app.exportSave('legacy')],
+          ['export-legacy-backup', t('save.exportLegacyBackup'), () => app.exportSave('legacy-backup')],
+        ],
+      ],
     ];
-    recovery.forEach(([id, title, action], i) => recoveryButton(id, title, top - 1620 - i * 100, action));
+    let y = bottom - 372;
+    for (const [caption, actions] of groups) {
+      y -= 84;
+      ui.text(content, 'SaveGroup', caption, cx, y, w - 160, 36, 24, ink);
+      y += 26;
+      for (const [id, title, action] of actions) recoveryButton(id, title, (y -= 100), action);
+    }
+    endAt(content, y - 48);
   },
 };
 
@@ -410,47 +444,40 @@ export const coinsPanel: PanelDefinition = {
     const { app, farm: s, ui, art, width: w } = ctx,
       packs = ctx.game.coinPacks,
       content = ctx.list(packs.length * 116 + 120, true);
-    ui.text(
-      content,
-      'CoinsHelp',
-      t('coins.help', { count: formatWallet(s.diamonds) }),
-      (w - 80) / 2,
-      -40,
-      w - 140,
-      60,
-      23,
-      ink
-    );
+    ui.text(content, 'CoinsHelp', t('coins.help', { count: s.diamonds }), (w - 80) / 2, -40, w - 140, 60, 23, ink);
     packs.forEach((pack, i) => {
       const y = -134 - i * 116,
-        affordable = s.diamonds >= pack.diamonds;
+        affordable = s.diamonds >= pack.diamonds,
+        buttonWidth = 200,
+        textWidth = w - 95 - 16 - buttonWidth - 12 - 108;
       ui.box(content, 'PackRow', (w - 80) / 2, y, w - 110, 108, MENU_ROW_COLOR);
       art.image(content, art.data.ui.widgets.dollar.texture, 70, y, 56, 56, 'PackCoin');
       ui.text(
         content,
         'PackText',
-        t('common.coins', { coins: formatWallet(pack.coins) }),
-        (w - 80) * 0.38,
+        t('common.coins', { coins: pack.coins }),
+        108 + textWidth / 2,
         y,
-        (w - 80) * 0.42,
+        textWidth,
         90,
         28,
         ink
-      );
-      art.plot(content, 'gem', (w - 80) * 0.83 - 96, y, 40, (40 * 108) / 117, 'PackGem');
-      ui.button(
-        content,
-        `coin-pack-${i}`,
-        `${pack.diamonds}`,
-        (w - 80) * 0.83,
-        y,
-        130,
-        58,
-        () => app.act({ type: 'buyCoins', pack: i }, 'Click 1', () => ctx.render()),
-        { enabled: affordable, variant: 'blue' }
-      );
+      ).horizontalAlign = Label.HorizontalAlign.LEFT;
+      const button = ui.button(
+          content,
+          `coin-pack-${i}`,
+          affordable ? format(pack.diamonds) : t('coins.missing', { count: pack.diamonds - s.diamonds }),
+          w - 95 - 16 - buttonWidth / 2,
+          y,
+          buttonWidth,
+          88,
+          () => app.act({ type: 'buyCoins', pack: i }, 'Click 1', () => ctx.render()),
+          { enabled: affordable, fontSize: 26 }
+        ),
+        gem = art.plot(button, 'gem', 0, 0, 36, (36 * 108) / 117, 'PackGem');
+      ui.centerPair(button.getChildByName('Title')!.getComponent(Label)!, gem, 0, 4, 8, false);
     });
-    ctx.footer('coins-close', t('common.close'), () => app.close());
+    ctx.footer('coins-close', t('common.close'), () => app.close(), { quiet: true });
   },
 };
 export const saveTextPanel: PanelDefinition = {

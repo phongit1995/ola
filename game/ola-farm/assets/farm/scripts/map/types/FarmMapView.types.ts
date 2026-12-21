@@ -1,3 +1,4 @@
+import type { MapBounds } from '../../render/types/MapTypes';
 import type { Prefab } from 'cc';
 import type { Art } from '../../render/Art';
 import type { Ui } from '../../render/Ui';
@@ -43,6 +44,14 @@ export interface MapCallbacks {
   isBlocked(): boolean;
 }
 
+/** The opening view: the farm's bounds, the zoom that shows them, and how far their middle is moved on screen. */
+export interface HomeFit {
+  zoom: number;
+  bounds: MapBounds;
+  offsetX: number;
+  offsetY: number;
+}
+
 export interface MapSetup {
   ui: Ui;
   art: Art;
@@ -54,6 +63,6 @@ export interface MapSetup {
   bubbles: BubbleActions;
   cropPrefab: Prefab;
   /** Design units reserved by the HUD at the top and the contextual footer at the bottom. */
-  inset: { top: number; bottom: number };
+  inset: { top: number; bottom: number; buttonsTop: number; buttonsWidth: number };
   callbacks: MapCallbacks;
 }

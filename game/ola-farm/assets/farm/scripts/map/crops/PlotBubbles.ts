@@ -5,6 +5,7 @@ import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
 import { FarmGame } from '../../core/FarmGame';
 import type { Plot } from '../../core/types/PlotTypes';
+import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { PlotBubbleView } from './PlotBubbleView';
 import { GROWING_BUBBLE, READY_BUBBLE } from './PlotBubbles.constants';
@@ -71,7 +72,7 @@ export class PlotBubbles {
       view.root.setScale(fit / scale, fit / scale, 1);
       if (kind === 'ready') view.authored.setCompact(fit < READY_BUBBLE.amountFrom);
       if (view.time) view.time.string = countdown(remainingSeconds(plot.ready, game.state.time, speed));
-      if (view.price) view.price.string = String(game.boostPrice(plot));
+      if (view.price) view.price.string = format(game.boostPrice(plot));
     }
     for (const [id, view] of this.views)
       if (!alive.has(id)) {

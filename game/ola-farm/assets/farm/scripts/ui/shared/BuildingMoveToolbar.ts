@@ -1,4 +1,9 @@
-import { MOVE_TOOLBAR_COLOR, MOVE_ERROR_COLOR, MOVE_MESSAGE_COLOR } from './BuildingMoveToolbar.constants';
+import {
+  MOVE_TOOLBAR,
+  MOVE_TOOLBAR_COLOR,
+  MOVE_ERROR_COLOR,
+  MOVE_MESSAGE_COLOR,
+} from './BuildingMoveToolbar.constants';
 import { BlockInputEvents, Label, Node } from 'cc';
 import { BuildingMoveController } from '../../map/buildings/BuildingMoveController';
 import { Ui } from '../../render/Ui';
@@ -18,19 +23,39 @@ export class BuildingMoveToolbar {
   ) {
     const theme = ui.theme;
     ui.theme = 'farm';
-    const w = Math.min(980, width - 16);
-    this.node = ui.box(parent, 'BuildingMoveToolbar', 0, 0, w, direct ? 86 : 176, MOVE_TOOLBAR_COLOR);
+    const { touch, gap, pad, wideWidth, answerWidth } = MOVE_TOOLBAR,
+      w = Math.min(MOVE_TOOLBAR.maxWidth, width - 16),
+      // A wide screen has little height to spare, so everything goes in one row there.
+      wide = w >= wideWidth,
+      h = direct ? 86 : wide ? touch + pad * 2 : touch * 2 + gap + pad * 2,
+      arrowsX = w / 2 - pad - touch / 2,
+      topY = h / 2 - pad - touch / 2,
+      sides = touch + gap + (wide ? answerWidth + gap : 0),
+      textWidth = direct ? w - 24 : w - (pad + sides) * 2,
+      textY = direct ? 0 : topY;
+    this.node = ui.box(parent, 'BuildingMoveToolbar', 0, 0, w, h, MOVE_TOOLBAR_COLOR);
     ui.align(this.node, { bottom: 8, centerX: 0 });
-    this.title = ui.text(this.node, 'MoveTitle', '', 0, direct ? 20 : 59, w - 155, 34, 27);
-    this.message = ui.text(this.node, 'MoveMessage', '', 0, direct ? -19 : 14, w - 24, 40, 22);
+    this.title = ui.text(this.node, 'MoveTitle', '', 0, textY + 20, textWidth, 34, 27);
+    this.message = ui.text(this.node, 'MoveMessage', '', 0, textY - 19, textWidth, 46, 22);
+    this.message.lineHeight = 24;
     // The direct-drag hint must not intercept the pointer when the building crosses it.
     if (!direct) {
       this.node.addComponent(BlockInputEvents);
-      ui.button(this.node, 'move-prev', '‹', -w / 2 + 34, 59, 48, 40, () => actions.cycle(-1));
-      ui.button(this.node, 'move-next', '›', w / 2 - 34, 59, 48, 40, () => actions.cycle(1));
-      const cw = (w - 30) / 2;
-      ui.button(this.node, 'move-cancel', t('move.deselect'), -(cw + 6) / 2, -47, cw, 56, actions.cancel);
-      ui.button(this.node, 'move-finish', t('move.done'), (cw + 6) / 2, -47, cw, 56, actions.finish);
+      ui.theme = 'island';
+      const quiet = { variant: 'blue' } as const,
+        cw = wide ? answerWidth : (w - pad * 2 - gap) / 2,
+        answerX = wide ? arrowsX - touch / 2 - gap - cw / 2 : (cw + gap) / 2,
+        answerY = wide ? topY : topY - touch - gap;
+      ui.button(this.node, 'move-prev', '‹', -arrowsX, topY, touch, touch, () => actions.cycle(-1), {
+        ...quiet,
+        fontSize: 40,
+      });
+      ui.button(this.node, 'move-next', '›', arrowsX, topY, touch, touch, () => actions.cycle(1), {
+        ...quiet,
+        fontSize: 40,
+      });
+      ui.button(this.node, 'move-cancel', t('move.deselect'), -answerX, answerY, cw, touch, actions.cancel, quiet);
+      ui.button(this.node, 'move-finish', t('move.done'), answerX, answerY, cw, touch, actions.finish);
     }
     ui.theme = theme;
     this.update();

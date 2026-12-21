@@ -16,7 +16,10 @@ function keys(value: Record<string, unknown>, allowed: string[], field: string):
 
 /** Diamonds to finish a job now: one gem per started `boostSecondsPerGem` of remaining time (60 = 1 gem a minute). */
 export function boostGems(catalog: FarmCatalog, remainingSeconds: number): number {
-  return remainingSeconds > 0 ? Math.ceil(remainingSeconds / (catalog.boostSecondsPerGem ?? 60)) : 0;
+  if (remainingSeconds <= 0) return 0;
+  // Whole milliseconds, like the server: a float clock must not turn an exact minute into a second gem.
+  const left = Math.max(1, Math.round(remainingSeconds * 1000));
+  return Math.ceil(left / Math.round((catalog.boostSecondsPerGem ?? 60) * 1000));
 }
 
 /** Used by the Cocos asset loader and Node tools. Missing/typoed durations never silently fall back. */
@@ -27,6 +30,7 @@ export function withFarmTiming(source: FarmCatalogSource, value: unknown): FarmC
   if ('boostSecondsPerGem' in source)
     return fail('boostSecondsPerGem', 'hãy bỏ cấu hình thời gian trùng trong catalog.json.');
   const boostSecondsPerGem = seconds(value.boostSecondsPerGem, 'boostSecondsPerGem');
+  if (boostSecondsPerGem < 0.001) return fail('boostSecondsPerGem', 'cần ít nhất 0,001 giây.');
   function timed<T extends object>(
     entries: T[],
     group: 'crops' | 'animals' | 'recipes',

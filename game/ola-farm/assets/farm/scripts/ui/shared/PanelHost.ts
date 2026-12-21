@@ -23,6 +23,7 @@ import { PANELS } from '../panels/index';
 import { factoryLayout } from '../production/FactoryLayout';
 import { livestockLayout } from '../livestock/LivestockLayout';
 import { inventoryLayout } from '../inventory/InventoryLayout';
+import { ScrollCue } from '../../render/ScrollCue';
 import { fitProductionTargets, productionTargetSize } from './ProductionTouch';
 import { BACK_TITLE_MARGIN, CSS_CHROME_SCALE } from './DialogShellView.constants';
 import { AUTHORED_BODIES, FOOTER_BOTTOM, FOOTER_GAP, FOOTER_INSET } from './PanelHost.constants';
@@ -193,7 +194,10 @@ export class PanelHost extends Component implements PanelState {
     const field = this.view === 'improve' && g.simple ? g.fieldUnlockOffer(this.improveId ?? -1) : null;
     // The open land offer must reflect wallet, level and sequential eligibility on every refresh.
     const land = field ? `${s.coins}:${g.progress.level}:${field.unlocked}:${field.price}:${field.reason}` : '';
-    return `${plots}#${machines}#${this.app.session.paused}#${this.app.session.canAct}#${land}`;
+    // The server can open or close the KEN exchange, and finish a transfer, while the form is on screen.
+    const online = this.view === 'gems' ? this.app.session.online : null,
+      exchange = online ? `${online.exchangeOpen}:${online.arriving}` : '';
+    return `${plots}#${machines}#${this.app.session.paused}#${this.app.session.canAct}#${land}#${exchange}`;
   }
 
   private markRendered(): void {
@@ -301,6 +305,7 @@ export class PanelHost extends Component implements PanelState {
       const { width = shell.authoredWidth, height = shell.authoredHeight } = PANELS[view].size ?? {};
       this.width = Math.min(width, this.unitsAcross - shell.marginX);
       this.height = Math.min(height, app.height / chrome - shell.marginY);
+      this.height = Math.min(this.height, PANELS[view].fitHeight?.(this.context()) ?? this.height);
     }
     ui.theme = 'island';
     try {
@@ -325,6 +330,13 @@ export class PanelHost extends Component implements PanelState {
       });
       definition.render(ctx);
       if (!responsive) fitProductionTargets(this.card, this.unitsAcross);
+      // Every list that goes on past its edge says so.
+      if (this.scroll)
+        ScrollCue.attach(
+          this.scroll,
+          this.unitsAcross / Math.max(1, frame.width),
+          view === 'inventory' ? 1 : undefined
+        );
       this.frameWidth = cocosView.getFrameSize().width;
     } finally {
       ui.theme = 'farm';

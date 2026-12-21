@@ -62,8 +62,9 @@ if (!fs.existsSync(destination) || process.argv.includes('--reset')) {
   b.getComponent(buyFace, 'cc.Sprite')._useGrayscale = true;
   const buyTitle = label(buy, 'Title', 'Đạt level 2 để mở', 0, 2, 268, 40, 18, [255,255,255],
     { outline: [73,105,35,255], outlineWidth: 1.2 });
-  const later = button('cancel-confirm', 0, -188, 220, 44);
-  label(later, 'Title', 'Để sau', 0, 0, 200, 28, 14, [140,104,70]);
+  const later = button('cancel-confirm', 0, -190, 220, 44);
+  surface(later, 'ButtonFace', 'info', 0, 0, 220, 44, .45);
+  label(later, 'Title', 'Để sau', 0, 0, 200, 28, 14, [113, 69, 40]);
   const close = b.closeButton(card, 153, 213, 44, 35);
   b.write(uiPrefabPath('LandPurchase'), componentTypeByName('LandPurchaseView'), {
     card: b.reference(card), title: b.reference(title, 'cc.Label'), ownership: b.reference(ownership, 'cc.Label'),

@@ -1,4 +1,4 @@
-import { PANEL_BROWN, PANEL_MUTED } from './PanelPalette.constants';
+import { PANEL_BROWN, PANEL_DISABLED } from './PanelPalette.constants';
 import {
   _decorator,
   Button,
@@ -82,9 +82,11 @@ export class AuthoredUiView extends Component {
     this.place(node, x, y, w, h, u);
     this.bind(ui, node, id, callback, enabled);
     const face = this.element(node, 'ButtonFace');
-    this.stateFrame(face.getComponent(Sprite)!, art.frame('island-ui/' + key));
+    const sprite = face.getComponent(Sprite)!;
+    this.stateFrame(sprite, art.frame('island-ui/' + key));
+    sprite.grayscale = !enabled;
     this.skin(face, 0, 0, w, h, u);
-    this.label(
+    const label = this.label(
       node,
       'Title',
       title,
@@ -94,8 +96,10 @@ export class AuthoredUiView extends Component {
       h - 6,
       13,
       u,
-      key === 'green' ? Color.WHITE : enabled ? PANEL_BROWN : PANEL_MUTED
+      key === 'green' ? Color.WHITE : enabled ? PANEL_BROWN : PANEL_DISABLED
     );
+    if (key === 'green') Ui.outline(label, enabled);
+    else label.enableOutline = false;
     return node;
   }
 
