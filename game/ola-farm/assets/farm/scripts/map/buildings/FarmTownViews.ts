@@ -63,7 +63,9 @@ export class FarmTownViews {
     selected: number | null,
     arranging: boolean,
     viewport: MapBounds,
-    selectedMachine: string | null = null
+    selectedMachine: string | null = null,
+    /** Tags whose top edge is over this height would run under the header, so they are left out. */
+    tagTop = Infinity
   ): DrawEntry[] {
     this.presentationTime = presentationTime;
     this.badges = [];
@@ -119,7 +121,7 @@ export class FarmTownViews {
       view.label.fontSize = expanded ? 20 : 22;
       view.badge.setScale(badge.scale, badge.scale, 1);
       view.badge.setPosition(badge.x, badge.y);
-      view.badge.active = inView && !arranging;
+      view.badge.active = inView && !arranging && badge.y + (badge.h * badge.scale) / 2 <= tagTop;
       if (view.badge.active) {
         this.machineBadges.push({
           node: view.badge,
@@ -259,7 +261,7 @@ export class FarmTownViews {
       yard.label.fontSize = expanded ? 20 : 22;
       yard.badge.setScale(scale, scale, 1);
       yard.badge.setPosition(p.x, p.y + badgeY);
-      yard.badge.active = inView && !arranging;
+      yard.badge.active = inView && !arranging && p.y + badgeY + (badgeH * scale) / 2 <= tagTop;
       if (yard.badge.active) {
         this.badges.push({
           node: yard.badge,

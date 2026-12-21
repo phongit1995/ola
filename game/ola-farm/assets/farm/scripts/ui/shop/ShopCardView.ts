@@ -45,16 +45,16 @@ export class ShopCardView extends Component {
     this.coin.node.active = entry.coinPrice !== undefined;
 
     // Resize only the responsive content areas. Label colors, fonts, sprites and authored x offsets stay editable.
-    const compact = height / cssRatio < 170,
+    const compact = height / cssRatio < 180,
       portrait = ctx.height > ctx.width;
     const adaptive = compact || portrait;
     const label = (value: Label, minimumCss: number) => {
       value.fontSize = Math.max(value.fontSize, Math.ceil(minimumCss * cssUnit));
       value.lineHeight = Math.max(value.lineHeight, value.fontSize * 1.08);
     };
-    label(this.title, 12);
-    label(this.priceLabel, 11);
-    label(this.description, 11);
+    label(this.title, 13);
+    label(this.priceLabel, 12);
+    label(this.description, 12);
     label(this.quantity, 11);
     // A price that cannot be paid now is grey, like every other button that waits.
     this.priceBackground.grayscale = !entry.enabled;
@@ -104,7 +104,7 @@ export class ShopCardView extends Component {
     }
     if (adaptive) {
       const descriptionTransform = this.description.node.getComponent(UITransform)!;
-      const descriptionHeight = (36 * cssUnit * descriptionTransform.height) / 52;
+      const descriptionHeight = (40 * cssUnit * descriptionTransform.height) / 52;
       const descriptionY =
         priceY + price.height / 2 + 3 * cssUnit + descriptionHeight / 2 + this.description.node.position.y + 56;
       descriptionTransform.height = descriptionHeight;

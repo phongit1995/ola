@@ -1,8 +1,9 @@
-import { PANEL_BROWN } from '../shared/PanelPalette.constants';
-import { _decorator, Label, Node, Sprite } from 'cc';
+import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
+import { _decorator, Color, Label, Node, Sprite } from 'cc';
 import type { Recipe } from '../../core/types/ProductionTypes';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
+import { INDUSTRY_LOCKED as RECIPE_LOCKED } from './ProductionBrowser.constants';
 import { t } from '../../core/i18n/I18n';
 
 const { ccclass, property } = _decorator;
@@ -33,6 +34,7 @@ export class RecipeChoiceView extends AuthoredUiView {
     this.place(this.selected, 0, 10, 72, (72 * 184) / 195, unit);
     this.selected.active = selected;
     this.icon(this.product, ctx.art, `assets/sprites/${recipe.image}.png`, 0, 12, 43, unit);
+    this.product.color = unlocked ? Color.WHITE : RECIPE_LOCKED;
     this.text(
       this.recipeName,
       recipe.name + (unlocked ? '' : t('recipe.lockedSuffix')),
@@ -42,7 +44,7 @@ export class RecipeChoiceView extends AuthoredUiView {
       27,
       12,
       unit,
-      PANEL_BROWN
+      unlocked ? PANEL_BROWN : PANEL_MUTED
     );
   }
 }

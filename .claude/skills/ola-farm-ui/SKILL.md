@@ -31,7 +31,10 @@ Hàm xếp ô viết thuần (không import `cc`) để test bằng node:
 |---|---|---|
 | `queueGrid` | `ui/production/FactoryLayout.ts` | Hàng chờ nhà máy |
 | `livestockLayout` | `ui/livestock/LivestockLayout.ts` | Ô con vật trong chuồng |
-| `inventoryLayout` | `ui/inventory/InventoryLayout.ts` | Kho |
+| `inventoryLayout` | `ui/inventory/InventoryLayout.ts` | Kho, Bán nhanh |
+
+Form theo đơn vị thiết kế có danh sách dòng: chiều cao lấy từ `rowsHeight`, chữ mỗi dòng (tên đậm, ghi chú nhạt) lấy từ
+`rowText` (`ui/shared/PanelRows.ts`). Form ít nội dung phải khai `fitHeight` để khung không trống bên dưới.
 
 Đổi cách xếp thì thêm cỡ màn hình hoặc điều kiện vào `tests/dialog-grids.test.ts`.
 
@@ -61,6 +64,8 @@ Hàm xếp ô viết thuần (không import `cc`) để test bằng node:
 - **Nút của ô nào nằm trong ô đó**, ở đáy, không để rời bên dưới. Cùng một việc thì mọi màn dùng cùng một nút: "Xong ngay"
   luôn vẽ bằng `layFinishNow` (`ui/shared/FinishNow.ts`), nền xanh, chữ trên, giá kèm kim cương ở dưới.
 - Kim cương trên nền xanh dùng `gemOutline` (viền trắng); trên nền sáng dùng `gem`. Chữ không được chạm hai đầu bo tròn.
+- Chỉ một icon xu: đồng có chữ `$`. Thông báo ngắn, thanh sắp xếp, khay hạt giống dùng nền kem/nâu nhạt như form.
+- Nút xám không có viền chữ xanh: gọi `Ui.outline(label, enabled)`.
 - Nút chính `green`, nút phụ `info`. Nút không bấm được thì xám đi, không đổi chỗ.
 - Màu chữ lấy từ `ui/shared/PanelPalette.constants.ts`. Giá tiền dùng `format(...)`, thời gian dùng `countdown(...)`.
 - **Không tự vẽ icon hay tạo ảnh.** User tự vẽ icon; cần ảnh mới thì hỏi trước.

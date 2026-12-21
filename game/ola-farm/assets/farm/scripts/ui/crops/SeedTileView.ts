@@ -1,7 +1,8 @@
 import { format } from '../../core/Format';
-import { SEED_COST_COLOR, SEED_FADED_COLOR, SEED_LOCKED_COLOR } from './SeedTileView.constants';
+import { SEED_COST_COLOR, SEED_FADED_COLOR, SEED_LOCKED_COLOR, SEED_TRAY } from './SeedTileView.constants';
 import { _decorator, Color, instantiate, Label, Sprite } from 'cc';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
+import { PANEL_BROWN } from '../shared/PanelPalette.constants';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
 
@@ -14,6 +15,7 @@ export class SeedTileView extends AuthoredUiView {
   @property(Sprite) coin: Sprite = null!;
   @property(Label) cost: Label = null!;
   private solid = false;
+  private caption: Label | null = null;
 
   /** The tile's artwork is half see-through; laid over itself it hides the map behind the seed. */
   private solidify(): void {
@@ -27,6 +29,7 @@ export class SeedTileView extends AuthoredUiView {
     ui: Ui,
     art: Art,
     id: string,
+    name: string,
     source: string,
     price: number,
     enabled: boolean,
@@ -35,7 +38,11 @@ export class SeedTileView extends AuthoredUiView {
   ): void {
     this.solidify();
     this.begin(ui);
-    this.icon(this.seed, art, source, 0, 8, 70);
+    this.icon(this.seed, art, source, 0, SEED_TRAY.iconY, SEED_TRAY.icon);
+    const { nameY, nameHeight, nameSize, tile } = SEED_TRAY;
+    this.caption ??= ui.text(this.node, 'SeedCaption', '', 0, nameY, tile - 6, nameHeight, nameSize, PANEL_BROWN);
+    this.caption.string = name;
+    this.caption.enableWrapText = false;
     // Only the pictures fade, so the price or the level needed stays easy to read.
     this.seed.color = this.coin.color = enabled ? Color.WHITE : SEED_FADED_COLOR;
     const amount = requiredLevel ? `Lv ${requiredLevel}` : format(price),
@@ -44,14 +51,14 @@ export class SeedTileView extends AuthoredUiView {
       this.cost,
       amount,
       requiredLevel ? 0 : -13,
-      -40.5,
+      SEED_TRAY.priceY,
       span + 6,
       36,
       26,
       1,
       enabled ? SEED_COST_COLOR : SEED_LOCKED_COLOR
     );
-    this.icon(this.coin, art, art.data.ui.widgets.coin.texture, span / 2 + 2, -40.5, 26);
+    this.icon(this.coin, art, art.data.ui.widgets.dollar.texture, span / 2 + 2, SEED_TRAY.priceY, 26);
     this.coin.node.active = !requiredLevel;
     this.bind(ui, this.node, id, action, enabled);
   }

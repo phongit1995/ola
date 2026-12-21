@@ -23,3 +23,19 @@ test('a short sale card shows the whole amount row and keeps what is paid clear 
       if (rows.text) assert.ok(rows.stepper - 22 >= rows.stock + 8, at);
     }
 });
+
+test('the warehouse shows whole rows, tall enough for a card, on every window', () => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [480, 320],
+    [667, 375],
+    [844, 390],
+    [1280, 720],
+  ]) {
+    const { gridHeight, rowHeight } = inventoryLayout(width, width, height),
+      rows = gridHeight / rowHeight;
+    assert.ok(Math.abs(rows - Math.round(rows)) < 1e-6, `${width}x${height} cuts a row`);
+    assert.ok(rowHeight >= 74, `${width}x${height} has rows of ${rowHeight}`);
+  }
+});

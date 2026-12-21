@@ -1,16 +1,17 @@
 import { Color, Label, Node, Sprite, view } from 'cc';
 import { Ui } from '../../render/Ui';
 import { inventoryLayout } from './InventoryLayout';
+import { FORM_HEIGHT } from './InventoryLayout.constants';
 import { PANEL_BROWN, PANEL_DISABLED } from '../shared/PanelPalette.constants';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { FACE_SCALE } from './SoftUi.constants';
 
 /** Small-corner Golden Island buttons and cards for code-built panels in the warehouse frame (sale, diamonds). */
 
-/** The warehouse layout for the current screen, shared by the sale and diamond dialogs so the frame never jumps. */
+/** The warehouse layout for the current screen, shared by the sale and diamond dialogs. */
 export function saleLayout(ctx: PanelContext) {
   const frame = view.getFrameSize();
-  return inventoryLayout(ctx.app.width, frame.width, frame.height);
+  return inventoryLayout(ctx.app.width, frame.width, frame.height, FORM_HEIGHT[ctx.state.view]);
 }
 
 /** Labels built in code take the Golden Island face used by the warehouse, factory and livestock prefabs. */

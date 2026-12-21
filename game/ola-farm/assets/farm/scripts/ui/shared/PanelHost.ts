@@ -23,10 +23,11 @@ import { PANELS } from '../panels/index';
 import { factoryLayout } from '../production/FactoryLayout';
 import { livestockLayout } from '../livestock/LivestockLayout';
 import { inventoryLayout } from '../inventory/InventoryLayout';
+import { FORM_HEIGHT } from '../inventory/InventoryLayout.constants';
 import { ScrollCue } from '../../render/ScrollCue';
 import { fitProductionTargets, productionTargetSize } from './ProductionTouch';
 import { BACK_TITLE_MARGIN, CSS_CHROME_SCALE } from './DialogShellView.constants';
-import { AUTHORED_BODIES, FOOTER_BOTTOM, FOOTER_GAP, FOOTER_INSET } from './PanelHost.constants';
+import { AUTHORED_BODIES, FOOTER_BOTTOM, FOOTER_GAP, FOOTER_INSET, LIST_TOP } from './PanelHost.constants';
 
 const { ccclass } = _decorator;
 
@@ -281,18 +282,15 @@ export class PanelHost extends Component implements PanelState {
     this.card = shell.card;
     if (this.renderedBodyView !== view || !AUTHORED_BODIES.has(view)) ui.clear(shell.body);
     this.renderedBodyView = view;
-    // The warehouse and its two sale dialogs share one size so moving between them never jumps.
-    // The KEN exchange form is sized like the warehouse.
+    // The sale dialogs and the KEN exchange form are as wide as the warehouse; the short forms end under their button.
     const warehouse =
       view === 'inventory' || view === 'inventory-item' || view === 'inventory-sales' || view === 'gems';
     const responsive = view === 'factory' || view === 'livestock' || warehouse;
     const frame = cocosView.getFrameSize();
     const responsiveLayout = responsive
-      ? (view === 'livestock' ? livestockLayout : warehouse ? inventoryLayout : factoryLayout)(
-          app.width,
-          frame.width,
-          frame.height
-        )
+      ? warehouse
+        ? inventoryLayout(app.width, frame.width, frame.height, FORM_HEIGHT[view])
+        : (view === 'livestock' ? livestockLayout : factoryLayout)(app.width, frame.width, frame.height)
       : null;
     // Every dialog has the same frame, title and close button on screen. Panels laid out in CSS pixels scale only that
     // chrome; the others are laid out in the authored units of the chrome and scale as a whole.
@@ -380,7 +378,7 @@ export class PanelHost extends Component implements PanelState {
 
   private list(contentHeight: number, aboveFooter = false): Node {
     const touch = productionTargetSize(this.unitsAcross),
-      top = this.height / 2 - 110,
+      top = this.height / 2 - LIST_TOP,
       bottom = -this.height / 2 + FOOTER_BOTTOM + (aboveFooter ? touch + FOOTER_GAP : 0);
     const result = this.app.ui.scroll(this.dialogInstance!.body, this.width - 80, top - bottom, contentHeight);
     result.scroll.node.setPosition(0, (top + bottom) / 2);

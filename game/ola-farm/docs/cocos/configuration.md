@@ -89,7 +89,7 @@ Tăng yêu cầu có thể khóa lại công thức chưa đáp ứng; công tr�
 | `input.resizeSettleSeconds` | Chờ kích thước cửa sổ ổn định trước khi sắp xếp lại: `0.25` giây |
 | `camera.homePadding`, `cullMargin` | Khoảng chừa khi nhìn toàn trại và lề ngoài màn hình để giữ cảnh: `90`, `250` |
 | `camera.maxZoom`, `maxDisplayScale` | Trần camera được tính bằng `max(maxZoom, maxDisplayScale / scaleNền)`; mặc định `8`, `2` |
-| `camera.buildingFocusScale`, `facilityFocusScale` | Tỷ lệ mong muốn khi tập trung vào chuồng/máy và công trình chức năng: `1.35`, `1.1`; vẫn thu nhỏ để vừa màn hình |
+| `camera.buildingFocusScale`, `facilityFocusScale` | Tỷ lệ mong muốn khi tập trung vào chuồng/máy và công trình chức năng: `1.35`, `1.1`; vẫn thu nhỏ để vừa màn hình, và công trình không chiếm quá 62% bề ngang trống (`FOCUS_WIDTH_SHARE`) |
 | `assets.loadConcurrency` | Số luồng tải tài nguyên ported: `8`, cho phép `1–32`; config được đọc trước đợt tải này |
 
 Ví dụ giới hạn offline tám giờ: `maxOfflineSeconds: 28800`. Chỉ phần thời gian được phép được cộng; phần dư bị bỏ, không phát lại khi tải lại trang. Cây, vật nuôi và máy chỉ hoàn thành công việc đã bắt đầu, không tự thu, cho ăn hoặc xếp thêm món. Khi đang chơi, đồng hồ tiếp tục chạy bình thường và không bị trần offline. Menu và chế độ sắp xếp không dừng đồng hồ, chỉ chặn thao tác; chỉ lỗi lưu mới dừng tiến độ.

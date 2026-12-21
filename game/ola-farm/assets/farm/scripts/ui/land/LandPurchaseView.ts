@@ -2,8 +2,11 @@ import { _decorator, Button, Component, Graphics, Label, Node, Sprite, UITransfo
 import { orderedCrops } from '../../core/FarmGame';
 import type { AppFacade } from '../shared/AppFacade.types';
 import { t } from '../../core/i18n/I18n';
+import { Ui } from '../../render/Ui';
+import { PANEL_ERROR, PANEL_MUTED } from '../shared/PanelPalette.constants';
 import {
   LAND_BARE_HEIGHT,
+  LAND_BUTTON_GAP,
   LAND_BUTTON_INSET,
   LAND_COIN_GAP,
   LAND_PICTURE,
@@ -133,13 +136,13 @@ export class LandPurchaseView extends Component {
     const buy = this.capture(this.buyButton),
       later = this.capture(this.laterButton),
       row = width - (wide ? LAND_WIDE.buttonInset : LAND_BUTTON_INSET),
-      laterWidth = wide ? LAND_WIDE.laterWidth : Math.min(later.width, row),
-      buyWidth = wide ? row - laterWidth - LAND_WIDE.buttonGap : row,
-      buyHeight = wide ? LAND_WIDE.buyHeight : buy.height;
-    this.buyButton.setPosition(wide ? (row - buyWidth) / 2 : buy.x, wide ? LAND_WIDE.buttonsY : buy.y + closer);
-    this.laterButton.setPosition(wide ? (laterWidth - row) / 2 : later.x, wide ? LAND_WIDE.buttonsY : later.y + closer);
-    this.resize(this.buyButton, buyWidth, buyHeight);
-    this.resize(this.buyFace.node, buyWidth, buyHeight);
+      laterWidth = wide ? LAND_WIDE.laterWidth : later.width,
+      buyWidth = row - laterWidth - LAND_BUTTON_GAP,
+      buttonsY = wide ? LAND_WIDE.buttonsY : buy.y + closer;
+    this.buyButton.setPosition((row - buyWidth) / 2, buttonsY);
+    this.laterButton.setPosition((laterWidth - row) / 2, buttonsY);
+    this.resize(this.buyButton, buyWidth, buy.height);
+    this.resize(this.buyFace.node, buyWidth, buy.height);
     this.resize(this.laterButton, laterWidth, later.height);
     this.resize(this.laterButton.getChildByName('ButtonFace')!, laterWidth, later.height);
     const buyTitle = this.capture(this.buyTitle.node);
@@ -195,6 +198,7 @@ export class LandPurchaseView extends Component {
           : belowLevel && field.price !== null
             ? t('land.price', { coins: field.price })
             : t('land.balance', { coins: game.state.coins });
+    this.wallet.color = app.session.canAct && available && !affordable ? PANEL_ERROR : PANEL_MUTED;
     if (available) {
       const { x, y } = this.offer.node.position;
       this.offerSize ||= this.offer.fontSize;
@@ -205,13 +209,14 @@ export class LandPurchaseView extends Component {
       this.offer.node.getComponent(UITransform)!.setContentSize(this.offerWidth, this.capture(this.offer.node).height);
     }
     this.buyTitle.string = belowLevel
-      ? t('land.reachLevel', { level: field.requiredLevel })
+      ? t('land.levelTooLow')
       : !available
         ? t('land.cannotBuy')
         : !affordable
           ? t('land.notEnoughCoins')
           : t('land.buy');
     this.buyFace.grayscale = !canBuy;
+    Ui.outline(this.buyTitle, canBuy);
     const bind = (node: Node, key: string, callback: () => void, enabled = true): void => {
       node.off(Button.EventType.CLICK);
       app.ui.bindButton(node, key, callback, enabled);

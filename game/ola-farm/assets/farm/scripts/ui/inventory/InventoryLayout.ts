@@ -4,17 +4,24 @@ import { INVENTORY_LAYOUT, SALE_ROW, SHORT_SALE } from './InventoryLayout.consta
  * Warehouse window in CSS pixels, sized like the factory: a wider split window on short landscape screens,
  * the same inner padding, and footer buttons inset from the border.
  */
-export function inventoryLayout(designWidth: number, frameWidth: number, frameHeight: number) {
+export function inventoryLayout(
+  designWidth: number,
+  frameWidth: number,
+  frameHeight: number,
+  most: number = INVENTORY_LAYOUT.height
+) {
   const L = INVENTORY_LAYOUT,
     unit = designWidth / Math.max(1, frameWidth),
     split = frameWidth >= L.splitMinWidth && frameHeight < L.splitMaxHeight;
   const width = Math.min(split ? L.splitWidth : L.width, frameWidth - L.screenMargin),
-    height = Math.min(L.height, frameHeight - L.screenMargin),
+    height = Math.min(most, frameHeight - L.screenMargin),
     short = height < L.shortHeight;
   const contentWidth = width - L.padding * 2,
     columns = Math.max(L.minColumns, Math.min(L.maxColumns, Math.round(contentWidth / L.preferredCellWidth)));
   const footerHeight = short ? L.shortFooterHeight : L.footerHeight,
-    gridTop = height / 2 - L.gridTop,
+    // A short window gives the summary line to the list.
+    lift = short ? L.tabsTop - L.shortTabsTop : 0,
+    gridTop = height / 2 - L.gridTop + lift,
     gridBottom = -height / 2 + footerHeight,
     buttonY = -height / 2 + L.footerBottom + L.buttonHeight / 2;
   return {
@@ -27,11 +34,15 @@ export function inventoryLayout(designWidth: number, frameWidth: number, frameHe
     buttonWidth: contentWidth - L.buttonInset * 2,
     columns,
     cellWidth: contentWidth / columns,
-    rowHeight: short
-      ? Math.max(L.minRowHeight, Math.min(L.shortRowHeight, Math.floor((gridTop - gridBottom) / 2)))
-      : L.rowHeight,
+    /** Whole rows only: the last one never ends in the middle of a name. */
+    rowHeight:
+      (gridTop - gridBottom) /
+      Math.max(
+        1,
+        short ? Math.floor((gridTop - gridBottom) / L.minRowHeight) : Math.round((gridTop - gridBottom) / L.rowHeight)
+      ),
     summaryY: height / 2 - L.summaryTop,
-    tabsY: height / 2 - L.tabsTop,
+    tabsY: height / 2 - L.tabsTop + lift,
     tabHeight: L.tabHeight,
     gridY: (gridTop + gridBottom) / 2,
     gridHeight: gridTop - gridBottom,

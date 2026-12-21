@@ -85,7 +85,9 @@ export class InventoryBodyView extends AuthoredUiView {
     this.preview.active = false;
     const tab = state.inventoryTab === 'goods' ? 'goods' : 'raw';
     const total = Object.values(ctx.farm.inventory).reduce((sum, count) => sum + count, 0);
-    this.text(this.count, t('stock.summary', { count: format(total) }), 0, layout.summaryY, contentWidth, 20, 13, u);
+    this.count.node.active = !layout.short;
+    if (!layout.short)
+      this.text(this.count, t('stock.summary', { count: format(total) }), 0, layout.summaryY, contentWidth, 20, 13, u);
     const tabWidth = (contentWidth - 8) / 2;
     (['raw', 'goods'] as const).forEach((id, i) => {
       const node = this.tabs[i],

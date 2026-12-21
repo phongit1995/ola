@@ -1,4 +1,4 @@
-import { Node } from 'cc';
+import { Label, Node } from 'cc';
 import type { GameApp } from '../bootstrap/GameApp';
 import { penDefinition } from '../../core/FarmCatalog';
 import { FARM_LAYOUT, canMoveBuilding } from '../../core/BuildingPlacement';
@@ -6,6 +6,8 @@ import { BuildingMoveToolbar } from '../../ui/shared/BuildingMoveToolbar';
 import { HEADER_HEIGHT } from '../../ui/hud/HudView.constants';
 import { PlotFooter } from '../../ui/crops/PlotFooter';
 import { fitProductionTarget } from '../../ui/shared/ProductionTouch';
+import { PANEL_BROWN } from '../../ui/shared/PanelPalette.constants';
+import { RETURN_BUTTON } from './ContextualFooter.constants';
 import { t } from '../../core/i18n/I18n';
 
 /**
@@ -148,20 +150,35 @@ export class ContextualFooter {
       this.productionReturn = null;
     }
     if (!show || !product) return;
-    const width = Math.min(390, app.width - 40);
-    const button = app.ui.townButton(
+    const { ui, art } = app,
+      theme = ui.theme;
+    ui.theme = 'island';
+    const button = ui.button(
       this.root,
       'return-production',
       t('factory.backTo', { name: product.name }),
       0,
       0,
-      width,
-      90,
+      RETURN_BUTTON.width,
+      RETURN_BUTTON.height,
       () => app.open('factory', { machineId: machine, recipeId: recipe }),
-      true,
-      'blue'
+      { variant: 'blue' }
     );
+    ui.theme = theme;
     fitProductionTarget(button, app.width);
+    // What is being made, beside its name.
+    const { icon, width } = RETURN_BUTTON,
+      title = button.getChildByName('Title')!.getComponent(Label)!;
+    ui.centerPair(
+      title,
+      ui.item(button, `assets/sprites/${product.image}.png`, 0, 0, icon),
+      0,
+      0,
+      RETURN_BUTTON.gap,
+      true,
+      width - RETURN_BUTTON.margin
+    );
+    title.color = PANEL_BROWN;
     app.ui.align(button, { top: HEADER_HEIGHT + 10, right: 20 });
     this.productionReturn = button;
   }

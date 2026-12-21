@@ -21,13 +21,13 @@ if (!fs.existsSync(destination) || process.argv.includes('--reset')) {
     b.objects[n]._lscale.x = b.objects[n]._lscale.y = scale;
     return n;
   };
-  const card = b.node(b.root, 'LandCard', 0, 0, 360, 480);
+  const card = b.node(b.root, 'LandCard', 0, 0, 360, 440);
   // The frame, title and close button of DialogShell at CSS_CHROME_SCALE.
-  surface(card, 'Frame', 'window', 0, 0, 360, 480, .565);
-  surface(card, 'Paper', 'inset', 0, -17, 341, 418, .565);
-  label(card, 'Eyebrow', 'MỞ RỘNG NÔNG TRẠI', 0, 177, 260, 20, 11, [147, 78, 38]);
-  const title = label(card, 'Title', 'Mua ô đất #7', 0, 213, 250, 34, 20.3, [188, 66, 47], { lineHeight: 24 });
-  const ownership = label(card, 'Ownership', '6 / 40 ô đã mở', 0, 157, 220, 22, 13, [141, 117, 81]);
+  surface(card, 'Frame', 'window', 0, 0, 360, 440, .565);
+  surface(card, 'Paper', 'inset', 0, -17, 341, 378, .565);
+  label(card, 'Eyebrow', 'MỞ RỘNG NÔNG TRẠI', 0, 157, 260, 20, 11, [147, 78, 38]);
+  const title = label(card, 'Title', 'Mua ô đất #7', 0, 193, 250, 34, 20.3, [188, 66, 47], { lineHeight: 24 });
+  const ownership = label(card, 'Ownership', '6 / 40 ô đã mở', 0, 137, 220, 22, 13, [141, 117, 81]);
   const atlasType = componentTypeByName('AtlasSprite');
   const soil = (name, level, x, y, width) => {
     const data = read(path.join(assets, `prefabs/items/plots/Soil${level}.prefab`));
@@ -39,16 +39,16 @@ if (!fs.existsSync(destination) || process.argv.includes('--reset')) {
     if (region) b.component(n, atlasType, { texture: region.texture, region: region.region });
     return n;
   };
-  soil('ExistingSoilLeft', 1, -63, 102, 106);
-  soil('ExistingSoilRight', 1, 63, 102, 106);
-  soil('NewGreenLand', 0, 0, 73, 186);
-  surface(card, 'BenefitPill', 'material', 0, 5, 216, 26, .35);
-  label(card, 'Benefit', '+1 Ô TRỒNG CÂY', 0, 6, 204, 24, 12, [103, 83, 47]);
-  const offer = label(card, 'LandOffer', 'Cần level 2', 0, -31, 294, 38, 26, [87, 103, 43]);
-  const requirement = label(card, 'LandRequirement', 'Bạn đang ở level 1', 0, -63, 310, 24, 13, [141, 117, 81]);
-  const wallet = label(card, 'LandWallet', 'Số dư: 500 xu', 0, -92, 310, 26, 13, [141, 117, 81]);
-  const lock = b.sprite(card, 'LandLock', skin('shopLock'), 0, 72, 31, 35);
-  const coin = b.sprite(card, 'LandCoin', 'bundles/farm-town-ui/images/coin.png', -117, -31, 28, 28);
+  soil('ExistingSoilLeft', 1, -63, 82, 106);
+  soil('ExistingSoilRight', 1, 63, 82, 106);
+  soil('NewGreenLand', 0, 0, 53, 186);
+  surface(card, 'BenefitPill', 'material', 0, -15, 216, 26, .35);
+  label(card, 'Benefit', '+1 Ô TRỒNG CÂY', 0, -14, 204, 24, 12, [103, 83, 47]);
+  const offer = label(card, 'LandOffer', 'Cần level 2', 0, -52, 294, 38, 26, [87, 103, 43]);
+  const requirement = label(card, 'LandRequirement', 'Bạn đang ở level 1', 0, -82, 310, 24, 13, [141, 117, 81]);
+  const wallet = label(card, 'LandWallet', 'Số dư: 500 xu', 0, -108, 310, 26, 13, [141, 117, 81]);
+  const lock = b.sprite(card, 'LandLock', skin('shopLock'), 0, 52, 31, 35);
+  const coin = b.sprite(card, 'LandCoin', '../resources/ported/files/309f7dbb66b8a5483ecc.png', -117, -52, 28, 28);
   b.objects[coin]._active = false;
   const buttonType = componentTypeByName('FarmButton');
   const button = (name, x, y, width, height) => {
@@ -57,15 +57,15 @@ if (!fs.existsSync(destination) || process.argv.includes('--reset')) {
     b.component(n, 'cc.BlockInputEvents');
     return n;
   };
-  const buy = button('confirm', 0, -137, 292, 58);
-  const buyFace = surface(buy, 'ButtonFace', 'green', 0, 0, 292, 58, .42);
+  const buy = button('confirm', 57, -158, 178, 46);
+  const buyFace = surface(buy, 'ButtonFace', 'green', 0, 0, 178, 46, .42);
   b.getComponent(buyFace, 'cc.Sprite')._useGrayscale = true;
-  const buyTitle = label(buy, 'Title', 'Đạt level 2 để mở', 0, 2, 268, 40, 18, [255,255,255],
-    { outline: [73,105,35,255], outlineWidth: 1.2 });
-  const later = button('cancel-confirm', 0, -190, 220, 44);
-  surface(later, 'ButtonFace', 'info', 0, 0, 220, 44, .45);
-  label(later, 'Title', 'Để sau', 0, 0, 200, 28, 14, [113, 69, 40]);
-  const close = b.closeButton(card, 153, 213, 44, 35);
+  const buyTitle = label(buy, 'Title', 'Đạt level 2 để mở', 0, 2, 154, 34, 16, [255,255,255],
+    { outline: [54,105,15,255], outlineWidth: 2 });
+  const later = button('cancel-confirm', -94, -158, 104, 46);
+  surface(later, 'ButtonFace', 'info', 0, 0, 104, 46, .45);
+  label(later, 'Title', 'Để sau', 0, 0, 92, 28, 14, [113, 69, 40]);
+  const close = b.closeButton(card, 153, 193, 44, 35);
   b.write(uiPrefabPath('LandPurchase'), componentTypeByName('LandPurchaseView'), {
     card: b.reference(card), title: b.reference(title, 'cc.Label'), ownership: b.reference(ownership, 'cc.Label'),
     offer: b.reference(offer, 'cc.Label'), requirement: b.reference(requirement, 'cc.Label'), wallet: b.reference(wallet, 'cc.Label'),

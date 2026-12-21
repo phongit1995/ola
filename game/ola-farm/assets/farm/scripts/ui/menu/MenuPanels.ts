@@ -1,12 +1,14 @@
 import {
-  GUIDE_TEXT_SIZE,
+  COINS_HEAD,
+  GUIDE,
   MENU_ROW_COLOR,
   QUESTION_SIZE,
   MENU_INPUT_COLOR,
   GROUP_NAMES,
+  MENU_FOOT,
+  MENU_ROW,
   WIDE_MENU,
   WIDE_MENU_HEIGHT,
-  WIDE_WELCOME_HEIGHT,
 } from './MenuPanels.constants';
 import { EditBox, Label, Node, UITransform } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
@@ -15,7 +17,10 @@ import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import type { QuestionAnswer } from './MenuPanels.types';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
-import { PANEL_ERROR } from '../shared/PanelPalette.constants';
+import { PANEL_BROWN, PANEL_ERROR } from '../shared/PanelPalette.constants';
+import { FOOTER_ROOM, LIST_CHROME } from '../shared/PanelHost.constants';
+import { rowsHeight, rowText } from '../shared/PanelRows';
+import { PANEL_ROW } from '../shared/PanelRows.constants';
 import { t } from '../../core/i18n/I18n';
 
 function offlineGuide(ctx: PanelContext): string {
@@ -28,8 +33,19 @@ function offlineGuide(ctx: PanelContext): string {
 }
 
 /** Text to read, starting at the left edge and as tall as it needs; returns where it ends. */
-function reading({ ui }: PanelContext, content: Node, name: string, value: string, top: number, x: number, w: number) {
-  const label = ui.text(content, name, value, x, 0, w, GUIDE_TEXT_SIZE, GUIDE_TEXT_SIZE, ink);
+function reading(
+  { ui, art }: PanelContext,
+  content: Node,
+  name: string,
+  value: string,
+  top: number,
+  x: number,
+  w: number,
+  heading = false
+): number {
+  const size = heading ? GUIDE.heading : GUIDE.text,
+    label = ui.text(content, name, value, x, 0, w, size, size, heading ? ink : PANEL_BROWN);
+  if (heading && art.shopFont) label.font = art.shopFont;
   label.horizontalAlign = Label.HorizontalAlign.LEFT;
   label.verticalAlign = Label.VerticalAlign.TOP;
   label.enableWrapText = true;
@@ -40,15 +56,37 @@ function reading({ ui }: PanelContext, content: Node, name: string, value: strin
   return top - height;
 }
 
+/** Paragraphs of a guide; one that starts with a line in capitals has that line as its heading. */
+function guideText(ctx: PanelContext, content: Node, value: string, top: number, x: number, w: number): number {
+  let bottom = top;
+  value.split('\n\n').forEach((part, i) => {
+    if (i) bottom -= GUIDE.gap;
+    const [first, ...rest] = part.split('\n'),
+      titled = rest.length > 0 && first === first.toUpperCase();
+    if (titled) bottom = reading(ctx, content, 'HelpHeading', first, bottom, x, w, true) - GUIDE.headingGap;
+    bottom = reading(ctx, content, 'Help', titled ? rest.join('\n') : part, bottom, x, w);
+  });
+  return bottom;
+}
+
 /** Make a list as long as what was put in it. */
 function endAt(content: Node, bottom: number): void {
   const area = content.getComponent(UITransform)!;
-  area.height = Math.max(area.height, 24 - bottom);
+  area.height = Math.max(area.height, GUIDE.end - bottom);
 }
 
 export const welcomePanel: PanelDefinition = {
   title: () => t('welcome.title'),
-  fitHeight: ctx => (ctx.width < WIDE_MENU ? Infinity : WIDE_WELCOME_HEIGHT),
+  fitHeight(ctx) {
+    if (ctx.app.session.saver.legacySource()) return Infinity;
+    // Measured once with the text it will show, then thrown away.
+    const sample = ctx.ui.node(ctx.card, 'Sample', 0, 0, 1, 1),
+      body = t('welcome.body', { offline: offlineGuide(ctx) }),
+      bottom = reading(ctx, sample, 'WelcomeGuide', body, -6, 0, ctx.width - 130);
+    sample.removeFromParent();
+    sample.destroy();
+    return LIST_CHROME + FOOTER_ROOM + GUIDE.end - bottom;
+  },
   render(ctx: PanelContext): void {
     const { app, ui, width: w } = ctx,
       content = ctx.list(0, true),
@@ -84,26 +122,30 @@ export const welcomePanel: PanelDefinition = {
   },
 };
 
+function listedPlots({ game, farm }: PanelContext) {
+  const nextField = game.nextLockedCrop();
+  return farm.plots.filter(
+    p => game.isActivePlot(p) && (!game.simple || p.group !== 'crop' || p.unlocked || p.id === nextField?.id)
+  );
+}
+
 export const plotsPanel: PanelDefinition = {
   title: () => t('plots.title'),
+  fitHeight: ctx => rowsHeight(ctx.height, 0, listedPlots(ctx).length, false),
   render(ctx: PanelContext): void {
     const { app, game, farm: s, ui, width: w } = ctx;
-    const nextField = game.nextLockedCrop();
-    const plots = s.plots.filter(
-        p => game.isActivePlot(p) && (!game.simple || p.group !== 'crop' || p.unlocked || p.id === nextField?.id)
-      ),
-      content = ctx.list(plots.length * 116);
+    const plots = listedPlots(ctx),
+      content = ctx.list(plots.length * PANEL_ROW.pitch);
     const canSelect = !app.session.storageFailed && (!app.session.paused || app.session.pauseBeforeMenu === false);
     plots.forEach((p, i) => {
-      const y = -58 - i * 116;
-      ui.box(content, 'PlotRow', (w - 80) / 2, y, w - 110, 108, MENU_ROW_COLOR);
+      const y = -(i + 0.5) * PANEL_ROW.pitch;
+      ui.box(content, 'PlotRow', (w - 80) / 2, y, w - 110, PANEL_ROW.height, MENU_ROW_COLOR);
       // Against the row's right edge, at w - 95, with the same margin as above and below.
       const buttonX = w - 95 - 87,
-        textLeft = (w - 80) * 0.03,
-        textW = Math.min((w - 80) * 0.62, buttonX - 75 - 8 - textLeft);
-      const text = ui.text(content, 'PlotText', '', textLeft + textW / 2, y, textW, 90, 24, ink);
+        textLeft = 40;
+      const text = rowText(ui, content, 'PlotText', '', '', textLeft, y, buttonX - 75 - 12 - textLeft);
       ctx.timer(() => {
-        if (!text.isValid) return;
+        if (!text.title.isValid) return;
         const field = game.simple && p.group === 'crop' && !p.unlocked ? game.fieldUnlockOffer(p.id) : null;
         const status = field
           ? field.unlocked
@@ -118,7 +160,8 @@ export const plotsPanel: PanelDefinition = {
                 : t('plots.empty');
         const number =
           p.group === 'crop' ? orderedCrops(s.plots).findIndex(plot => plot.id === p.id) + 1 : (p.cell ?? p.id) + 1;
-        text.string = `${t(GROUP_NAMES[p.group])} #${number}${p.cell === null ? t('plots.extension') : ''}\n${status}`;
+        text.title.string = `${t(GROUP_NAMES[p.group])} #${number}${p.cell === null ? t('plots.extension') : ''}`;
+        text.note.string = status;
       });
       ui.button(
         content,
@@ -146,13 +189,20 @@ export const plotsPanel: PanelDefinition = {
 
 export const pausePanel: PanelDefinition = {
   title: 'Menu',
-  fitHeight: ctx => (ctx.width < WIDE_MENU ? Infinity : WIDE_MENU_HEIGHT),
+  fitHeight(ctx) {
+    if (ctx.width >= WIDE_MENU) return WIDE_MENU_HEIGHT;
+    // Two across: the whole menu, or as many whole rows as a low window shows.
+    const whole = LIST_CHROME + MENU_ROW * 4 + MENU_FOOT;
+    return ctx.height >= whole
+      ? whole
+      : LIST_CHROME + Math.max(1, Math.floor((ctx.height - LIST_CHROME) / MENU_ROW)) * MENU_ROW;
+  },
   render(ctx: PanelContext): void {
     const { app, ui, art, width: w } = ctx,
       settings = app.session.settings;
     // Four across on a wide window, so all eight show without scrolling.
     const cols = w < WIDE_MENU ? 2 : 4,
-      content = ctx.list((8 / cols) * 158 + 78),
+      content = ctx.list((8 / cols) * MENU_ROW + MENU_FOOT),
       cw = (w - 100) / cols;
     const buttons: Array<[string, string, string, () => void]> = [
       ['arrange', t('menu.arrange'), 'pauseMenu', () => app.beginArrangement()],
@@ -188,14 +238,14 @@ export const pausePanel: PanelDefinition = {
         id,
         title,
         10 + cw * ((i % cols) + 0.5),
-        -80 - Math.floor(i / cols) * 158,
+        -80 - Math.floor(i / cols) * MENU_ROW,
         Math.min(cw - 24, 270),
         144,
         action,
         { icon: art.data.panels.widgets[image].texture }
       )
     );
-    const y = -Math.ceil(buttons.length / cols) * 158 - 40;
+    const y = -Math.ceil(buttons.length / cols) * MENU_ROW - 40;
     if (app.session.realTime) ui.text(content, 'RealTime', t('menu.realTime'), (w - 80) / 2, y, w - 100, 60, 22, ink);
     else
       app.session.availableSpeeds.forEach((speed, i) =>
@@ -295,10 +345,9 @@ function onlineHelp(ctx: PanelContext): void {
   const { app, game, ui, width: w } = ctx,
     cx = (w - 80) / 2,
     content = ctx.list(0);
-  const bottom = reading(
+  const bottom = guideText(
     ctx,
     content,
-    'Help',
     [guide(ctx), t('help.newFarm'), t('help.online')].join('\n\n'),
     -6,
     cx,
@@ -365,10 +414,9 @@ export const helpPanel: PanelDefinition = {
       ['export-pending', t('save.exportPending'), () => app.exportSave('pending')],
     ];
     if (urgent) urgentActions.forEach(([id, title, action], i) => recoveryButton(id, title, -50 - i * 100, action));
-    bottom = reading(
+    bottom = guideText(
       ctx,
       content,
-      'Help',
       [guide(ctx), t('help.newFarm'), t('help.local')].join('\n\n'),
       bottom,
       cx,
@@ -437,20 +485,40 @@ export const helpPanel: PanelDefinition = {
   },
 };
 
+/** The coin dialog with every pack and its close button in sight. */
+const coinsHeight = (packs: number): number => rowsHeight(Infinity, COINS_HEAD, packs, true);
+
 /** Opened by the "+" on the coin wallet: trade diamonds for coin packs, the only coin top-up the farm has. */
 export const coinsPanel: PanelDefinition = {
   title: () => t('coins.title'),
+  // A low screen gives the room of "Đóng" to the packs; the round button still closes.
+  fitHeight(ctx) {
+    const count = ctx.game.coinPacks.length,
+      whole = coinsHeight(count);
+    return ctx.height >= whole ? whole : rowsHeight(ctx.height, COINS_HEAD, count, false);
+  },
   render(ctx: PanelContext): void {
     const { app, farm: s, ui, art, width: w } = ctx,
       packs = ctx.game.coinPacks,
-      content = ctx.list(packs.length * 116 + 120, true);
-    ui.text(content, 'CoinsHelp', t('coins.help', { count: s.diamonds }), (w - 80) / 2, -40, w - 140, 60, 23, ink);
+      closing = ctx.height >= coinsHeight(packs.length) - 1,
+      content = ctx.list(packs.length * PANEL_ROW.pitch + COINS_HEAD, closing);
+    ui.text(
+      content,
+      'CoinsHelp',
+      t('coins.help', { count: s.diamonds }),
+      (w - 80) / 2,
+      -COINS_HEAD / 2,
+      w - 140,
+      60,
+      23,
+      PANEL_BROWN
+    );
     packs.forEach((pack, i) => {
-      const y = -134 - i * 116,
+      const y = -COINS_HEAD - (i + 0.5) * PANEL_ROW.pitch,
         affordable = s.diamonds >= pack.diamonds,
         buttonWidth = 200,
         textWidth = w - 95 - 16 - buttonWidth - 12 - 108;
-      ui.box(content, 'PackRow', (w - 80) / 2, y, w - 110, 108, MENU_ROW_COLOR);
+      ui.box(content, 'PackRow', (w - 80) / 2, y, w - 110, PANEL_ROW.height, MENU_ROW_COLOR);
       art.image(content, art.data.ui.widgets.dollar.texture, 70, y, 56, 56, 'PackCoin');
       ui.text(
         content,
@@ -477,7 +545,7 @@ export const coinsPanel: PanelDefinition = {
         gem = art.plot(button, 'gemOutline', 0, 0, 38, 38, 'PackGem');
       ui.centerPair(button.getChildByName('Title')!.getComponent(Label)!, gem, 0, 4, 8, false);
     });
-    ctx.footer('coins-close', t('common.close'), () => app.close(), { quiet: true });
+    if (closing) ctx.footer('coins-close', t('common.close'), () => app.close(), { quiet: true });
   },
 };
 export const saveTextPanel: PanelDefinition = {

@@ -1,7 +1,7 @@
-import { instantiate } from 'cc';
+import { instantiate, Label } from 'cc';
 import { InventoryBodyView } from './InventoryBodyView';
 import { fitLine, goldenIsland, saleLayout, softButton, softFace } from './SoftUi';
-import { SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
+import { QUICK_SALE, SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
 import { shortSaleRow, shortSaleRows } from './InventoryLayout';
 import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
@@ -197,16 +197,20 @@ export const quickSalePanel: PanelDefinition = {
         { primary: state.inventoryTab === id }
       )
     );
-    // A narrow phone gets one wide card per row: icon and name on top, two full-size buttons below.
-    const columns = contentWidth >= 600 ? 3 : contentWidth >= 400 ? 2 : 1,
+    // A narrow phone gets one wide card per row: icon and name on top, two full-size buttons below. A short window has
+    // them on one line where they fit.
+    const flat = layout.short && contentWidth >= QUICK_SALE.rowMinWidth,
+      columns = flat ? 1 : contentWidth >= 600 ? 3 : contentWidth >= 400 ? 2 : 1,
       single = columns === 1,
-      rowH = single ? 122 : 162,
+      rowH = flat ? QUICK_SALE.row : single ? QUICK_SALE.stacked : QUICK_SALE.grid,
       top = layout.tabsY - 28,
       // Above the coloured rim, like the last row of every other list.
       bottom = -h / 2 + 36,
-      cw = contentWidth / columns;
-    const list = ui.scroll(card, contentWidth * u, (top - bottom) * u, Math.ceil(items.length / columns) * rowH * u);
-    list.scroll.node.setPosition(0, ((top + bottom) / 2) * u);
+      cw = contentWidth / columns,
+      // Ends on the edge of a row.
+      listHeight = Math.max(1, Math.floor((top - bottom) / rowH)) * rowH;
+    const list = ui.scroll(card, contentWidth * u, listHeight * u, Math.ceil(items.length / columns) * rowH * u);
+    list.scroll.node.setPosition(0, (top - listHeight / 2) * u);
     ctx.adoptScroll(list.scroll);
     const content = list.content;
     if (!items.length)
@@ -228,33 +232,40 @@ export const quickSalePanel: PanelDefinition = {
         y = -rowH / 2 - Math.floor(i / columns) * rowH;
       const cell = ui.node(content, 'StockItem', x * u, y * u, (cw - 8) * u, (rowH - 8) * u);
       softFace(ctx, cell, 'info', cw - 8, rowH - 8, u);
-      const textX = single ? 26 : 0,
-        textWidth = single ? cw - 84 : cw - 16;
-      ui.item(cell, stockIcon(art, item), (single ? -cw / 2 + 40 : 0) * u, (rowH / 2 - (single ? 38 : 34)) * u, 44 * u);
-      ui.text(
+      const flatWidth = cw - 8 - QUICK_SALE.text - (QUICK_SALE.button + QUICK_SALE.gap) * 2,
+        textX = flat ? 4 - cw / 2 + QUICK_SALE.text + flatWidth / 2 : single ? 26 : 0,
+        textWidth = flat ? flatWidth : single ? cw - 84 : cw - 16,
+        iconX = flat ? 4 - cw / 2 + QUICK_SALE.icon : single ? -cw / 2 + 40 : 0,
+        iconY = flat ? 0 : rowH / 2 - (single ? 38 : 34);
+      ui.item(cell, stockIcon(art, item), iconX * u, iconY * u, 44 * u);
+      const name = ui.text(
         cell,
         'StockLabel',
         `${item.name} × ${format(count)}`,
         textX * u,
-        (rowH / 2 - (single ? 28 : 72)) * u,
+        (flat ? 9 : rowH / 2 - (single ? 28 : 72)) * u,
         textWidth * u,
         20 * u,
         14 * u,
         ink
       );
-      ui.text(
+      const price = ui.text(
         cell,
         'Price',
         t('sell.pricePerItem', { price: format(item.sellPrice) }),
         textX * u,
-        (rowH / 2 - (single ? 50 : 94)) * u,
+        (flat ? -11 : rowH / 2 - (single ? 50 : 94)) * u,
         textWidth * u,
         18 * u,
         12 * u,
         PANEL_MUTED
       );
-      const buttonY = -rowH / 2 + (single ? 30 : 34),
-        buttonW = (cw - (single ? 44 : 48)) / 2;
+      fitLine(name);
+      fitLine(price);
+      if (flat) name.horizontalAlign = price.horizontalAlign = Label.HorizontalAlign.LEFT;
+      const buttonY = flat ? 0 : -rowH / 2 + (single ? 30 : 34),
+        buttonW = flat ? QUICK_SALE.button : (cw - (single ? 44 : 48)) / 2,
+        pairX = flat ? cw / 2 - 4 - QUICK_SALE.gap - buttonW - 5 : 0;
       for (const [id, title, side, quantity, primary] of [
         [`sell-${suffix}`, t('sell.one'), -1, 1, false],
         [`sell-all-${suffix}`, t('sell.all'), 1, count, true],
@@ -264,7 +275,7 @@ export const quickSalePanel: PanelDefinition = {
           cell,
           id,
           title,
-          side * (buttonW / 2 + 5),
+          pairX + side * (buttonW / 2 + 5),
           buttonY,
           buttonW,
           44,
@@ -273,23 +284,24 @@ export const quickSalePanel: PanelDefinition = {
         );
     });
     // Same place as the warehouse summary, above the tabs.
-    fitLine(
-      ui.text(
-        card,
-        'StockSummary',
-        t('sell.stats', {
-          stock: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)),
-          harvested: format(s.harvested),
-          revenue: format(s.earned),
-        }),
-        0,
-        layout.summaryY * u,
-        contentWidth * u,
-        20 * u,
-        12 * u,
-        PANEL_MUTED
-      )
-    );
+    if (!layout.short)
+      fitLine(
+        ui.text(
+          card,
+          'StockSummary',
+          t('sell.stats', {
+            stock: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)),
+            harvested: format(s.harvested),
+            revenue: format(s.earned),
+          }),
+          0,
+          layout.summaryY * u,
+          contentWidth * u,
+          20 * u,
+          12 * u,
+          PANEL_MUTED
+        )
+      );
     goldenIsland(ctx, card);
   },
 };

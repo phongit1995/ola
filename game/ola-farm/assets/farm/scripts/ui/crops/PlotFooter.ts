@@ -9,11 +9,12 @@ import { countdown, remainingSeconds } from '../../core/Countdown';
 import { seedIcon } from '../../render/Icons';
 import { Ui } from '../../render/Ui';
 import type { FooterActions, SeedHoldState } from './PlotFooter.types';
+import { SEED_TRAY } from './SeedTileView.constants';
 import { PLOT_FOOTER_TOP, FOOTER_BOTTOM, FOOTER_MAX_WIDTH } from './PlotFooter.constants';
 
 /**
- * Seed picker for an empty plot: a scrollable row of Golden Island's hex tiles with no panel behind them, so the
- * farm stays visible. Holding a tile peeks at the seed — its name and how long it takes — on the card above,
+ * Seed picker for an empty plot: a scrollable row of Golden Island's hex tiles on a tray, each with its
+ * name under it. Holding a tile peeks at the seed — its name and how long it takes — on the card above,
  * where the source game puts DetailSeeds beside the tiles.
  */
 export class PlotFooter {
@@ -39,8 +40,6 @@ export class PlotFooter {
     private speed: number,
     private actions: FooterActions
   ) {
-    const w = Math.min(FOOTER_MAX_WIDTH, canvasWidth - 16),
-      h = PLOT_FOOTER_TOP - FOOTER_BOTTOM;
     this.node = instantiate(ui.prefabs.seedPicker);
     parent.addChild(this.node);
     this.node.name = 'PlotFooter';
@@ -49,14 +48,23 @@ export class PlotFooter {
     const seeds = game.catalog.farm
       .filter(f => f.group === plot.group)
       .sort((a, b) => (a.requiredLevel ?? 1) - (b.requiredLevel ?? 1));
+    const tray = SEED_TRAY.padding * 2,
+      // The tray is no wider than its seeds.
+      w = Math.min(
+        FOOTER_MAX_WIDTH,
+        canvasWidth - 16,
+        Math.max(SEED_TRAY.minWidth, seeds.length * SEED_TRAY.tile + tray)
+      ),
+      h = PLOT_FOOTER_TOP - FOOTER_BOTTOM;
+    art.framed(this.node, 'material', 0, 0, w, h, 'Tray').setSiblingIndex(0);
     this.view.resize(w, h, seeds.length, canvasWidth / Math.max(1, view.getFrameSize().width));
     this.node.once(Node.EventType.NODE_DESTROYED, () => this.release());
     ui.align(this.node, { bottom: FOOTER_BOTTOM, centerX: 0 });
     this.buildCard();
-    this.buildSeeds(w, seeds);
+    this.buildSeeds(w - tray, seeds);
     const resident = this.view.residentAction;
     resident.active = plot.group === 'pen';
-    this.view.place(resident, w / 2 - 113, -12, 190, 92);
+    this.view.place(resident, w / 2 - 113, 0, 190, 92);
     if (resident.active) this.view.bind(ui, resident, 'resident-pen', actions.livestock, actions.enabled);
     const rescue = this.view.rescueAction;
     rescue.active = plot.group === 'crop' && game.canRescue();
@@ -91,13 +99,14 @@ export class PlotFooter {
     seeds.forEach((seed, i) => {
       const tile = tiles[i],
         v = tile.getComponent(SeedTileView)!;
-      tile.setPosition(margin + this.view.tileSpacing * (i + 0.5), 0);
+      tile.setPosition(margin + this.view.tileSpacing * (i + 0.5), SEED_TRAY.tileY);
       const access = this.game.cropUnlockStatus(seed.id);
       const affordable = this.actions.enabled && access.unlocked && this.game.state.coins >= seed.price;
       v.render(
         this.ui,
         this.art,
         `plant-${seed.id}`,
+        seed.name,
         seedIcon(this.art, seed),
         seed.price,
         affordable,

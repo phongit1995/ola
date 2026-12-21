@@ -1,4 +1,4 @@
-import { LIVESTOCK_LAYOUT as L } from './LivestockLayout.constants';
+import { LIVESTOCK_LAYOUT as L, RESIDENT_CARD as C, SIDE_PORTRAIT as P } from './LivestockLayout.constants';
 
 /** The most cards per row at this width; one fewer when that takes no more rows, so the last row is not a lone card. */
 function columnsFor(width: number, least: number): number {
@@ -60,5 +60,16 @@ export function livestockLayout(designWidth: number, frameWidth: number, frameHe
     feedY: footerY + L.feedOffset + L.sectionGap + feedHeight / 2,
     feedHeight,
     feedSize: L.feedSize,
+  };
+}
+
+/** The animal on a card with its text beside it: its size, and the middle of the room above the button. */
+export function sidePortrait(cellWidth: number, cellHeight: number): { width: number; height: number; y: number } {
+  const button = C.actionInset + C.actionHeight,
+    room = cellHeight - button;
+  return {
+    width: Math.max(P.width, Math.min(P.maxWidth, cellWidth - P.text)),
+    height: Math.max(P.height, Math.min(P.maxHeight, room - 12)),
+    y: button / 2,
   };
 }

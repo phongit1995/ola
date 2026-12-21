@@ -13,8 +13,8 @@ import {
   PANEL_GREEN as green,
   PANEL_WARNING,
 } from '../shared/PanelPalette.constants';
-import { livestockLayout } from './LivestockLayout';
-import { LIVESTOCK_LAYOUT, RESIDENT_CARD } from './LivestockLayout.constants';
+import { livestockLayout, sidePortrait } from './LivestockLayout';
+import { LIVESTOCK_LAYOUT, RESIDENT_CARD, SIDE_LINE } from './LivestockLayout.constants';
 import { stockIcon } from '../../render/Icons';
 import { layFinishNow } from '../shared/FinishNow';
 import { t } from '../../core/i18n/I18n';
@@ -251,24 +251,26 @@ export const livestockPanel: PanelDefinition = {
         !!animal?.job && animal.job.ready > s.time
       );
       skin(cell, locked ? 'info' : 'material', 0, 0, cellWidth, cellHeight, 'SlotFace');
-      const artX = small ? -cellWidth / 2 + 24 : 0,
+      // On a side card the picture takes what the text and the button leave, and the text stays level with its middle.
+      const side = sidePortrait(cellWidth, cellHeight),
+        artX = small ? -cellWidth / 2 + 4 + side.width / 2 : 0,
         portraitRoom = cellHeight - RESIDENT_CARD.portraitTop - RESIDENT_CARD.statusBottom - 10,
-        artY = small ? cellHeight / 2 - 24 : cellHeight / 2 - RESIDENT_CARD.portraitTop - portraitRoom / 2;
-      const titleX = small ? 22 : 0,
-        titleWidth = small ? cellWidth - 52 : cellWidth - 10;
+        artY = small ? side.y : cellHeight / 2 - RESIDENT_CARD.portraitTop - portraitRoom / 2;
+      const titleX = small ? (side.width + 4) / 2 : 0,
+        titleWidth = small ? cellWidth - side.width - 12 : cellWidth - 10;
       text(
         cell,
         'SlotNumber',
         t('pen.slotNumber', { number: slot + 1 }),
         titleX,
-        cellHeight / 2 - 11,
+        small ? side.y + SIDE_LINE : cellHeight / 2 - 11,
         titleWidth,
         16,
         11,
         muted
       );
-      const statusY = small ? cellHeight / 2 - 36 : -cellHeight / 2 + RESIDENT_CARD.statusBottom;
-      const statusWidth = small ? cellWidth - 52 : cellWidth - 10;
+      const statusY = small ? side.y - SIDE_LINE : -cellHeight / 2 + RESIDENT_CARD.statusBottom;
+      const statusWidth = titleWidth;
       const actionY = -cellHeight / 2 + RESIDENT_CARD.actionInset + RESIDENT_CARD.actionHeight / 2,
         actionWidth = cellWidth - 8;
       if (locked) {
@@ -339,8 +341,8 @@ export const livestockPanel: PanelDefinition = {
         type.prefab,
         artX,
         portraitY,
-        small ? 40 : RESIDENT_CARD.portraitWidth,
-        small ? 44 : portraitHeight
+        small ? side.width : RESIDENT_CARD.portraitWidth,
+        small ? side.height : portraitHeight
       );
       const isReady = !!animal.job && animal.job.ready <= s.time;
       if (isReady) {
@@ -350,8 +352,8 @@ export const livestockPanel: PanelDefinition = {
             slotView.product,
             art,
             stockIcon(art, output),
-            artX + (small ? 12 : 26),
-            portraitY - (small ? 12 : 16),
+            artX + (small ? side.width / 2 - 8 : 26),
+            portraitY - (small ? side.height / 2 - 10 : 16),
             20,
             u
           );

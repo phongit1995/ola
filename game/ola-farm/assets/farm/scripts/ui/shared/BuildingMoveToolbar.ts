@@ -1,9 +1,5 @@
-import {
-  MOVE_TOOLBAR,
-  MOVE_TOOLBAR_COLOR,
-  MOVE_ERROR_COLOR,
-  MOVE_MESSAGE_COLOR,
-} from './BuildingMoveToolbar.constants';
+import { MOVE_TOOLBAR } from './BuildingMoveToolbar.constants';
+import { PANEL_BROWN, PANEL_ERROR, PANEL_MUTED } from './PanelPalette.constants';
 import { BlockInputEvents, Label, Node } from 'cc';
 import { BuildingMoveController } from '../../map/buildings/BuildingMoveController';
 import { Ui } from '../../render/Ui';
@@ -22,7 +18,7 @@ export class BuildingMoveToolbar {
     actions: { cancel(): void; finish(): void; cycle(delta: number): void }
   ) {
     const theme = ui.theme;
-    ui.theme = 'farm';
+    ui.theme = 'island';
     const { touch, gap, pad, wideWidth, answerWidth } = MOVE_TOOLBAR,
       w = Math.min(MOVE_TOOLBAR.maxWidth, width - 16),
       // A wide screen has little height to spare, so everything goes in one row there.
@@ -33,15 +29,14 @@ export class BuildingMoveToolbar {
       sides = touch + gap + (wide ? answerWidth + gap : 0),
       textWidth = direct ? w - 24 : w - (pad + sides) * 2,
       textY = direct ? 0 : topY;
-    this.node = ui.box(parent, 'BuildingMoveToolbar', 0, 0, w, h, MOVE_TOOLBAR_COLOR);
+    this.node = ui.art.framed(parent, 'material', 0, 0, w, h, 'BuildingMoveToolbar');
     ui.align(this.node, { bottom: 8, centerX: 0 });
-    this.title = ui.text(this.node, 'MoveTitle', '', 0, textY + 20, textWidth, 34, 27);
-    this.message = ui.text(this.node, 'MoveMessage', '', 0, textY - 19, textWidth, 46, 22);
+    this.title = ui.text(this.node, 'MoveTitle', '', 0, textY + 20, textWidth, 34, 27, PANEL_BROWN);
+    this.message = ui.text(this.node, 'MoveMessage', '', 0, textY - 19, textWidth, 46, 22, PANEL_MUTED);
     this.message.lineHeight = 24;
     // The direct-drag hint must not intercept the pointer when the building crosses it.
     if (!direct) {
       this.node.addComponent(BlockInputEvents);
-      ui.theme = 'island';
       const quiet = { variant: 'blue' } as const,
         cw = wide ? answerWidth : (w - pad * 2 - gap) / 2,
         answerX = wide ? arrowsX - touch / 2 - gap - cw / 2 : (cw + gap) / 2,
@@ -63,6 +58,6 @@ export class BuildingMoveToolbar {
   update(): void {
     this.title.string = this.controller.title;
     this.message.string = this.controller.message;
-    this.message.color = this.controller.error ? MOVE_ERROR_COLOR : MOVE_MESSAGE_COLOR;
+    this.message.color = this.controller.error ? PANEL_ERROR : PANEL_MUTED;
   }
 }

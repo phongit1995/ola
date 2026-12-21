@@ -1,10 +1,10 @@
 export const LEVEL_UP = {
-  width: 520,
+  width: 620,
   sideMargin: 28,
-  height: 132,
+  height: 168,
   /** Without anything newly opened the card only carries the title and the diamonds. */
-  shortHeight: 104,
-  star: 92,
+  shortHeight: 116,
+  star: 104,
   seconds: 4,
   /** Named unlocks before the rest is only counted. */
   names: 3,

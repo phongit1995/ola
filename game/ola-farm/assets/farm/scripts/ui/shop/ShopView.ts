@@ -41,8 +41,8 @@ export class ShopView extends Component {
   @property portraitCardWidth = 128;
   @property portraitCardHeight = 190;
   @property portraitHeaderHeight = 60;
-  @property compactCardWidth = 120;
-  @property compactCardHeight = 160;
+  @property compactCardWidth = 136;
+  @property compactCardHeight = 168;
   @property compactHeaderHeight = 52;
 
   private authored = new Map<Node, AuthoredNode>();
@@ -209,10 +209,13 @@ export class ShopView extends Component {
     size(this.scroll.node, w, viewportHeight);
     this.scroll.node.setPosition(0, -h / 2 + viewportHeight / 2);
     size(viewport, w, viewportHeight);
-    const contentWidth = Math.max(
-      w,
-      2 * this.cardPadding * scale + entries.length * cardWidth + Math.max(0, entries.length - 1) * this.cardGap * scale
-    );
+    const rowWidth =
+        2 * this.cardPadding * scale +
+        entries.length * cardWidth +
+        Math.max(0, entries.length - 1) * this.cardGap * scale,
+      contentWidth = Math.max(w, rowWidth),
+      // A few cards on a wide screen stand in the middle of the drawer.
+      rowLeft = (contentWidth - rowWidth) / 2;
     size(this.scroll.content, contentWidth, viewportHeight);
     this.scroll.content.setPosition(-w / 2, viewportHeight / 2);
     for (const node of this.dynamicCards) {
@@ -228,7 +231,7 @@ export class ShopView extends Component {
       this.scroll.content!.addChild(card);
       this.dynamicCards.push(card);
       card.setPosition(
-        this.cardPadding * scale + cardWidth / 2 + i * (cardWidth + this.cardGap * scale),
+        rowLeft + this.cardPadding * scale + cardWidth / 2 + i * (cardWidth + this.cardGap * scale),
         -cardHeight / 2
       );
       card.getComponent(ShopCardView)!.render(ctx, entry, cardWidth, cardHeight, cssRatio);

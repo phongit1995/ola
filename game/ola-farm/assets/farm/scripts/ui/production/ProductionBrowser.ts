@@ -1,10 +1,14 @@
-import { Label } from 'cc';
+import { Label, Sprite } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { recipeInputs, recipeOutputs, cropItemKey, penPlotId } from '../../core/FarmCatalog';
 import { ink } from '../../render/constants/Ui.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { productionReturnLabel, returnToProduction } from './ProductionNavigation';
-import { SOURCES, TOUCH } from './ProductionBrowser.constants';
+import { INDUSTRIES, INDUSTRY_LOCKED, SOURCES, TIGHT_SOURCES, TOUCH } from './ProductionBrowser.constants';
+import { FOOTER_ROOM, LIST_CHROME } from '../shared/PanelHost.constants';
+import { PANEL_BROWN } from '../shared/PanelPalette.constants';
+import { rowsHeight, rowText } from '../shared/PanelRows';
+import { PANEL_ROW } from '../shared/PanelRows.constants';
 import type { SourceRow } from './ProductionBrowser.types';
 import type { Recipe } from '../../core/types/ProductionTypes';
 import { softFace } from '../inventory/SoftUi';
@@ -12,58 +16,77 @@ import { BACK_BUTTON, CSS_CHROME_SCALE, CSS_TITLE_TOP } from '../shared/DialogSh
 import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
 
+const builtMachines = ({ game, farm }: PanelContext) =>
+  game.machineTypes.flatMap(type => farm.machines.filter(m => m.type === type.id));
+const buildingColumns = (width: number): number => (width < INDUSTRIES.twoColumns ? 1 : 2);
+
 /** Production navigation lists existing workshops; the shop owns construction offers. */
 export const industriesPanel: PanelDefinition = {
   title: () => t('buildings.title'),
+  fitHeight: ctx =>
+    rowsHeight(ctx.height, INDUSTRIES.head, Math.ceil(builtMachines(ctx).length / buildingColumns(ctx.width)), true),
   render(ctx: PanelContext): void {
-    const { app, state, game, farm: s, ui, art } = ctx,
-      w = ctx.width - 80;
-    const machines = game.machineTypes.flatMap(type => s.machines.filter(m => m.type === type.id));
-    const cols = w < 720 ? 2 : 3,
+    const { app, state, game, ui, art } = ctx,
+      w = ctx.width - 80,
+      machines = builtMachines(ctx),
+      cols = buildingColumns(ctx.width),
       cw = w / cols,
-      content = ctx.list(70 + Math.ceil(machines.length / cols) * 214, true);
+      cardWidth = cw - PANEL_ROW.gap,
+      content = ctx.list(INDUSTRIES.head + Math.ceil(machines.length / cols) * PANEL_ROW.pitch, true);
     ui.text(
       content,
       'CatalogSummary',
       t('buildings.summary', { count: machines.length }),
       w / 2,
-      -28,
+      -INDUSTRIES.head / 2,
       w - 20,
       44,
-      25,
-      ink
+      23,
+      PANEL_BROWN
     );
     machines.forEach((owned, i) => {
       const machineType = game.machineTypes.find(type => type.id === owned.type)!;
       const count = game.catalog.products.filter(r => r.machine === machineType.id).length;
       const card = art.card(
-        content,
-        cw * ((i % cols) + 0.5),
-        -160 - Math.floor(i / cols) * 214,
-        cw - 14,
-        202,
-        'BuildingCard'
-      );
-      ui.item(card, `assets/sprites/${machineType.image}.png`, -cw * 0.31, 50, 78);
-      ui.text(
+          content,
+          cw * ((i % cols) + 0.5),
+          -INDUSTRIES.head - (Math.floor(i / cols) + 0.5) * PANEL_ROW.pitch,
+          cardWidth,
+          PANEL_ROW.height,
+          'BuildingCard'
+        ),
+        left = -cardWidth / 2,
+        buttonX = cardWidth / 2 - PANEL_ROW.gap - INDUSTRIES.button / 2;
+      ui.item(card, `assets/sprites/${machineType.image}.png`, left + PANEL_ROW.icon, 0, PANEL_ROW.iconSize);
+      rowText(
+        ui,
         card,
         'BuildingName',
-        t('buildings.card', { name: game.machineName(owned), count }),
-        cw * 0.14,
-        50,
-        cw * 0.56,
-        92,
-        24,
-        ink
+        game.machineName(owned),
+        t('buildings.recipes', { count }),
+        left + PANEL_ROW.text,
+        0,
+        buttonX - INDUSTRIES.button / 2 - 10 - (left + PANEL_ROW.text)
       );
-      ui.button(card, 'building-instance-' + owned.id, t('buildings.open'), 0, -44, cw - 40, TOUCH, () => {
-        state.machineTypeId = machineType.id;
-        state.machineId = owned.id;
-        state.factoryRecipesExpanded = false;
-        app.open('factory');
-      });
+      ui.button(
+        card,
+        'building-instance-' + owned.id,
+        t('buildings.open'),
+        buttonX,
+        0,
+        INDUSTRIES.button,
+        TOUCH,
+        () => {
+          state.machineTypeId = machineType.id;
+          state.machineId = owned.id;
+          state.factoryRecipesExpanded = false;
+          app.open('factory');
+        }
+      );
     });
-    ctx.footer('open-building-shop', t('buildings.shop'), () => app.open('shop', { shopTab: 'buildings' }));
+    ctx.footer('open-building-shop', t('buildings.shop'), () => app.open('shop', { shopTab: 'buildings' }), {
+      quiet: true,
+    });
   },
 };
 
@@ -71,6 +94,14 @@ export const industryPanel: PanelDefinition = {
   back: true,
   title: ctx =>
     ctx.game.machineTypes.find(type => type.id === ctx.state.machineTypeId)?.name ?? t('buildings.fallback'),
+  // The first row is the building itself.
+  fitHeight: ctx =>
+    rowsHeight(
+      ctx.height,
+      0,
+      1 + ctx.game.catalog.products.filter(r => r.machine === ctx.state.machineTypeId).length,
+      true
+    ),
   render(ctx: PanelContext): void {
     const { app, state, game, farm: s, ui, art } = ctx,
       w = ctx.width - 80,
@@ -83,7 +114,8 @@ export const industryPanel: PanelDefinition = {
       recipes = game.catalog.products.filter(r => r.machine === machineType.id);
     const unlock = game.machineConstructionOffer(machineType.id),
       price = unlock.price,
-      content = ctx.list(196 + recipes.length * 132, true);
+      content = ctx.list((1 + recipes.length) * PANEL_ROW.pitch, true),
+      rowLeft = -(w - 16) / 2;
     // The back button of the workshop dialog, in this dialog's design units.
     const css = 1 / CSS_CHROME_SCALE,
       back = ui.node(
@@ -98,8 +130,8 @@ export const industryPanel: PanelDefinition = {
     ui.text(back, 'Title', t('factory.back'), 0, 0, 90, 50, 24, ink);
     ui.bindButton(back, 'all-buildings', () => app.open('industries'));
     // The window title already names the building.
-    const info = art.card(content, w / 2, -68, w - 16, 124, 'BuildingInfo');
-    ui.item(info, `assets/sprites/${machineType.image}.png`, -w / 2 + 78, 0, 100);
+    const info = art.card(content, w / 2, -PANEL_ROW.pitch / 2, w - 16, PANEL_ROW.height, 'BuildingInfo');
+    ui.item(info, `assets/sprites/${machineType.image}.png`, rowLeft + PANEL_ROW.icon, 0, 88);
     ui.text(
       info,
       'IndustryDescription',
@@ -108,14 +140,13 @@ export const industryPanel: PanelDefinition = {
         : unlock.unlocked
           ? t('industry.buildOnce', { count: recipes.length })
           : unlock.reason,
-      64,
+      PANEL_ROW.text / 2,
       0,
-      w - 190,
+      w - 16 - PANEL_ROW.text - 24,
       96,
       26,
       ink
-    );
-    ui.text(content, 'IndustryRecipesTitle', t('industry.madeHere'), w / 2, -156, w, 38, 26, ink);
+    ).horizontalAlign = Label.HorizontalAlign.LEFT;
     ctx.footer(
       'purchase-industry',
       owned
@@ -146,24 +177,22 @@ export const industryPanel: PanelDefinition = {
     );
     recipes.forEach((r, i) => {
       const recipeUnlock = game.recipeUnlockStatus(r.id);
-      const row = art.card(content, w / 2, -244 - i * 132, w - 16, 120, 'BuildingRecipe');
-      ui.item(row, `assets/sprites/${r.image}.png`, -w / 2 + 65, 0, 76);
-      ui.text(
-        content,
+      const row = art.card(content, w / 2, -(i + 1.5) * PANEL_ROW.pitch, w - 16, PANEL_ROW.height, 'BuildingRecipe'),
+        picture = ui.item(row, `assets/sprites/${r.image}.png`, rowLeft + PANEL_ROW.icon, 0, PANEL_ROW.iconSize);
+      if (!recipeUnlock.unlocked) picture.getComponent(Sprite)!.color = INDUSTRY_LOCKED;
+      rowText(
+        ui,
+        row,
         'IndustryRecipe',
-        `${r.name} · ${countdown(remainingSeconds(r.duration, 0, ctx.speed))}\n${
-          recipeUnlock.unlocked
-            ? recipeInputs(r)
-                .map(v => `${v.quantity} ${game.item(v.key)?.name ?? v.key}`)
-                .join(' + ')
-            : recipeUnlock.reason
-        }`,
-        w * 0.6,
-        -244 - i * 132,
-        w * 0.71,
-        108,
-        23,
-        ink
+        `${r.name} · ${countdown(remainingSeconds(r.duration, 0, ctx.speed))}`,
+        recipeUnlock.unlocked
+          ? recipeInputs(r)
+              .map(v => `${v.quantity} ${game.item(v.key)?.name ?? v.key}`)
+              .join(' + ')
+          : recipeUnlock.reason,
+        rowLeft + PANEL_ROW.text,
+        0,
+        w - 16 - PANEL_ROW.text - 24
       );
     });
     ctx.footer(
@@ -253,7 +282,7 @@ export const ingredientsPanel: PanelDefinition = {
   title: () => t('sources.title'),
   fitHeight: ctx => {
     const r = ctx.game.product(ctx.state.sourceRecipeId);
-    return r ? SOURCES.chrome + sourceRows(ctx, r).length * SOURCES.row : Infinity;
+    return r ? LIST_CHROME + FOOTER_ROOM + SOURCES.head + sourceRows(ctx, r).length * SOURCES.row : Infinity;
   },
   render(ctx: PanelContext): void {
     const { app, state, game, farm: s, ui } = ctx,
@@ -261,21 +290,24 @@ export const ingredientsPanel: PanelDefinition = {
     const r = game.product(state.sourceRecipeId);
     if (!r) return;
     const rows = sourceRows(ctx, r);
-    const content = ctx.list(100 + rows.length * SOURCES.row, true);
+    const room = ctx.height - LIST_CHROME - FOOTER_ROOM,
+      size = room < SOURCES.head + rows.length * SOURCES.row ? TIGHT_SOURCES : SOURCES,
+      content = ctx.list(size.head + rows.length * size.row, true);
     ui.text(
       content,
       'RecipeTitle',
       `${state.pinnedRecipeId === r.id ? t('recipe.pinnedPrefix') : ''}${r.name}`,
       w / 2,
-      -35,
-      w - 25,
-      65,
+      -size.head / 2,
+      w - 50,
+      Math.min(60, size.head),
       29,
       ink
     );
     rows.forEach((row, i) => {
-      const y = -128 - i * SOURCES.row;
-      if (row.act) ui.button(content, 'ingredient-source-' + i, row.name, w / 2, y, w - 25, 98, row.act);
+      const y = -size.head - (i + 0.5) * size.row;
+      if (row.act)
+        ui.button(content, 'ingredient-source-' + i, row.name, w / 2, y, w - 50, Math.min(98, size.row - 4), row.act);
       else {
         if (row.image) ui.item(content, row.image, 52, y, 67);
         const heading = ui.text(content, 'IngredientHeading', row.name, w / 2 + 44, y, w - 112, 96, 26, ink);

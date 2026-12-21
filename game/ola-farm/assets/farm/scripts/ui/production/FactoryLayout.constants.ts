@@ -14,7 +14,7 @@ export const FACTORY_LAYOUT = {
   padding: 28,
   /** Stacked on a phone, where the queue takes two rows. */
   tallMaxWidth: 460,
-  tallHeight: 590,
+  tallHeight: 566,
   /** Two columns: how many slots share a queue row, and what the recipe keeps when the window is narrow. */
   splitColumns: 3,
   recipeWidth: 190,
@@ -39,6 +39,8 @@ export const QUEUE_GRID = {
   /** Between the queue, or the recipe, and what is under it. */
   sectionGap: 14,
   footerGap: 8,
+  /** The most a recipe moves down from the queue when the window has room to spare. */
+  spareGap: 26,
   /** Extra room above and beside the grid inside its mask, for the cancel badges on the slot corners. */
   overhang: 12,
 } as const;

@@ -8,3 +8,8 @@ export const FOOTER_BOTTOM = 60;
 export const FOOTER_INSET = 65;
 /** Between the list and the footer buttons, and between two footer buttons. */
 export const FOOTER_GAP = 16;
+/** From the top of the window to a list. */
+export const LIST_TOP = 110;
+/** What a window needs around its list: the title band and the rim, and the footer buttons where it has them. */
+export const LIST_CHROME = LIST_TOP + FOOTER_BOTTOM,
+  FOOTER_ROOM = 88 + FOOTER_GAP;

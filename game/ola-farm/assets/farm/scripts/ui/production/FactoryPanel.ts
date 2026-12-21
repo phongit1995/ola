@@ -9,7 +9,7 @@ import { rememberProductionTarget, returnToProduction } from './ProductionNaviga
 import { PANEL_BROWN as brown, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
 import { factoryLayout, queueGrid } from './FactoryLayout';
 import { FACTORY_LAYOUT, QUEUE_GRID, QUEUE_ROW_TOP } from './FactoryLayout.constants';
-import { RECIPE_HINT_HEIGHT } from './FactoryPanel.constants';
+import { RECIPE_HINT_HEIGHT, RECIPE_LIST } from './FactoryPanel.constants';
 import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { t } from '../../core/i18n/I18n';
@@ -225,22 +225,36 @@ export const factoryPanel: PanelDefinition = {
     const hasReturn =
       state.recipeReturnMachineId >= 0 &&
       (state.recipeReturnMachineId !== selected.id || state.recipeReturnRecipeId !== r.id);
-    const bodyTop = split ? 62 : QUEUE_ROW_TOP + grid.height + QUEUE_GRID.sectionGap,
-      footerY = -h / 2 + layout.footerBottom + 22;
-    const scrollHeight = h - bodyTop - layout.footerBottom - 44 - 10;
+    const queueBottom = split ? 62 : QUEUE_ROW_TOP + grid.height + QUEUE_GRID.sectionGap,
+      footerY = -h / 2 + layout.footerBottom + 22,
+      room = h - queueBottom - layout.footerBottom - 44 - 10;
     const cols = workspaceWidth >= 400 ? 3 : 2,
       cellWidth = workspaceWidth / cols,
-      recipeRow = 104;
+      // Beside the queue there is height for two rows once the list drops its title.
+      pickerHead = split ? 0 : RECIPE_LIST.head,
+      recipeRow = split
+        ? Math.max(RECIPE_LIST.tightRow, Math.min(RECIPE_LIST.row, Math.floor(room / 2)))
+        : RECIPE_LIST.row;
     const heroHeight = split ? 60 : 72,
       ingredientTop = heroHeight + 22;
     const ingredientCols = inputs.length === 1 ? 1 : 2,
       ingredientWidth = workspaceWidth / ingredientCols;
     const recipeHeight = ingredientTop + Math.ceil(inputs.length / ingredientCols) * 60 - 8,
       // The tip alone is not worth scrolling for; why a recipe is locked always shows.
-      hint = !unlock.unlocked || recipeHeight > scrollHeight || recipeHeight + RECIPE_HINT_HEIGHT <= scrollHeight;
+      hint = !unlock.unlocked || recipeHeight > room || recipeHeight + RECIPE_HINT_HEIGHT <= room;
     const contentHeight = state.factoryRecipesExpanded
-      ? 32 + Math.ceil(recipes.length / cols) * recipeRow
+      ? pickerHead + Math.ceil(recipes.length / cols) * recipeRow
       : recipeHeight + (hint ? RECIPE_HINT_HEIGHT : 0);
+    // A short queue leaves room: part of it goes over the recipe rather than all of it under.
+    const spare =
+        split || state.factoryRecipesExpanded
+          ? 0
+          : Math.max(0, Math.min(QUEUE_GRID.spareGap, (room - contentHeight) / 2)),
+      bodyTop = queueBottom + spare,
+      // The list of recipes ends on the edge of a row.
+      scrollHeight = state.factoryRecipesExpanded
+        ? Math.min(room, pickerHead + Math.max(1, Math.floor((room - pickerHead) / recipeRow)) * recipeRow)
+        : room - spare;
     v.resizeScroll(workspaceX, h / 2 - bodyTop - scrollHeight / 2, workspaceWidth, scrollHeight, contentHeight, u);
     const viewport = { scroll: v.scroll };
     ctx.adoptScroll(v.scroll);
@@ -255,7 +269,7 @@ export const factoryPanel: PanelDefinition = {
       text(
         content,
         'RecipePickerTitle',
-        t('factory.pickRecipe'),
+        split ? '' : t('factory.pickRecipe'),
         workspaceWidth / 2,
         -13,
         workspaceWidth,
@@ -267,7 +281,7 @@ export const factoryPanel: PanelDefinition = {
       recipes.forEach((recipe, i) => {
         const available = game.recipeUnlockStatus(recipe.id),
           x = cellWidth * ((i % cols) + 0.5),
-          y = -32 - recipeRow / 2 - Math.floor(i / cols) * recipeRow;
+          y = -pickerHead - recipeRow / 2 - Math.floor(i / cols) * recipeRow;
         cards.choices[i].render(ctx, recipe, recipe.id === r.id, available.unlocked, x, y, cellWidth - 8, u, () => {
           state.selectedRecipeId = recipe.id;
           state.factoryRecipesExpanded = false;

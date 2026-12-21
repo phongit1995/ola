@@ -7,3 +7,9 @@ export const MAX_MARGIN_ROCKS = 2000;
 
 /** Floating numbers, in screen units: a cost starts this far under the middle of the plot's bubble, then rises. */
 export const EFFECT = { costFrom: 84, costRise: 44, yieldRise: 68 } as const;
+
+/** Part of the free screen width a building may fill when the camera goes to it. */
+export const FOCUS_WIDTH_SHARE = 0.62;
+
+/** The line around what is selected, in screen units. */
+export const OUTLINE_WIDTH = 6;

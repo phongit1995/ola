@@ -1,10 +1,11 @@
-import { _decorator, Component, Graphics, Label, UITransform, Widget } from 'cc';
+import { _decorator, Component, Label, UITransform, Widget } from 'cc';
 import { Ui } from '../../render/Ui';
-import { BOTTOM_MARGIN, TOAST_HEIGHT, MAX_WIDTH, SIDE_MARGIN } from './ToastView.constants';
+import { BOTTOM_MARGIN, TOAST_HEIGHT, MAX_WIDTH, SIDE_MARGIN, TEXT_MARGIN } from './ToastView.constants';
+import { PANEL_BROWN } from './PanelPalette.constants';
 
 const { ccclass } = _decorator;
 
-/** A dark rounded snackbar above panels, sized to its message and anchored above whatever owns the bottom. */
+/** A cream card like those of the dialogs, above every panel, sized to its message and anchored above whatever owns the bottom. */
 @ccclass('ToastView')
 export class ToastView extends Component {
   private label!: Label;
@@ -18,7 +19,7 @@ export class ToastView extends Component {
 
   setup(ui: Ui, seconds = 4): void {
     this.seconds = seconds;
-    this.label = ui.text(this.node, 'Text', '', 0, 0, MAX_WIDTH - 24, 38, 23);
+    this.label = ui.text(this.node, 'Text', '', 0, 0, MAX_WIDTH - TEXT_MARGIN, 38, 23, PANEL_BROWN);
     this.widget = ui.align(this.node, { bottom: 0, centerX: 0 });
     this.node.active = false;
   }
@@ -43,16 +44,12 @@ export class ToastView extends Component {
     const { label, canvasWidth, reservedRight } = this;
     label.fontSize = canvasWidth < 900 ? 21 : 23;
     label.lineHeight = label.fontSize + 5;
-    const natural = 32 + this.message.length * label.fontSize * 0.56,
+    const natural = TEXT_MARGIN + 8 + this.message.length * label.fontSize * 0.56,
       maxWidth = Math.min(canvasWidth - SIDE_MARGIN - reservedRight, MAX_WIDTH),
       width = Math.round(Math.min(maxWidth, natural));
     this.height = TOAST_HEIGHT + (natural > maxWidth ? label.lineHeight : 0);
     label.string = this.message;
-    label.node.getComponent(UITransform)!.setContentSize(width - 24, this.height - 4);
-    const g = this.node.getComponent(Graphics)!;
-    g.clear();
-    g.roundRect(-width / 2, -this.height / 2, width, this.height, 10);
-    g.fill();
+    label.node.getComponent(UITransform)!.setContentSize(width - TEXT_MARGIN, this.height - 14);
     this.node.getComponent(UITransform)!.setContentSize(width, this.height);
     this.widget.horizontalCenter = Math.min(0, canvasWidth / 2 - reservedRight - width / 2);
   }

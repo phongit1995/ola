@@ -11,6 +11,8 @@ export const INVENTORY_LAYOUT = {
   shortHeight: 420,
   summaryTop: 62,
   tabsTop: 95,
+  /** Under the title band, where the summary line is on a taller window. */
+  shortTabsTop: 76,
   tabHeight: 44,
   gridTop: 121,
   footerHeight: 122,
@@ -25,9 +27,25 @@ export const INVENTORY_LAYOUT = {
   minColumns: 3,
   maxColumns: 8,
   rowHeight: 104,
-  /** Two rows fill a short window's grid, down to the height a card needs. */
-  shortRowHeight: 82,
+  /** The height a card needs on a short window. */
   minRowHeight: 74,
+} as const;
+
+/** Forms of a few fixed rows end under their button instead of taking the height of the warehouse. */
+export const FORM_HEIGHT: Readonly<Record<string, number | undefined>> = { 'inventory-item': 472, gems: 458 };
+
+/** A card of the quick-sale list: one row on a short window, else stacked, with its buttons beside each other. */
+export const QUICK_SALE = {
+  row: 62,
+  /** Narrower content has no room for a name beside the two buttons. */
+  rowMinWidth: 380,
+  stacked: 122,
+  grid: 162,
+  /** The one-row card: picture, text and buttons from left to right. */
+  icon: 34,
+  text: 62,
+  button: 92,
+  gap: 8,
 } as const;
 
 /** The name under an item, in CSS pixels: room for two lines, never shrunk below what a phone can show. */

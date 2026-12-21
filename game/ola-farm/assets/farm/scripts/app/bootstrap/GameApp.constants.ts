@@ -10,5 +10,5 @@ export const MAP_INSET = {
 
 /** Toast center above navigation, the seed footer or a panel's footer buttons. */
 export const TOAST_ABOVE_NAVIGATION = 148,
-  TOAST_ABOVE_FOOTER = PLOT_FOOTER_TOP + 128,
+  TOAST_ABOVE_FOOTER = PLOT_FOOTER_TOP + 168,
   TOAST_ABOVE_PANEL = 24;

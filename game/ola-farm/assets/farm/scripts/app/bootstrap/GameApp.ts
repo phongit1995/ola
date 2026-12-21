@@ -3,7 +3,6 @@ import {
   _decorator,
   Component,
   Node,
-  Color,
   UITransform,
   UIOpacity,
   director,
@@ -55,6 +54,7 @@ import { LEVEL_UP } from '../../ui/hud/LevelUpBanner.constants';
 import { PanelHost } from '../../ui/shared/PanelHost';
 
 import { ToastView } from '../../ui/shared/ToastView';
+import { MAX_WIDTH, TOAST_HEIGHT } from '../../ui/shared/ToastView.constants';
 import { isPanelView } from '../../ui/panels/index';
 import { t } from '../../core/i18n/I18n';
 
@@ -292,7 +292,7 @@ export class GameApp extends Component implements AppFacade {
     this.panels.setup(this, this.shopPrefab!);
     this.levelUp = this.ui.node(this.root, 'LevelUp', 0, 0, 1, 1).addComponent(LevelUpBanner);
     this.levelUp.setup(this.ui, this.art, this.hud.starFrame, this.hud.level.font);
-    const toastNode = this.ui.box(this.root, 'Toast', 0, 0, 640, 42, new Color(41, 79, 62, 238), 10);
+    const toastNode = this.art.card(this.root, 0, 0, MAX_WIDTH, TOAST_HEIGHT, 'Toast');
     this.toastView = toastNode.addComponent(ToastView);
     this.toastView.setup(this.ui, this.session.runtime.ui.toastSeconds);
     this.root.on(Node.EventType.SIZE_CHANGED, this.onRootResize, this);

@@ -44,3 +44,8 @@ export const RESIDENT_CARD = {
   portraitWidth: 64,
   portraitHeight: 72,
 } as const;
+
+/** The animal beside its text: the least and the most it takes, and the width its card keeps for the text. */
+export const SIDE_PORTRAIT = { width: 40, maxWidth: 66, height: 40, maxHeight: 72, text: 92 } as const;
+/** From the middle of a side card's text to each of its two lines. */
+export const SIDE_LINE = 12;

@@ -70,17 +70,20 @@ export class LevelUpBanner extends Component {
     number.enableOutline = true;
     number.outlineColor = PANEL_BROWN;
     number.outlineWidth = 3;
-    const top = height / 2 - 34;
-    line('Title', t('levelUp.title', { level }), textX, top, textWidth, 30, PANEL_ERROR);
+    const top = height / 2 - 38;
+    line('Title', t('levelUp.title', { level }), textX, top, textWidth, 34, PANEL_ERROR);
     if (gems > 0) {
-      art.plot(card, 'gem', textLeft + 13, top - 35, 26, 24, 'Gem');
-      line('Gems', t('levelUp.gems', { count: gems }), textX + 17, top - 35, textWidth - 34, 21, PANEL_BROWN);
+      art.plot(card, 'gem', textLeft + 13, top - 38, 28, 26, 'Gem');
+      line('Gems', t('levelUp.gems', { count: gems }), textX + 18, top - 38, textWidth - 36, 25, PANEL_BROWN);
     }
     if (unlocks.length) {
       const named = unlocks.slice(0, LEVEL_UP.names).join(', '),
         rest = unlocks.length - LEVEL_UP.names,
         list = named + (rest > 0 ? t('levelUp.more', { count: rest }) : '');
-      line('Unlocks', t('levelUp.unlocked', { list }), textX, top - 67, textWidth, 20, PANEL_MUTED);
+      // Two lines, so a long list never shrinks out of reading size.
+      const unlocked = line('Unlocks', t('levelUp.unlocked', { list }), textX, top - 85, textWidth, 23, PANEL_MUTED);
+      unlocked.lineHeight = 26;
+      unlocked.node.getComponent(UITransform)!.height = 58;
     }
     this.level = level;
     this.node.active = true;

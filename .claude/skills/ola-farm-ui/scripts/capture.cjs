@@ -101,23 +101,124 @@ const fixture = () => {
   return { pen, otherPen, mill, other };
 };
 
+/** Mở một bảng theo tên, như `app.open`. */
+const panel = (name, view, options) => [
+  name,
+  ([view, options]) => {
+    __app.open(view, options);
+  },
+  [view, options],
+];
+
+/** Màn của người mới vào game: chụp trước khi dựng nông trại level 22. */
+const NEW_FARM = [
+  panel('welcome', 'welcome', {}),
+  ['land-level-low', () => __app.open('improve', { improveId: __app.game.nextLockedCrop().id })],
+  panel('shop-new-buildings', 'shop', { shopTab: 'buildings' }),
+  panel('shop-new-animals', 'shop', { shopTab: 'animals' }),
+];
+
 const SCREENS = ids => [
-  ['pen-mixed', 'livestock', { penId: ids.pen }],
-  ['pen-working', 'livestock', { penId: ids.otherPen }],
-  ['factory-idle', 'factory', { machineId: ids.other }],
-  ['factory-full', 'factory', { machineId: ids.mill }],
-  ['stock', 'inventory', {}],
-  ['quick-sale', 'inventory-sales', {}],
-  ['shop-buildings', 'shop', { shopTab: 'buildings' }],
-  ['shop-animals', 'shop', { shopTab: 'animals' }],
-  ['industries', 'industries', {}],
-  ['industry', 'industry', { machineType: 4 }],
-  ['plots', 'plots', {}],
-  ['coins', 'coins', {}],
-  ['gems', 'gems', {}],
-  ['menu', 'pause', {}],
-  ['help', 'help', {}],
-  ['restart', 'restart-confirm', {}],
+  panel('pen-mixed', 'livestock', { penId: ids.pen }),
+  panel('pen-working', 'livestock', { penId: ids.otherPen }),
+  panel('factory-idle', 'factory', { machineId: ids.other }),
+  panel('factory-full', 'factory', { machineId: ids.mill }),
+  [
+    'recipe-list',
+    id => {
+      __app.open('factory', { machineId: id });
+      __app.panels.factoryRecipesExpanded = true;
+      __app.panels.render();
+    },
+    ids.other,
+  ],
+  [
+    'ingredients',
+    () => {
+      __app.panels.sourceRecipeId = __app.game.catalog.products.find(r => r.machine === 4).id;
+      __app.open('ingredients');
+    },
+  ],
+  panel('stock', 'inventory', {}),
+  [
+    'sell-one',
+    () => {
+      __app.panels.saleKey = __app.game.items.find(item => __app.game.quantity(item.key) > 9).key;
+      __app.open('inventory-item');
+    },
+  ],
+  panel('quick-sale', 'inventory-sales', {}),
+  panel('shop-buildings', 'shop', { shopTab: 'buildings' }),
+  panel('shop-animals', 'shop', { shopTab: 'animals' }),
+  panel('industries', 'industries', {}),
+  panel('industry', 'industry', { machineType: 4 }),
+  panel('plots', 'plots', {}),
+  panel('coins', 'coins', {}),
+  panel('gems', 'gems', {}),
+  panel('menu', 'pause', {}),
+  panel('help', 'help', {}),
+  panel('restart', 'restart-confirm', {}),
+  ['land-buy', () => __app.open('improve', { improveId: __app.game.nextLockedCrop().id })],
+  [
+    'land-no-coins',
+    () => {
+      window.__coins = __app.game.state.coins;
+      __app.game.state.coins = 20;
+      __app.open('improve', { improveId: __app.game.nextLockedCrop().id });
+    },
+  ],
+  [
+    'seed-picker',
+    () => {
+      __app.game.state.coins = __coins;
+      __app.map.focusHome();
+      __app.tapPlot(__app.game.state.plots.find(p => p.group === 'crop' && p.unlocked && p.crop === null).id);
+    },
+  ],
+  [
+    'level-up',
+    () => {
+      __app.map.focusHome();
+      __app.levelUp.show({ level: 22, gems: 5, unlocks: ['Lò ngô', 'Ô đất #12', 'thêm ô Lò bánh 1'] }, __app.width, true);
+    },
+  ],
+  ['toast', () => __app.toast('Kho đã đầy, bán bớt nông sản rồi thu hoạch tiếp')],
+  [
+    'after-build',
+    () => {
+      const type = __app.game.machineTypes[1].id;
+      __app.act({ type: 'buyMachine', machineType: type });
+      __app.focusBuilding(__app.game.state.machines.at(-1).buildingId);
+    },
+  ],
+  [
+    'return-button',
+    id => {
+      __app.map.focusHome();
+      __app.panels.recipeReturnMachineId = id;
+      __app.panels.recipeReturnRecipeId = __app.game.catalog.products.find(
+        r => r.machine === __app.game.state.machines.find(m => m.id === id).type
+      ).id;
+    },
+    ids.other,
+  ],
+  [
+    'arrange',
+    () => {
+      __app.panels.recipeReturnMachineId = -1;
+      __app.beginArrangement();
+      __app.map.focusHome();
+    },
+  ],
+  [
+    'arrange-selected',
+    () => {
+      const id = __app.game.state.machines[0].buildingId;
+      __app.beginArrangement();
+      __app.map.movement.select(id);
+      __app.map.focusBuilding(id);
+    },
+  ],
 ];
 
 async function capture(browser, [width, height]) {
@@ -128,23 +229,26 @@ async function capture(browser, [width, height]) {
   page.on('pageerror', error => console.log(size, 'LỖI', error.message));
   page.on('console', message => message.type() === 'error' && console.log(size, 'LỖI', message.text()));
   await boot(page);
-  const ids = await page.evaluate(fixture);
-  for (const [name, view, options] of SCREENS(ids)) {
-    if (wanted && !wanted.some(key => name.startsWith(key))) continue;
-    await page.evaluate(
-      ([view, options]) => {
-        __app.panels.hide();
+  const shoot = async screens => {
+    for (const [name, open, argument] of screens) {
+      if (wanted && !wanted.some(key => name.startsWith(key))) continue;
+      await page.evaluate(() => {
+        if (__app.map.movement.active) __app.finishArrangement();
+        // `close` chứ không chỉ ẩn bảng, để Menu trả lại quyền chơi.
+        if (__app.panels.view) __app.close();
+        __app.closeCell();
         __app.toastView.hide();
         __app.levelUp.hide();
-        __app.open(view, options);
-      },
-      [view, options]
-    );
-    await page.waitForTimeout(450);
-    const file = path.join(out, `${size}-${name}.jpg`);
-    await page.screenshot({ path: file, type: 'jpeg', quality: 86 });
-    shots.push(file);
-  }
+      });
+      await page.evaluate(open, argument);
+      await page.waitForTimeout(600);
+      const file = path.join(out, `${size}-${name}.jpg`);
+      await page.screenshot({ path: file, type: 'jpeg', quality: 86 });
+      shots.push(file);
+    }
+  };
+  await shoot(NEW_FARM);
+  await shoot(SCREENS(await page.evaluate(fixture)));
   await context.close();
   const sheet = await browser.newPage({ viewport: { width: 1900, height: 600 } }),
     columns = width > height ? 4 : 6;

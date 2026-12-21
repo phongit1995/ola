@@ -9,10 +9,12 @@ import type {
 import { FIELD_COUNT, LIVESTOCK_CELLS, LIVESTOCK_FIRST_CELL } from './constants/MapLayout.constants';
 import {
   EFFECT,
+  FOCUS_WIDTH_SHARE,
   GRASS_TILE,
   GRASS_TEXTURE,
   MAX_MARGIN_TREES,
   MAX_MARGIN_ROCKS,
+  OUTLINE_WIDTH,
 } from './constants/FarmMapView.constants';
 import { runtimeConfig } from '../core/FarmRuntime';
 import { penDefinition, penBuildingId, penPlotId } from '../core/FarmCatalog';
@@ -645,7 +647,8 @@ export class FarmMapView extends Component {
       const species = this.getGame().catalog.residentPens?.find(p => penBuildingId(p) === id)?.species;
       const prefab = this.getGame().machineTypes.find(type => machineSites(type).includes(id))?.prefab;
       const p = this.movement.position(id),
-        freeWidth = this.width - 48,
+        // Left smaller than the screen, so the art stays sharp and its neighbours show where it stands.
+        freeWidth = (this.width - 48) * FOCUS_WIDTH_SHARE,
         freeHeight = this.height - this.inset.top - bottom - 48;
       const boundsAt = (scale: number): MapBounds | undefined =>
         species
@@ -892,6 +895,8 @@ export class FarmMapView extends Component {
       bottom: bottom + this.runtime.camera.cullMargin,
       top: top - this.runtime.camera.cullMargin,
     };
+    // Tags slide under the wallets otherwise, and only their edges stick out.
+    const tagTop = viewport.top - this.inset.top / s;
     this.commands = this.itemRenderer.update(
       positions,
       this.model,
@@ -908,7 +913,8 @@ export class FarmMapView extends Component {
           this.selected,
           this.movement.active,
           viewport,
-          this.selectedMachine
+          this.selectedMachine,
+          tagTop
         ),
       ],
       visible
@@ -933,7 +939,7 @@ export class FarmMapView extends Component {
       const g = this.selection.getComponent(Graphics) || this.selection.addComponent(Graphics);
       g.clear();
       g.strokeColor = new Color(255, 239, 104);
-      g.lineWidth = 3 / s;
+      g.lineWidth = OUTLINE_WIDTH / s;
       const pen =
         selected.plot.group === 'pen' ? FARM_LAYOUT.buildings.find(b => b.id === 'pen:' + selected.plot.id) : undefined;
       if (pen)
@@ -957,7 +963,7 @@ export class FarmMapView extends Component {
       const g = this.selection.getComponent(Graphics) || this.selection.addComponent(Graphics);
       g.clear();
       g.strokeColor = new Color(255, 239, 104);
-      g.lineWidth = 3 / s;
+      g.lineWidth = OUTLINE_WIDTH / s;
       for (const poly of selectedMachine.footprints) {
         g.moveTo(poly[0].x, poly[0].y);
         for (const point of poly.slice(1)) g.lineTo(point.x, point.y);
@@ -973,7 +979,7 @@ export class FarmMapView extends Component {
       g.clear();
       g.strokeColor = this.movement.error ? new Color(255, 90, 80) : new Color(115, 255, 135);
       g.fillColor = new Color(g.strokeColor.r, g.strokeColor.g, g.strokeColor.b, 45);
-      g.lineWidth = 3 / s;
+      g.lineWidth = OUTLINE_WIDTH / s;
       for (const poly of b.footprints.map(f => translated(f, p))) {
         g.moveTo(poly[0].x, poly[0].y);
         for (const q of poly.slice(1)) g.lineTo(q.x, q.y);

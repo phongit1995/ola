@@ -3958,8 +3958,8 @@
     "portraitCardWidth": 128,
     "portraitCardHeight": 190,
     "portraitHeaderHeight": 60,
-    "compactCardWidth": 120,
-    "compactCardHeight": 160,
+    "compactCardWidth": 136,
+    "compactCardHeight": 168,
     "compactHeaderHeight": 52,
     "_id": ""
   },
