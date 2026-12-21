@@ -14,6 +14,7 @@ import {
   PANEL_WARNING,
 } from '../shared/PanelPalette.constants';
 import { livestockLayout } from './LivestockLayout';
+import { LIVESTOCK_LAYOUT, RESIDENT_CARD } from './LivestockLayout.constants';
 import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
 
@@ -111,6 +112,7 @@ export const livestockPanel: PanelDefinition = {
         current instanceof HerdSlotView
           ? current.actionButton
           : current.element(['feed-all', 'collect-all-animals'].includes(id) ? v.careActions : parent, id);
+      if (current instanceof HerdSlotView) ui.touchArea(target, width * u, RESIDENT_CARD.actionTouch * u);
       return current.action(
         target,
         ui,
@@ -219,13 +221,7 @@ export const livestockPanel: PanelDefinition = {
       Label.HorizontalAlign.LEFT
     );
     if (feed) ui.centerPair(feedLabel, v.element(feedLink, 'FeedIcon'), 0, 0, 8 * u);
-    v.resizeScroll(
-      h / 2 - layout.gridTop - layout.gridHeight / 2,
-      w,
-      layout.gridHeight,
-      capacityLimit * cellWidth + (capacityLimit - 1) * gap,
-      u
-    );
+    v.resizeScroll(h / 2 - layout.gridTop - layout.gridHeight / 2, w, layout.gridHeight, layout.contentHeight, u);
     const grid = { scroll: v.scroll, content: v.scroll.content! };
     ctx.adoptScroll(v.scroll);
     v.careActions.active = true;
@@ -234,8 +230,8 @@ export const livestockPanel: PanelDefinition = {
       node.active = i < capacityLimit;
     });
     for (let slot = 0; slot < capacityLimit; slot++) {
-      const x = cellWidth / 2 + slot * (cellWidth + gap),
-        y = -cellHeight / 2;
+      const x = cellWidth / 2 + (slot % layout.columns) * (cellWidth + gap),
+        y = -cellHeight / 2 - Math.floor(slot / layout.columns) * (cellHeight + gap);
       const cell = content.children[slot],
         slotView = cell.getComponent(HerdSlotView)!;
       current = slotView;
@@ -245,7 +241,8 @@ export const livestockPanel: PanelDefinition = {
       cell.getComponent(UITransform)!.setContentSize(cellWidth * u, cellHeight * u);
       const animal = pen.animals.find(a => a.slot === slot),
         locked = slot >= pen.capacity,
-        small = layout.small;
+        small = layout.small,
+        packed = small && cellWidth < LIVESTOCK_LAYOUT.sideRoomy;
       slotView.setState(
         locked,
         !!animal,
@@ -254,7 +251,8 @@ export const livestockPanel: PanelDefinition = {
       );
       skin(cell, locked ? 'info' : 'material', 0, 0, cellWidth, cellHeight, 'SlotFace');
       const artX = small ? -cellWidth / 2 + 24 : 0,
-        artY = small ? cellHeight / 2 - 24 : cellHeight / 2 - 46;
+        portraitRoom = cellHeight - RESIDENT_CARD.portraitTop - RESIDENT_CARD.statusBottom - 10,
+        artY = small ? cellHeight / 2 - 24 : cellHeight / 2 - RESIDENT_CARD.portraitTop - portraitRoom / 2;
       const titleX = small ? 22 : 0,
         titleWidth = small ? cellWidth - 52 : cellWidth - 10;
       text(
@@ -268,12 +266,12 @@ export const livestockPanel: PanelDefinition = {
         11,
         muted
       );
-      const statusY = small ? cellHeight / 2 - 36 : -24;
+      const statusY = small ? cellHeight / 2 - 36 : -cellHeight / 2 + RESIDENT_CARD.statusBottom;
       const statusWidth = small ? cellWidth - 52 : cellWidth - 10;
-      const actionY = -cellHeight / 2 + 26,
+      const actionY = -cellHeight / 2 + RESIDENT_CARD.actionInset + RESIDENT_CARD.actionHeight / 2,
         actionWidth = cellWidth - 8;
       if (locked) {
-        slotView.place(slotView.lock, artX, small ? artY : cellHeight / 2 - 58, small ? 36 : 48, small ? 40.5 : 54, u);
+        slotView.place(slotView.lock, artX, artY, small ? 32 : 40, small ? 36 : 45, u);
         const access = game.penSlotUnlockStatus(p.id, slot);
         text(
           cell,
@@ -295,7 +293,7 @@ export const livestockPanel: PanelDefinition = {
           0,
           actionY,
           actionWidth,
-          44,
+          RESIDENT_CARD.actionHeight,
           () => app.act({ type: 'expandPen', plot: p.id, slot }),
           enabled && next && access.unlocked && hasMill && s.coins >= price,
           true
@@ -305,14 +303,14 @@ export const livestockPanel: PanelDefinition = {
           slotView.text(
             slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
             format(price),
-            -18,
-            0,
-            54,
-            32,
-            18,
+            -13,
+            1,
+            46,
+            26,
+            15,
             u
           );
-          slotView.place(slotView.purchaseIcon, 26, 0, 26, 26, u);
+          slotView.place(slotView.purchaseIcon, 21, 1, 20, 20, u);
         }
         continue;
       }
@@ -326,15 +324,23 @@ export const livestockPanel: PanelDefinition = {
           0,
           actionY,
           actionWidth,
-          44,
+          RESIDENT_CARD.actionHeight,
           () => app.act({ type: 'buyAnimal', plot: p.id, slot }),
           enabled && hasMill && s.coins >= type.price,
           true
         );
         continue;
       }
-      const portraitY = small ? artY : cellHeight / 2 - 64;
-      portrait(cell, type.prefab, artX, portraitY, small ? 40 : 72, small ? 44 : 76);
+      const portraitY = artY,
+        portraitHeight = Math.min(RESIDENT_CARD.portraitHeight, portraitRoom);
+      portrait(
+        cell,
+        type.prefab,
+        artX,
+        portraitY,
+        small ? 40 : RESIDENT_CARD.portraitWidth,
+        small ? 44 : portraitHeight
+      );
       const isReady = !!animal.job && animal.job.ready <= s.time;
       if (isReady) {
         const output = game.item(type.output);
@@ -343,9 +349,9 @@ export const livestockPanel: PanelDefinition = {
             slotView.product,
             art,
             stockIcon(art, output),
-            artX + (small ? 12 : 30),
+            artX + (small ? 12 : 26),
             portraitY - (small ? 12 : 16),
-            22,
+            20,
             u
           );
       }
@@ -356,14 +362,17 @@ export const livestockPanel: PanelDefinition = {
         cell,
         'SlotStatus',
         !animal.job ? t('livestock.hungry') : isReady ? readyLabel : timeLeft(),
-        titleX + (boosting ? 11 : 0),
+        titleX + (boosting ? (packed ? 6 : 11) : 0),
         statusY,
-        boosting ? 56 : statusWidth,
+        boosting ? (packed ? 50 : 56) : statusWidth,
         20,
         12,
         !animal.job ? PANEL_WARNING : isReady ? green : muted
       );
-      if (boosting) slotView.place(slotView.clockIcon, titleX - 28, statusY, 18, (18 * 37) / 44, u);
+      if (boosting) {
+        const clock = packed ? 14 : 18;
+        slotView.place(slotView.clockIcon, titleX - 28, statusY, clock, (clock * 37) / 44, u);
+      }
       {
         const collectLabel =
           type.key === 'layer'
@@ -381,7 +390,7 @@ export const livestockPanel: PanelDefinition = {
           0,
           actionY,
           actionWidth,
-          44,
+          RESIDENT_CARD.actionHeight,
           () =>
             app.act(
               isReady
@@ -398,14 +407,14 @@ export const livestockPanel: PanelDefinition = {
           slotView.text(
             slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
             format(price),
-            -14,
-            -7,
+            -11,
+            -6,
             32,
-            24,
-            16,
+            18,
+            13,
             u
           );
-          slotView.place(slotView.boostIcon, 14, -7, 20, 20, u);
+          slotView.place(slotView.boostIcon, 13, -6, 15, 15, u);
         }
         slotView.showBoostCaption(ctx.ui, boosting, actionWidth, u);
         ctx.timer(() => {

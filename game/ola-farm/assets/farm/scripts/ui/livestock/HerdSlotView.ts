@@ -28,7 +28,7 @@ export class HerdSlotView extends AuthoredUiView {
     caption.active = visible;
     if (!visible) return;
     const label = caption.getComponent(Label)!;
-    this.text(label, t('boost.finishJob'), 0, 10, width - 12, 18, 11, unit, Color.WHITE);
+    this.text(label, t('boost.finishJob'), 0, 9, width - 10, 14, 11, unit, Color.WHITE);
     Ui.outline(label, Ui.isEnabled(this.actionButton));
   }
 

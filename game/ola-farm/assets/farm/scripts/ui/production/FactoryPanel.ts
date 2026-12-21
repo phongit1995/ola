@@ -7,18 +7,9 @@ import type { Machine } from '../../core/types/ProductionTypes';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { rememberProductionTarget, returnToProduction } from './ProductionNavigation';
 import { PANEL_BROWN as brown, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
-import { factoryLayout } from './FactoryLayout';
-import {
-  FACTORY_LAYOUT,
-  QUEUE_BOOST_GAP,
-  QUEUE_BOOST_HEIGHT,
-  QUEUE_PEEK,
-  QUEUE_ROW_TOP,
-  QUEUE_SLOT_GAP,
-  QUEUE_SLOT_MAX,
-  QUEUE_SLOT_SIZE,
-} from './FactoryLayout.constants';
-import { PANEL_BOOST_SCALE } from './FactoryPanel.constants';
+import { factoryLayout, queueGrid } from './FactoryLayout';
+import { FACTORY_LAYOUT, QUEUE_BOOST, QUEUE_GRID, QUEUE_ROW_TOP } from './FactoryLayout.constants';
+import { PANEL_BOOST_SCALE, RECIPE_HINT_HEIGHT } from './FactoryPanel.constants';
 import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { t } from '../../core/i18n/I18n';
@@ -116,15 +107,7 @@ export const factoryPanel: PanelDefinition = {
     const inputs = recipeInputs(r),
       enough = game.has(inputs),
       unlock = game.recipeUnlockStatus(r.id);
-    const queueWidth = split
-      ? Math.max(
-          FACTORY_LAYOUT.queueMinWidth,
-          Math.min(Math.max(FACTORY_LAYOUT.queueWidth, w * 0.44), w - FACTORY_LAYOUT.recipeWidth - 18)
-        )
-      : w;
-    const workspaceWidth = split ? w - queueWidth - 18 : w;
-    const workspaceX = split ? left + queueWidth + 18 + workspaceWidth / 2 : 0;
-    // The queue row opens the panel. Finished batches come first (tap to collect them all), then the running job,
+    // The queue opens the panel. Finished batches come first (tap to collect them all), then the running job,
     // queued jobs and free or locked slots. Each job shows its time behind a clock and its own finish-now price.
     for (const name of [
       'MachineStatus',
@@ -140,36 +123,29 @@ export const factoryPanel: PanelDefinition = {
       slotCount = ready + queueLimit;
     const slots = v.queueSlotNodes(slotCount);
     const boostRow = v.resetBoostRow();
-    // Slots that all fit stretch to fill the row (up to QUEUE_SLOT_MAX); when some overflow, the start of the next
-    // one shows and a bar under the row says how far it goes.
-    const slotGap = QUEUE_SLOT_GAP,
-      fit = queueWidth / (QUEUE_SLOT_SIZE + slotGap),
-      slotSize =
-        slotCount <= fit
-          ? Math.min(QUEUE_SLOT_MAX, queueWidth / slotCount - slotGap)
-          : Math.min(QUEUE_SLOT_MAX, queueWidth / (Math.floor(fit) + QUEUE_PEEK) - slotGap),
-      rowHeight = slotSize + QUEUE_BOOST_GAP + QUEUE_BOOST_HEIGHT,
-      rowTop = h / 2 - QUEUE_ROW_TOP,
-      rowY = rowTop - rowHeight / 2,
-      slotY = rowHeight / 2 - slotSize / 2,
-      boostY = -rowHeight / 2 + QUEUE_BOOST_HEIGHT / 2,
-      // A row that fits sits centred; an overflowing one starts at the left edge.
-      rowOffset = Math.max(0, (queueWidth - slotCount * (slotSize + slotGap)) / 2);
-    // With no job there are no buttons under the row, so its bar moves up to the slots.
-    const cueLift = selected.job || selected.waiting.length ? 0 : QUEUE_BOOST_GAP + QUEUE_BOOST_HEIGHT;
-    // Extra height above and below keeps the cancel badges, which overhang the slot corners, inside the mask.
-    v.resizeQueue(
-      left + queueWidth / 2,
-      rowY,
-      queueWidth,
-      rowHeight + 24,
-      slotCount * (slotSize + slotGap),
-      u,
-      cueLift
-    );
+    const jobs = [...(selected.job ? [selected.job] : []), ...selected.waiting],
+      grid = queueGrid(
+        split,
+        w,
+        h,
+        slotCount,
+        jobs.flatMap((job, i) => (game.machineBoostPrice(selected.id, job.id) ? [ready + i] : []))
+      ),
+      { slot: slotSize, boost } = grid;
+    const workspaceWidth = split ? w - grid.width - FACTORY_LAYOUT.columnGap : w,
+      workspaceX = (w - workspaceWidth) / 2;
+    v.resizeQueue(left + grid.width / 2, h / 2 - QUEUE_ROW_TOP - grid.height / 2, grid, u);
     for (let index = 0; index < slotCount; index++) {
       const slotView = slots[index].getComponent(FactoryQueueSlotView)!,
-        slotX = rowOffset + slotGap / 2 + index * (slotSize + slotGap) + slotSize / 2;
+        column = index % grid.columns,
+        slotX =
+          QUEUE_GRID.overhang / 2 +
+          grid.left +
+          QUEUE_GRID.gap / 2 +
+          column * (slotSize + QUEUE_GRID.gap) +
+          slotSize / 2,
+        slotTop = -QUEUE_GRID.overhang - grid.tops[Math.floor(index / grid.columns)],
+        slotY = slotTop - slotSize / 2;
       slotView.node.setPosition(slotX * u, slotY * u);
       if (index < ready) {
         const batches = selected.tray.length;
@@ -193,7 +169,7 @@ export const factoryPanel: PanelDefinition = {
       }
       const slot = index - ready,
         running = slot === 0 && !!selected.job;
-      const job = running ? selected.job : selected.waiting[slot - (selected.job ? 1 : 0)];
+      const job = jobs[slot];
       const locked = slot >= selected.capacity,
         next = slot === selected.capacity;
       const price = game.queueSlotPrice(selected.id, slot),
@@ -235,9 +211,9 @@ export const factoryPanel: PanelDefinition = {
           boostRow,
           'boost-job-' + job.id,
           slotX * u,
-          boostY * u,
+          (slotTop - slotSize - boost.gap - boost.height / 2) * u,
           (slotSize - 4) * u,
-          QUEUE_BOOST_HEIGHT * u
+          boost.height * u
         );
         const face = art.island(
           pill,
@@ -245,29 +221,31 @@ export const factoryPanel: PanelDefinition = {
           0,
           0,
           (slotSize - 4) / PANEL_BOOST_SCALE,
-          QUEUE_BOOST_HEIGHT / PANEL_BOOST_SCALE,
+          boost.height / PANEL_BOOST_SCALE,
           'Face'
         );
         face.setScale(PANEL_BOOST_SCALE * u, PANEL_BOOST_SCALE * u, 1);
         const affordable = s.diamonds >= boostPrice && (running || game.trayHasRoomForQueued(selected));
-        ui.text(
-          pill,
-          'BoostCaption',
-          t('boost.finishJob'),
-          0,
-          11 * u,
-          (slotSize - 12) * u,
-          16 * u,
-          11 * u,
-          affordable ? brown : muted
-        );
+        const captioned = boost === QUEUE_BOOST.full;
+        if (captioned)
+          ui.text(
+            pill,
+            'BoostCaption',
+            t('boost.finishJob'),
+            0,
+            11 * u,
+            (slotSize - 12) * u,
+            16 * u,
+            11 * u,
+            affordable ? brown : muted
+          );
         const label = ui.text(
           pill,
           'Title',
           format(boostPrice),
           // "N" ends just left of centre and the gem sits just right of it, so the pair reads as one centred group.
           -(slotSize / 4 + 1) * u,
-          -9 * u,
+          (captioned ? -9 : 0) * u,
           (slotSize / 2 - 6) * u,
           18 * u,
           13 * u,
@@ -276,7 +254,7 @@ export const factoryPanel: PanelDefinition = {
         label.horizontalAlign = Label.HorizontalAlign.RIGHT;
         label.overflow = Label.Overflow.SHRINK;
         if (art.shopFont) label.font = art.shopFont;
-        art.plot(pill, 'gem', 10 * u, -10 * u, 15 * u, 15 * u, 'Gem');
+        art.plot(pill, 'gem', 10 * u, (captioned ? -10 : -1) * u, 15 * u, 15 * u, 'Gem');
         const target = job.id;
         ui.bindButton(
           pill,
@@ -284,6 +262,15 @@ export const factoryPanel: PanelDefinition = {
           () => app.act({ type: 'boostMachine', machine: selected.id, job: target }, 'Chon sp'),
           ctx.canAct && affordable
         );
+        // A job's own slot does nothing when tapped, so a low button borrows the lower part of it.
+        if (!captioned)
+          ui.touchArea(
+            pill,
+            (slotSize - 4) * u,
+            QUEUE_BOOST.touch * u,
+            0,
+            ((QUEUE_BOOST.touch - boost.height) / 2) * u
+          );
       }
       if (running && job) {
         const current = job;
@@ -296,7 +283,7 @@ export const factoryPanel: PanelDefinition = {
     const hasReturn =
       state.recipeReturnMachineId >= 0 &&
       (state.recipeReturnMachineId !== selected.id || state.recipeReturnRecipeId !== r.id);
-    const bodyTop = split ? 62 : QUEUE_ROW_TOP + rowHeight + 14,
+    const bodyTop = split ? 62 : QUEUE_ROW_TOP + grid.height + QUEUE_GRID.sectionGap,
       footerY = -h / 2 + layout.footerBottom + 22;
     const scrollHeight = h - bodyTop - layout.footerBottom - 44 - 10;
     const cols = workspaceWidth >= 400 ? 3 : 2,
@@ -306,9 +293,12 @@ export const factoryPanel: PanelDefinition = {
       ingredientTop = heroHeight + 22;
     const ingredientCols = inputs.length === 1 ? 1 : 2,
       ingredientWidth = workspaceWidth / ingredientCols;
+    const recipeHeight = ingredientTop + Math.ceil(inputs.length / ingredientCols) * 60 - 8,
+      // The tip alone is not worth scrolling for; why a recipe is locked always shows.
+      hint = !unlock.unlocked || recipeHeight > scrollHeight || recipeHeight + RECIPE_HINT_HEIGHT <= scrollHeight;
     const contentHeight = state.factoryRecipesExpanded
       ? 32 + Math.ceil(recipes.length / cols) * recipeRow
-      : ingredientTop + Math.ceil(inputs.length / ingredientCols) * 60 - 8 + (split ? 16 : 24);
+      : recipeHeight + (hint ? RECIPE_HINT_HEIGHT : 0);
     v.resizeScroll(workspaceX, h / 2 - bodyTop - scrollHeight / 2, workspaceWidth, scrollHeight, contentHeight, u);
     const viewport = { scroll: v.scroll };
     ctx.adoptScroll(v.scroll);
@@ -431,7 +421,7 @@ export const factoryPanel: PanelDefinition = {
       text(
         content,
         'RecipeHint',
-        unlock.unlocked ? t('factory.sourcesHint') : unlock.reason,
+        !hint ? '' : unlock.unlocked ? t('factory.sourcesHint') : unlock.reason,
         workspaceWidth / 2,
         -contentHeight + 9,
         workspaceWidth - 4,

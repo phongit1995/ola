@@ -3,6 +3,8 @@ import { ScrollCue } from '../../render/ScrollCue';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import { RecipeChoiceView } from './RecipeChoiceView';
 import { IngredientItemView } from './IngredientItemView';
+import { QUEUE_GRID } from './FactoryLayout.constants';
+import type { QueueGrid } from './FactoryLayout.types';
 
 const { ccclass, property } = _decorator;
 
@@ -25,7 +27,7 @@ export class FactoryBodyView extends AuthoredUiView {
   private queueScroll: ScrollView | null = null;
   private boostRow: Node | null = null;
   private slotTemplate: Node | null = null;
-  private queueViewportWidth = -1;
+  private queueSize = '';
   private choiceViews: RecipeChoiceView[] = [];
   private ingredientViews: IngredientItemView[] = [];
 
@@ -65,11 +67,10 @@ export class FactoryBodyView extends AuthoredUiView {
   }
 
   /**
-   * Places the authored queue row inside a horizontal scroll view, created once at runtime so larger slots can
-   * overflow a narrow screen. The player's scroll position survives refreshes until the row changes width.
-   * `cueLift` raises the bar under the row when no buttons are there.
+   * Places the authored queue inside a mask, created once at runtime. Its rows scroll down only when the window is too
+   * low for all of them; the player's position survives refreshes until the queue changes size.
    */
-  resizeQueue(x: number, y: number, w: number, h: number, contentWidth: number, u: number, cueLift = 0): void {
+  resizeQueue(x: number, y: number, grid: QueueGrid, u: number): void {
     if (!this.queueScroll) {
       const root = new Node('QueueScroll'),
         viewport = new Node('QueueViewport');
@@ -80,26 +81,31 @@ export class FactoryBodyView extends AuthoredUiView {
       viewport.addComponent(UITransform);
       viewport.addComponent(Mask);
       viewport.addChild(this.queue);
-      this.queue.getComponent(UITransform)!.setAnchorPoint(0, 0.5);
+      this.queue.getComponent(UITransform)!.setAnchorPoint(0, 1);
       const scroll = root.addComponent(ScrollView);
       scroll.content = this.queue;
-      scroll.horizontal = true;
-      scroll.vertical = false;
+      scroll.horizontal = false;
       scroll.inertia = true;
       scroll.cancelInnerEvents = true;
       this.queueScroll = scroll;
     }
-    const root = this.queueScroll.node;
-    root.setPosition(x * u, y * u);
-    root.getComponent(UITransform)!.setContentSize(w * u, h * u);
-    this.queue.parent!.getComponent(UITransform)!.setContentSize(w * u, h * u);
-    this.queue.getComponent(UITransform)!.setContentSize(Math.max(w, contentWidth) * u, h * u);
-    if (this.queueViewportWidth !== w * u) {
-      this.queueViewportWidth = w * u;
-      this.queue.setPosition((-w / 2) * u, 0);
-    } else this.queue.setPosition(this.queue.position.x, 0);
-    // Inside the extra height the row keeps under its buttons.
-    ScrollCue.attach(this.queueScroll, u, -3 - cueLift);
+    const root = this.queueScroll.node,
+      { overhang } = QUEUE_GRID,
+      w = (grid.width + overhang) * u,
+      h = (grid.height + overhang) * u,
+      content = (grid.contentHeight + overhang) * u,
+      size = [w, h, content].join();
+    root.setPosition(x * u, (y + overhang / 2) * u);
+    root.getComponent(UITransform)!.setContentSize(w, h);
+    this.queue.parent!.getComponent(UITransform)!.setContentSize(w, h);
+    this.queue.getComponent(UITransform)!.setContentSize(w, content);
+    this.queueScroll.vertical = content - h > u;
+    if (this.queueSize !== size) {
+      this.queueSize = size;
+      this.queueScroll.stopAutoScroll();
+      this.queue.setPosition(-w / 2, h / 2);
+    }
+    ScrollCue.attach(this.queueScroll, u, 0);
   }
 
   /** Queue slot views, excluding the runtime boost row that shares their scrolling content. */
@@ -130,7 +136,7 @@ export class FactoryBodyView extends AuthoredUiView {
     if (!this.boostRow?.isValid) {
       this.boostRow = new Node('QueueBoosts');
       this.boostRow.layer = this.queue.layer;
-      this.boostRow.addComponent(UITransform).setAnchorPoint(0, 0.5);
+      this.boostRow.addComponent(UITransform).setAnchorPoint(0, 1);
       this.queue.addChild(this.boostRow);
     }
     for (const child of [...this.boostRow.children]) {

@@ -11,7 +11,7 @@ export const LIVESTOCK_LAYOUT = {
   shortFooterInset: 50,
   feedHeight: 66,
   shortFeedHeight: 58,
-  feedSize: 48,
+  feedSize: 40,
   feedOffset: 22,
   sectionGap: 10,
   gridTop: 64,
@@ -19,10 +19,26 @@ export const LIVESTOCK_LAYOUT = {
   cellGap: 10,
   contentInset: 56,
   maxColumns: 5,
-  /** How much of the next slot shows. */
-  peek: 0.3,
-  /** Below this height a card puts its text beside the animal and needs this width for a countdown. */
-  sideHeight: 176,
-  sideWidth: 122,
-  preferredCellWidth: 144,
+  /** A card with its text under the animal, and a lower one with its text beside it: the least each needs. */
+  tallHeight: 150,
+  tallWidth: 72,
+  sideHeight: 88,
+  sideWidth: 108,
+  /** A side card narrower than this packs its clock and countdown closer. */
+  sideRoomy: 122,
+  /** Kept over the first row when the window has room for it. */
+  topRoom: 10,
+} as const;
+
+/** A resident card in CSS pixels, measured from its edges. */
+export const RESIDENT_CARD = {
+  /** The button is drawn lower than a finger needs; its touch area makes up the rest. */
+  actionHeight: 36,
+  actionInset: 5,
+  actionTouch: 44,
+  /** Tall cards: from the bottom edge to the status line, and what is left over and under the animal. */
+  statusBottom: 56,
+  portraitTop: 20,
+  portraitWidth: 64,
+  portraitHeight: 72,
 } as const;

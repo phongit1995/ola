@@ -1,37 +1,47 @@
-import { LIVESTOCK_LAYOUT } from './LivestockLayout.constants';
+import { LIVESTOCK_LAYOUT as L } from './LivestockLayout.constants';
 
-/** One row of resident cards; swipe horizontally to reach the slots that do not fit. */
+/** The most cards per row at this width; one fewer when that takes no more rows, so the last row is not a lone card. */
+function columnsFor(width: number, least: number): number {
+  const fit = Math.max(1, Math.min(L.maxColumns, Math.floor((width + L.cellGap) / (least + L.cellGap))));
+  return fit > 1 && Math.ceil(L.maxColumns / (fit - 1)) === Math.ceil(L.maxColumns / fit) ? fit - 1 : fit;
+}
+
+/** Resident cards in rows: whole cards only, never cut at the side. Rows that do not fit are reached by scrolling down. */
 export function livestockLayout(designWidth: number, frameWidth: number, frameHeight: number) {
   const unit = designWidth / Math.max(1, frameWidth),
-    compact = frameWidth >= LIVESTOCK_LAYOUT.compactMinWidth && frameHeight < LIVESTOCK_LAYOUT.compactMaxHeight;
-  const width = Math.min(
-    frameWidth >= LIVESTOCK_LAYOUT.wideMinWidth ? LIVESTOCK_LAYOUT.wideWidth : LIVESTOCK_LAYOUT.width,
-    frameWidth - LIVESTOCK_LAYOUT.screenMargin
-  );
-  const height = Math.min(LIVESTOCK_LAYOUT.height, frameHeight - LIVESTOCK_LAYOUT.screenMargin),
-    short = height < LIVESTOCK_LAYOUT.shortHeight;
-  const footerY = -height / 2 + (short ? LIVESTOCK_LAYOUT.shortFooterInset : LIVESTOCK_LAYOUT.footerInset),
-    feedHeight = short ? LIVESTOCK_LAYOUT.shortFeedHeight : LIVESTOCK_LAYOUT.feedHeight,
-    feedSize = LIVESTOCK_LAYOUT.feedSize;
-  const feedY = footerY + LIVESTOCK_LAYOUT.feedOffset + LIVESTOCK_LAYOUT.sectionGap + feedHeight / 2;
-  const gridTop = short ? LIVESTOCK_LAYOUT.shortGridTop : LIVESTOCK_LAYOUT.gridTop,
-    gridHeight = height / 2 - gridTop - (feedY + feedHeight / 2 + LIVESTOCK_LAYOUT.sectionGap);
-  const gap = LIVESTOCK_LAYOUT.cellGap,
-    contentWidth = width - LIVESTOCK_LAYOUT.contentInset;
-  const columns = Math.max(
-    1,
-    Math.min(
-      LIVESTOCK_LAYOUT.maxColumns,
-      Math.round((contentWidth + gap) / (LIVESTOCK_LAYOUT.preferredCellWidth + gap))
-    )
-  );
-  // When a pen's slots do not all fit, the start of the next one shows that the row goes on.
-  const cellHeight = gridHeight,
-    small = cellHeight < LIVESTOCK_LAYOUT.sideHeight,
-    whole = (contentWidth - (columns - 1) * gap) / columns,
-    peeking = (contentWidth - columns * gap) / (columns + LIVESTOCK_LAYOUT.peek),
-    least = small ? Math.min(whole, LIVESTOCK_LAYOUT.sideWidth) : 0,
-    cellWidth = columns < LIVESTOCK_LAYOUT.maxColumns ? Math.max(least, peeking) : whole;
+    compact = frameWidth >= L.compactMinWidth && frameHeight < L.compactMaxHeight,
+    wide = compact || frameWidth >= L.wideMinWidth;
+  const width = Math.min(wide ? L.wideWidth : L.width, frameWidth - L.screenMargin),
+    maxHeight = frameHeight - L.screenMargin,
+    gap = L.cellGap,
+    contentWidth = width - L.contentInset;
+  const arrange = (short: boolean) => {
+    const frameTop = short ? L.shortGridTop : L.gridTop,
+      footerInset = short ? L.shortFooterInset : L.footerInset,
+      feedHeight = short ? L.shortFeedHeight : L.feedHeight,
+      usualChrome = frameTop + footerInset + L.feedOffset + feedHeight + L.sectionGap * 2,
+      usualRoom = maxHeight - usualChrome,
+      tallColumns = columnsFor(contentWidth, L.tallWidth),
+      tallRows = Math.ceil(L.maxColumns / tallColumns),
+      small = tallRows * (L.tallHeight + gap) - gap > usualRoom,
+      columns = small ? columnsFor(contentWidth, L.sideWidth) : tallColumns,
+      rows = Math.ceil(L.maxColumns / columns),
+      rowsShown = small ? Math.max(1, Math.min(rows, Math.floor((usualRoom + gap) / (L.sideHeight + gap)))) : rows,
+      topRoom = short ? Math.max(0, Math.min(L.topRoom, usualRoom - rowsShown * (L.sideHeight + gap) + gap)) : 0,
+      gridTop = frameTop + topRoom,
+      chrome = usualChrome + topRoom,
+      room = usualRoom - topRoom,
+      // One row keeps the usual dialog height; more rows take what they need.
+      gridHeight =
+        rowsShown === 1 ? Math.min(L.height - chrome, room) : Math.min(rowsShown * (L.tallHeight + gap) - gap, room);
+    return { short, gridTop, footerInset, feedHeight, chrome, small, columns, rows, rowsShown, gridHeight };
+  };
+  const usual = arrange(maxHeight < L.shortHeight),
+    layout = usual.rowsShown < usual.rows && !usual.short ? arrange(true) : usual;
+  const { gridTop, footerInset, feedHeight, chrome, small, columns, rows, rowsShown, gridHeight } = layout,
+    height = chrome + gridHeight,
+    footerY = -height / 2 + footerInset,
+    cellHeight = (gridHeight - (rowsShown - 1) * gap) / rowsShown;
   return {
     unit,
     width,
@@ -42,11 +52,13 @@ export function livestockLayout(designWidth: number, frameWidth: number, frameHe
     contentWidth,
     gridTop,
     gridHeight,
-    cellWidth,
+    columns,
+    contentHeight: rows * (cellHeight + gap) - gap,
+    cellWidth: (contentWidth - (columns - 1) * gap) / columns,
     cellHeight,
     footerY,
-    feedY,
+    feedY: footerY + L.feedOffset + L.sectionGap + feedHeight / 2,
     feedHeight,
-    feedSize,
+    feedSize: L.feedSize,
   };
 }

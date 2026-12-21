@@ -23,7 +23,7 @@ Có thể đặt từng ruộng thành ô phải mua theo giá/level trong JSON;
 
 Chạm chuồng đã xây mở thẳng bảng **chuồng đang chọn**. Cho ăn trừ một phần cám mỗi con; con đói chờ ăn, không chết. Nhận xong giữ nguyên con và ID. Cho cả đàn ăn cần đủ cám cho mọi con đang đói; nhận cả đàn chỉ lấy sản phẩm đã sẵn sàng.
 
-Năm thẻ nằm trên **một hàng kéo ngang**, không có tab loài. Mỗi ô có số, hình con, trạng thái và nút riêng; lượng cám với icon lớn nằm dưới hàng thẻ, nút chăm cả đàn nằm cố định ở đáy. Vuốt tới ô ngoài khung, đóng bảng rồi chạm chuồng khác để đổi đàn. Bảng hiện không có dòng đếm đàn riêng, nút bán con hoặc liên kết tìm cám.
+Năm thẻ xếp thành hàng và **xuống dòng khi thiếu chỗ**, không có tab loài. Mỗi ô có số, hình con, trạng thái và nút riêng; lượng cám với icon lớn nằm dưới hàng thẻ, nút chăm cả đàn nằm cố định ở đáy. Đóng bảng rồi chạm chuồng khác để đổi đàn. Bảng hiện không có dòng đếm đàn riêng, nút bán con hoặc liên kết tìm cám.
 
 Con đang nuôi hiện đồng hồ + thời gian còn lại; nút tăng tốc chỉ có số giá + icon kim cương. Giá là một kim cương cho mỗi phút còn lại của con đó, làm tròn lên (`boostSecondsPerGem` trong `timing.json`, dùng chung với cây và nhà máy): gà vừa ăn 30 kim cương, cừu 720; xem [chi-so/09](../chi-so/09-kim-cuong-xu.md#giá-làm-xong-ngay). Lượt gà/bò/heo/cừu lần lượt là 30 phút/2 giờ/6 giờ/12 giờ thực. Tăng tốc chỉ làm sản phẩm sẵn sàng; người chơi vẫn bấm nhận để đưa vào kho. Gà cho trứng `farm40:egg`, bò cho sữa `raw:7`, heo cho thịt xông khói `town:beacon`, cừu cho len `town:wool`.
 

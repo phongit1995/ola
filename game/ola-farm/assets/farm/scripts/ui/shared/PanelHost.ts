@@ -347,10 +347,7 @@ export class PanelHost extends Component implements PanelState {
 
   private restoreScroll(offset: Vec2 | null): void {
     if (!offset || !this.scroll) return;
-    // Cocos reports horizontal displacement as negative, but scrollToOffset expects a positive distance.
-    if (this.view === 'livestock' && this.scroll.horizontal) {
-      this.scroll.scrollToOffset(new Vec2(Math.max(0, Math.min(-offset.x, this.scroll.getMaxScrollOffset().x)), 0), 0);
-    } else this.scroll.scrollToOffset(offset, 0);
+    this.scroll.scrollToOffset(offset, 0);
   }
 
   private context(): PanelContext {

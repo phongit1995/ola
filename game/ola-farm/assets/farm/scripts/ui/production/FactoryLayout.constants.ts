@@ -10,22 +10,40 @@ export const FACTORY_LAYOUT = {
   splitHeight: 350,
   screenMargin: 24,
   padding: 28,
-  /** Two columns: the queue's usual and smallest width, and what the recipe keeps when the window is narrow. */
-  queueWidth: 236,
-  queueMinWidth: 80,
-  recipeWidth: 220,
+  /** Stacked on a phone, where the queue takes two rows. */
+  tallMaxWidth: 460,
+  tallHeight: 590,
+  /** Two columns: how many slots share a queue row, and what the recipe keeps when the window is narrow. */
+  splitColumns: 3,
+  recipeWidth: 190,
+  columnGap: 18,
   footerBottom: 40,
 } as const;
 
-/** Queue slots in CSS pixels; the row scrolls sideways when they do not all fit. */
-export const QUEUE_SLOT_SIZE = 64,
-  /** Largest slot when the whole queue fits, e.g. on a desktop window. */
-  QUEUE_SLOT_MAX = 88,
-  QUEUE_SLOT_GAP = 8,
-  /** How much of the next slot shows at the end of a row that scrolls: its edge, never half of its price. */
-  QUEUE_PEEK = 0.25,
-  /** Finish-now button under each job: what it does over its diamond price. */
-  QUEUE_BOOST_HEIGHT = 44,
-  QUEUE_BOOST_GAP = 4,
-  /** CSS pixels from the dialog's top edge to the queue row, just under the title band. */
+/** The queue in CSS pixels: slots wrap onto new rows and are never cut at the side. */
+export const QUEUE_GRID = {
+  minSlot: 54,
+  /** Largest slot, e.g. on a desktop window. */
+  maxSlot: 88,
+  /** Largest slot where rows wrap. */
+  wrappedMaxSlot: 62,
+  gap: 8,
+  /** Five slots and the ready batches. */
+  maxSlots: 6,
+  /** Kept for the recipe under a stacked queue; the queue scrolls down past that. */
+  recipeHeight: 100,
+  /** Between the queue, or the recipe, and what is under it. */
+  sectionGap: 14,
+  footerGap: 6,
+  /** Extra room above and beside the grid inside its mask, for the cancel badges on the slot corners. */
+  overhang: 12,
+} as const;
+export const QUEUE_SLOT_GAP = QUEUE_GRID.gap,
+  /** CSS pixels from the dialog's top edge to the queue, just under the title band. */
   QUEUE_ROW_TOP = 60;
+/** Finish-now button under each job: what it does over its diamond price, or only the price where rows are tight. */
+export const QUEUE_BOOST = {
+  full: { height: 44, gap: 4 },
+  tight: { height: 26, gap: 2 },
+  touch: 44,
+} as const;
