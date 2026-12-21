@@ -1,0 +1,26 @@
+// Engine default plus the two `olaFarmBoot` calls: a start-up that stopped here reaches no scene that could say so.
+import { Application } from '<%= applicationJS %>';
+
+window.olaFarmBoot.started();
+
+const canvas = document.getElementById('GameCanvas');
+const $p = canvas.parentElement;
+const bcr = $p.getBoundingClientRect();
+canvas.width = bcr.width;
+canvas.height = bcr.height;
+
+function topLevelImport (url) {
+    return System.import(url);
+}
+
+const application = new Application();
+
+topLevelImport('cc')
+.then((engine) => {
+    return application.init(engine);
+}).then(() => {
+    return application.start();
+}).catch((err) => {
+    console.error(err);
+    window.olaFarmBoot.fail();
+});
