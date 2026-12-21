@@ -388,16 +388,19 @@ export const useTycoon = create<TycoonState>((set, get) => {
     voice: null as VoiceClient | null,
     matchRoomId: '',
     matchRoomVoice: false,
+    matchResumed: false,
     watchVoice: false,
   };
 
   const voiceTarget = (s: TycoonState): VoiceTarget | null => {
     if (s.practice) return null;
-    if (s.boardMode !== 'playing') return s.room?.voice ? { roomId: s.room.roomId, speak: true } : null;
-    if (!s.matchId || s.result) return null;
-    if (s.spectating) return refs.watchVoice ? { matchId: s.matchId, speak: false } : null;
-    if (!refs.matchRoomId || !refs.matchRoomVoice) return null;
-    return { roomId: refs.matchRoomId, matchId: s.matchId, speak: true };
+    if (s.boardMode === 'playing' && s.spectating) {
+      return s.matchId && !s.result && refs.watchVoice ? { matchId: s.matchId, speak: false } : null;
+    }
+    if (s.boardMode !== 'playing' || s.result) return s.room?.voice ? { roomId: s.room.roomId, speak: true } : null;
+    if (!s.matchId) return null;
+    if (!refs.matchRoomId) return refs.matchResumed ? { matchId: s.matchId, speak: true } : null;
+    return refs.matchRoomVoice ? { roomId: refs.matchRoomId, matchId: s.matchId, speak: true } : null;
   };
 
   const attachVoice = (session: TycoonSession): void => {
@@ -1037,9 +1040,10 @@ export const useTycoon = create<TycoonState>((set, get) => {
     if (room && !spectating) {
       refs.matchRoomId = room.roomId;
       refs.matchRoomVoice = room.voice === true;
-    } else if (!sameMatch && !data.resumed) {
+    } else if (!sameMatch) {
       refs.matchRoomId = '';
       refs.matchRoomVoice = false;
+      refs.matchResumed = data.resumed === true;
     }
     set({
       boardMode: 'playing',
