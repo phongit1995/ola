@@ -1,4 +1,5 @@
 import { DEVICE_FARM_OWNER_KEY } from './constants/SaveKeys';
+import { t } from './i18n/I18n';
 import type { StoragePort } from './types/SaveTypes';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -11,11 +12,7 @@ export function accountFromToken(token: string | null | undefined): string | nul
   const payload = token?.split('.')[1];
   if (!payload) return null;
   try {
-    const base64 = payload
-      .replace(/-/g, '+')
-      .replace(/_/g, '/')
-      .padEnd(Math.ceil(payload.length / 4) * 4, '=');
-    const id = JSON.parse(atob(base64))?.data?.id;
+    const id = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')))?.data?.id;
     return typeof id === 'string' && UUID.test(id) ? id.toLowerCase() : null;
   } catch {
     return null;
@@ -26,19 +23,36 @@ export function accountFromToken(token: string | null | undefined): string | nul
  * Keeps each Ola account's farm apart on a shared device by suffixing every key with `@account`.
  * The farm saved before accounts were known goes to the first account that saves; later accounts start fresh.
  * Without an account (standalone play or no token) the device-wide keys are used as before.
+ * An account that already has its own backup never falls back to the device farm: its farm is lost, not new.
  */
 export function accountStorage(base: StoragePort, account: string | null): StoragePort {
   if (!account) return base;
-  const owner = base.getItem(DEVICE_FARM_OWNER_KEY),
-    inherits = owner === null || owner === account;
-  let claimed = owner !== null;
+  const readOwner = (): string | null => base.getItem(DEVICE_FARM_OWNER_KEY) ?? null;
+  let owner = readOwner(),
+    lost = false;
+  // Never through getItem below: it falls back to the device farm and would vouch for a write that was dropped.
+  const write = (key: string, value: string): void => {
+    base.setItem(key, value);
+    if (base.getItem(key) !== value) throw Error(t('save.notKept'));
+  };
+  const own = (key: string): string | null => base.getItem(`${key}@${account}`) ?? null,
+    fromDevice = (key: string): boolean =>
+      own(key) === null && (owner === null || owner === account) && own(`${key}.backup`) === null;
   return {
-    getItem: key => base.getItem(`${key}@${account}`) ?? (inherits ? base.getItem(key) : null),
+    fromDevice,
+    lostDeviceFarm: () => lost,
+    getItem: key => (fromDevice(key) ? base.getItem(key) : own(key)),
     setItem: (key, value) => {
-      base.setItem(`${key}@${account}`, value);
-      if (claimed) return;
-      base.setItem(DEVICE_FARM_OWNER_KEY, account);
-      claimed = true;
+      // Settled before any farm is written: another account may have taken the device farm since this one opened.
+      if (owner === null) {
+        owner = readOwner();
+        lost = owner !== null && owner !== account;
+        if (owner === null) {
+          write(DEVICE_FARM_OWNER_KEY, account);
+          owner = account;
+        }
+      }
+      write(`${key}@${account}`, value);
     },
   };
 }

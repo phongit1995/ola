@@ -1,8 +1,10 @@
-import type { LoadingContentScale } from './LoadingScreenView.types';
+import type { AccountQuestion, LoadingContentScale } from './LoadingScreenView.types';
 import { _decorator, Component, Label, Node, Sprite, UITransform, Widget } from 'cc';
 import type { ArtLoadProgress } from '../../render/types/Art.types';
 import { STATUS } from './LoadingScreenView.constants';
 import { t } from '../../core/i18n/I18n';
+import type { Ui } from '../../render/Ui';
+import { UI_THEMES } from '../../render/enums/UiTheme.enum';
 
 const { ccclass, property } = _decorator;
 
@@ -25,6 +27,7 @@ export class LoadingScreenView extends Component {
   private failed = false;
   private animate = true;
   private contentScale: LoadingContentScale | null = null;
+  private question: Node | null = null;
 
   onEnable(): void {
     this.node.on(Node.EventType.SIZE_CHANGED, this.layout, this);
@@ -52,6 +55,7 @@ export class LoadingScreenView extends Component {
 
   setProgress(progress: ArtLoadProgress): void {
     if (this.failed) return;
+    this.closeQuestion();
     this.status.string = t(STATUS[progress.phase]);
     if (progress.phase === 'ported' && Number.isFinite(progress.total) && progress.total > 0) {
       const total = Math.max(1, Math.floor(progress.total));
@@ -65,7 +69,31 @@ export class LoadingScreenView extends Component {
     this.updateProgress();
   }
 
+  /** The host has not said who is playing. The two buttons take the place of the progress bar. */
+  askAccount(ui: Ui, question: AccountQuestion): void {
+    if (this.failed) return;
+    this.closeQuestion();
+    this.status.string = t('loading.noAccount');
+    this.progressText.string = '';
+    this.progressTrack.node.active = false;
+    const { x, y } = this.progressTrack.node.position;
+    ui.theme = UI_THEMES.Island;
+    this.question = ui.node(this.content, 'AccountQuestion', x, y, 600, 200);
+    ui.button(this.question, 'account-retry', t('loading.askAgain'), -153, -36, 294, 100, () => question.retry());
+    ui.button(this.question, 'account-device', t('loading.playDevice'), 153, -36, 294, 100, () => question.device(), {
+      variant: 'blue',
+    });
+    ui.text(this.question, 'AccountNote', t('loading.deviceNote'), 0, -118, 600, 44, 22, this.status.color.clone());
+  }
+
+  private closeQuestion(): void {
+    this.question?.destroy();
+    this.question = null;
+    this.progressTrack.node.active = true;
+  }
+
   showError(message = t('loading.reload')): void {
+    this.closeQuestion();
     this.failed = true;
     this.status.string = t('loading.failed');
     this.progressText.string = message;

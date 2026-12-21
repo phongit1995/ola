@@ -1,3 +1,4 @@
+import { BACK_BUTTON, CSS_TITLE_TOP } from '../shared/DialogShellView.constants';
 import { Color, instantiate, Label, Node, UITransform, view } from 'cc';
 import { FactoryBodyView } from './FactoryBodyView';
 import { FactoryQueueSlotView } from './FactoryQueueSlotView';
@@ -21,6 +22,7 @@ import { t } from '../../core/i18n/I18n';
 
 /** One recipe workspace, with fixed queue/actions and a scrollable ingredient or recipe list. */
 export const factoryPanel: PanelDefinition = {
+  back: true,
   title(ctx) {
     const selected = ctx.farm.machines.find(m => m.id === ctx.state.machineId);
     return selected ? ctx.game.machineName(selected) : t('machine.fallbackName');
@@ -102,12 +104,13 @@ export const factoryPanel: PanelDefinition = {
     };
     const all = v.place(
       v.element(card, 'all-buildings'),
-      -frameWidth / 2 + 64,
-      h / 2 - layout.header.titleTop,
-      48,
-      44,
+      -frameWidth / 2 + BACK_BUTTON.left,
+      h / 2 - CSS_TITLE_TOP,
+      BACK_BUTTON.width,
+      BACK_BUTTON.height,
       u
     );
+    v.skin(v.element(all, 'ButtonFace'), 0, 0, BACK_BUTTON.width, BACK_BUTTON.faceHeight, u);
     v.bind(ui, all, 'all-buildings', () => app.open('industries'));
     text(all, 'Title', t('factory.back'), 0, 0, 46, 28, 12);
     const wait = (seconds: number): string =>

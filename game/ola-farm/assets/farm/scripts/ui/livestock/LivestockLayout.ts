@@ -1,4 +1,3 @@
-import { buildingDialogHeader } from '../shared/BuildingDialogLayout';
 import { LIVESTOCK_LAYOUT } from './LivestockLayout.constants';
 
 /** Fit whole resident cards in one row; swipe horizontally to reach the remaining slots. */
@@ -11,7 +10,7 @@ export function livestockLayout(designWidth: number, frameWidth: number, frameHe
   );
   const height = Math.min(LIVESTOCK_LAYOUT.height, frameHeight - LIVESTOCK_LAYOUT.screenMargin),
     short = height < LIVESTOCK_LAYOUT.shortHeight;
-  const footerY = -height / 2 + LIVESTOCK_LAYOUT.footerInset,
+  const footerY = -height / 2 + (short ? LIVESTOCK_LAYOUT.shortFooterInset : LIVESTOCK_LAYOUT.footerInset),
     feedHeight = short ? LIVESTOCK_LAYOUT.shortFeedHeight : LIVESTOCK_LAYOUT.feedHeight,
     feedSize = LIVESTOCK_LAYOUT.feedSize;
   const feedY = footerY + LIVESTOCK_LAYOUT.feedOffset + LIVESTOCK_LAYOUT.sectionGap + feedHeight / 2;
@@ -34,6 +33,7 @@ export function livestockLayout(designWidth: number, frameWidth: number, frameHe
     height,
     compact,
     gap,
+    contentWidth,
     gridTop,
     gridHeight,
     cellWidth,
@@ -42,6 +42,5 @@ export function livestockLayout(designWidth: number, frameWidth: number, frameHe
     feedY,
     feedHeight,
     feedSize,
-    header: buildingDialogHeader(width, frameWidth),
   };
 }

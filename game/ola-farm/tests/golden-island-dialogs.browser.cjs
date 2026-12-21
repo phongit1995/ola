@@ -26,9 +26,7 @@ async function dialog(page, view, required = []) {
     const all = card.getComponentsInChildren(cc.Sprite).filter(s => s.node.activeInHierarchy && s.spriteFrame);
     const native = Object.keys(a.art.islandUi.images).filter(key => all.some(s => (s.spriteFrame._uuid === testUiFrames.island[key] || s.spriteFrame === a.art.frame('island-ui/' + key))));
     const town = Object.keys(a.art.townUi.images).filter(key => all.some(s => (s.spriteFrame._uuid === testUiFrames.town[key] || s.spriteFrame === a.art.frame('town-ui/' + key))));
-    const frameNode = a.panels.view === 'factory' ? card.getChildByName('FactoryDialogFrame')
-      : a.panels.view === 'livestock' ? card.getChildByName('LivestockFrame') : card;
-    const rootSprite = frameNode?.getComponent('FactoryDialogFrameView')?.background ?? frameNode?.getComponent(cc.Sprite);
+    const frameNode = card.getChildByName('Window'), rootSprite = frameNode?.getComponent(cc.Sprite);
     return { view: a.panels.view, name: card.name, bounds, canvas: { width: canvas.width, height: canvas.height }, native, town,
       frameNode: frameNode?.name,
       rootSkin: Object.keys(a.art.islandUi.images).find(key => (rootSprite?.spriteFrame?._uuid === testUiFrames.island[key] || rootSprite?.spriteFrame === a.art.frame('island-ui/' + key))),
@@ -36,11 +34,9 @@ async function dialog(page, view, required = []) {
   });
   assert.equal(result.view, view);
   assert.equal(result.name, 'GoldenIslandDialog');
-  if (view === 'factory') assert.equal(result.frameNode, 'FactoryDialogFrame', 'Factory owns its original-art frame prefab');
-  if (view === 'livestock') assert.equal(result.frameNode, 'LivestockFrame', 'Livestock owns its native responsive frame');
-  assert.equal(result.rootSkin, ['factory', 'industry', 'livestock'].includes(view) ? 'buildingWindow' : 'window');
+  assert.equal(result.rootSkin, 'window', view + ': every dialog shares one frame');
   assert.equal(result.oldFrame, false);
-  assert.deepEqual(result.town.filter(key => key !== 'coin'), [], view + ': no Farm Town modal decoration remains');
+  assert.deepEqual(result.town.filter(key => !['coin', 'close'].includes(key)), [], view + ': no Farm Town modal decoration remains');
   for (const key of required) assert.ok(result.native.includes(key), view + ': native ' + key);
   const b = result.bounds, c = result.canvas;
   assert.ok(b.left >= 0 && b.top >= 0 && b.right <= c.width && b.bottom <= c.height, view + ': frame stays inside canvas');
@@ -128,7 +124,7 @@ async function selectRecipe(page, recipe) { await tap(page, 'choose-recipe', tru
           a.game.validate(); a.save(); a.refresh(); });
         // Real building taps: house, barn and owned machine. Unbuilt sites now live in Shop.
         await site(page, 'farm-house', true);
-        result.dialogs.push(await dialog(page, 'pause', ['window', 'inset', 'card', 'close']));
+        result.dialogs.push(await dialog(page, 'pause', ['window', 'inset', 'card']));
         result.houseTargets = await targets(page, ['close-panel', 'resume']);
         const paused = await page.evaluate(() => ({ paused: testApp.paused, time: testApp.game.state.time }));
         assert.equal(paused.paused, true); await page.waitForTimeout(400);
@@ -137,12 +133,12 @@ async function selectRecipe(page, recipe) { await tap(page, 'choose-recipe', tru
         await tap(page, 'close-panel', true); assert.equal(await page.evaluate(() => testApp.paused), false);
 
         await site(page, 'barn', true);
-        result.dialogs.push(await dialog(page, 'inventory', ['window', 'inset', 'tab', 'tabInactive', 'close']));
+        result.dialogs.push(await dialog(page, 'inventory', ['window', 'inset', 'tab', 'tabInactive']));
         result.barnTargets = await targets(page, ['close-panel', 'tab-raw', 'tab-goods', 'inventory-sales']);
         await tap(page, 'tab-goods', true); await shield(page, true);
         await page.screenshot({ path: path.join(out, `barn-${width}x${height}.png`) });
         await tap(page, 'inventory-sales', true); await tap(page, 'tab-all', true);
-        result.dialogs.push(await dialog(page, 'inventory-sales', ['window', 'inset', 'card', 'close']));
+        result.dialogs.push(await dialog(page, 'inventory-sales', ['window', 'inset', 'card']));
         const sale = await page.evaluate(() => ({ coins: testApp.game.state.coins, wheat: testApp.game.quantity('raw:1'), price: testApp.game.item('raw:1').sellPrice }));
         // Reveal and sell through genuine input; the common helper measures the masked viewport.
         await tap(page, 'sell-raw-1', true);
@@ -157,7 +153,7 @@ async function selectRecipe(page, recipe) { await tap(page, 'choose-recipe', tru
         assert.ok(!await page.evaluate(() => farmCocos.buildings().some(b => b.buildingId === 'industry-loom')));
         // Retained detail renderer regression; actual Shop purchases are covered by golden-island-shop.browser.cjs.
         await page.evaluate(() => testApp.open('industry', { machineType: 1021 }));
-        result.dialogs.push(await dialog(page, 'industry', ['buildingWindow', 'panelInfo', 'card', 'close']));
+        result.dialogs.push(await dialog(page, 'industry', ['window', 'panelInfo', 'card']));
         assert.equal(await page.evaluate(() => farmCocos.controls().find(c => c.id === 'purchase-industry').enabled), false, 'locked loom cannot be purchased');
         result.purchaseTargets = await targets(page, ['close-panel', 'all-buildings', 'purchase-industry', 'focus-industry']);
         await page.screenshot({ path: path.join(out, `locked-building-${width}x${height}.png`) });
@@ -165,7 +161,7 @@ async function selectRecipe(page, recipe) { await tap(page, 'choose-recipe', tru
 
         assert.ok(!await page.evaluate(() => farmCocos.buildings().some(b => b.buildingId === 'grill-1')));
         await page.evaluate(() => testApp.open('industry', { machineType: 2 }));
-        await dialog(page, 'industry', ['buildingWindow', 'panelInfo', 'card']);
+        await dialog(page, 'industry', ['window', 'panelInfo', 'card']);
         const purchase = await page.evaluate(() => ({ coins: testApp.game.state.coins, count: testApp.game.state.machines.length,
           price: testApp.game.machinePurchasePrice(testApp.panels.machineTypeId), type: testApp.panels.machineTypeId }));
         await tap(page, 'purchase-industry', true);
@@ -177,7 +173,7 @@ async function selectRecipe(page, recipe) { await tap(page, 'choose-recipe', tru
         await tap(page, 'close-panel', true);
 
         await site(page, 'bakery-1', true); await selectRecipe(page, 7);
-        result.dialogs.push(await dialog(page, 'factory', ['buildingWindow', 'slot', 'material', 'info', 'close']));
+        result.dialogs.push(await dialog(page, 'factory', ['window', 'slot', 'material', 'info']));
         const machine = await page.evaluate(() => testApp.panels.machineId);
         const fixed = ['close-panel', 'all-buildings', 'collect-' + machine, 'choose-recipe', 'produce-7'];
         result.factoryTargets = await targets(page, fixed);
@@ -188,7 +184,7 @@ async function selectRecipe(page, recipe) { await tap(page, 'choose-recipe', tru
         await tap(page, 'select-recipe-100207', true);
         await tap(page, 'pin-recipe', true);
         await tap(page, 'recipe-ingredient-0', true);
-        result.dialogs.push(await dialog(page, 'ingredients', ['window', 'inset', 'close']));
+        result.dialogs.push(await dialog(page, 'ingredients', ['window', 'inset']));
         const sourceId = await page.evaluate(() => [...testApp.ui.controls].find(([id, n]) => id.startsWith('ingredient-source-') &&
           n.getComponentsInChildren(testCc.Label).some(l => l.string.includes('Đến ruộng')))?.[0]);
         assert.ok(sourceId); await tap(page, sourceId, true);

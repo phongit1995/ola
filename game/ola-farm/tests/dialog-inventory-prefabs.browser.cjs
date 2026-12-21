@@ -19,12 +19,11 @@ async function prepare(page) {
     const stockAsset = body.stockCardPrefab, stock = stockAsset.data.getComponent('StockCardView');
     const restore = [], set = (object, key, value) => { restore.push(() => { object[key] = value?.clone ? old.clone() : old; }); const old = object[key]?.clone ? object[key].clone() : object[key]; object[key] = value; };
     const move = (node, x, y) => { const old = node.position.clone(); restore.push(() => node.setPosition(old)); node.setPosition(old.x + x, old.y + y, old.z); };
-    const originalFont = shell.title.font;
     set(shell.title, 'color', new cc.Color(35, 88, 145, 255));
     set(shell.title, 'fontSize', shell.title.fontSize + 4); move(shell.title.node, 9, 4);
-    set(shell.title, 'font', shell.buildingTitleFont);
-    set(shell, 'buildingTitleFont', originalFont); // Responsive headings have their own explicit Inspector font property.
-    set(shell.window, 'spriteFrame', shell.factoryFrame.spriteFrame);
+    set(shell.title, 'font', stock.itemName.font);
+    const frame = shell.window.getComponent(cc.Sprite);
+    set(frame, 'spriteFrame', a.art.frame('island-ui/buildingWindow'));
     set(body.count, 'color', new cc.Color(46, 116, 82, 255)); set(body.count, 'fontSize', body.count.fontSize + 2); move(body.count.node, 7, 3);
     set(body.grid.getComponent(cc.Sprite), 'color', new cc.Color(230, 240, 250, 255));
     set(body.tabTitles[0], 'fontSize', body.tabTitles[0].fontSize + 3);
@@ -35,7 +34,7 @@ async function prepare(page) {
     set(stock.product, 'color', new cc.Color(255, 225, 200, 255));
     const assets = [stockAsset, bodyAsset, shellAsset]; assets.forEach(asset => asset.compileCreateFunction());
     globalThis.inventoryAuthoring = { restore: () => { restore.reverse().forEach(fn => fn()); assets.forEach(asset => asset.compileCreateFunction()); },
-      expected: { titleFont: shell.title.font._uuid, buildingFont: shell.buildingTitleFont._uuid, skin: shell.window.spriteFrame._uuid,
+      expected: { titleFont: shell.title.font._uuid, skin: frame.spriteFrame._uuid,
         customTab: body.inactiveTab._uuid, titleSize: shell.title.fontSize } };
     return { fixture: 'all 35 items x5; no active crop jobs', sourceAssets: assets.map(asset => asset._uuid), ...inventoryAuthoring.expected };
   });
@@ -64,7 +63,7 @@ async function inspect(page) {
     return { view: a.panels.view, tab: a.panels.inventoryTab, shell: shell.node.uuid, card: card.uuid,
       title: { node: shell.title.node.uuid, text: shell.title.string, color: rgba(shell.title.color), font: shell.title.font?._uuid,
         size: shell.title.fontSize, position: pos(shell.title.node), rect: box(shell.title.node) },
-      height: t.height, width: t.width, cssWidth: frame.width, designWidth: a.width, skin: shell.window.spriteFrame?._uuid,
+      height: t.height, width: t.width, cssWidth: frame.width, designWidth: a.width, skin: shell.window.getComponent(cc.Sprite).spriteFrame?._uuid,
       body: body && { id: body.node.uuid, count: { color: rgba(body.count.color), size: body.count.fontSize, position: pos(body.count.node) },
         gridColor: rgba(body.grid.getComponent(cc.Sprite).color), static: [body.count.node, ...body.tabs, body.grid, body.scroll.node, body.hint.node, body.quickSale].map(n => n.uuid),
         tabs: body.tabs.map((n, i) => ({ frame: n.getComponent(cc.Sprite).spriteFrame._uuid, size: body.tabTitles[i].fontSize })),
@@ -142,7 +141,7 @@ function inventoryStyles(current, expected, identity) {
         assert.notEqual(returned.body.id, initial.body.id, 'Switching panel type recreates only its content');
         // Test the separate responsive-font property on the same shell; no production action is performed.
         await page.evaluate(() => { testApp.panels.machineId = testApp.game.state.machines[0].id; testApp.open('factory'); });
-        const factory = await inspect(page); assert.equal(factory.shell, initial.shell); assert.equal(factory.title.font, expected.buildingFont);
+        const factory = await inspect(page); assert.equal(factory.shell, initial.shell); assert.equal(factory.title.font, expected.titleFont);
         assert.deepEqual(factory.title.color, [35, 88, 145, 255]); assert.equal(factory.title.position.x, 9);
         assert.deepEqual(observed.errors, []);
         report.cases.push({ name, passed: true, expected, initial, scrolled: kept, resized, afterSale: { inventory: after.inventory['raw:1'], coins: after.coins }, responsiveFont: factory.title.font, errors: observed.errors });

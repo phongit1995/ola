@@ -6,6 +6,7 @@ import { inventoryPanel, quickSalePanel, salePanel } from '../inventory/Inventor
 import { livestockPanel } from '../livestock/LivestockPanel';
 import {
   coinsPanel,
+  elsewherePanel,
   helpPanel,
   improvePanel,
   pausePanel,
@@ -38,6 +39,7 @@ export const PANELS: Record<PanelView, PanelDefinition> = {
   [PANEL_VIEWS.SAVE_TEXT]: saveTextPanel,
   [PANEL_VIEWS.COINS]: coinsPanel,
   [PANEL_VIEWS.GEMS]: gemsPanel,
+  [PANEL_VIEWS.ELSEWHERE]: elsewherePanel,
 };
 
 export const isPanelView = (view: string): view is PanelView => view in PANELS;

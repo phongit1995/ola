@@ -1,12 +1,22 @@
-import { _decorator, Button, Component, Graphics, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
+import { _decorator, Button, Component, Graphics, Label, Node, Sprite, UITransform } from 'cc';
 import { orderedCrops } from '../../core/FarmGame';
 import { formatWallet } from '../../core/Format';
 import type { AppFacade } from '../shared/AppFacade.types';
 import { t } from '../../core/i18n/I18n';
+import {
+  LAND_BARE_HEIGHT,
+  LAND_BUTTON_INSET,
+  LAND_COIN_ROOM,
+  LAND_PICTURE,
+  LAND_PRICE_WIDTH,
+  LAND_TEXT_INSET,
+  LAND_WIDE,
+} from './LandPurchaseView.constants';
+import type { LandPart } from './LandPurchaseView.types';
 
 const { ccclass, property, executeInEditMode } = _decorator;
 
-/** The complete land dialog is authored here; binding changes text/state and scales the card as a whole. */
+/** The complete land dialog is authored here in CSS pixels; binding changes text and state and fits the screen. */
 @ccclass('LandPurchaseView')
 @executeInEditMode
 export class LandPurchaseView extends Component {
@@ -23,10 +33,11 @@ export class LandPurchaseView extends Component {
   @property(Label) buyTitle: Label = null!;
   @property(Node) closeButton: Node = null!;
   @property(Node) laterButton: Node = null!;
-  @property({ tooltip: 'Maximum card width in screen pixels.' }) maxScreenWidth = 380;
   @property({ tooltip: 'Space kept between the card and screen edge, in screen pixels.' }) screenMargin = 16;
 
-  private authoredScale: Vec3 | null = null;
+  private authored = new Map<Node, LandPart>();
+  /** The screen is too low for the picture. */
+  private bare = false;
 
   onEnable(): void {
     this.paintShield();
@@ -46,18 +57,104 @@ export class LandPurchaseView extends Component {
     graphics.fill();
   }
 
+  private capture(node: Node): LandPart {
+    let part = this.authored.get(node);
+    if (!part) {
+      const { width, height } = node.getComponent(UITransform)!;
+      this.authored.set(node, (part = { x: node.position.x, y: node.position.y, width, height }));
+    }
+    return part;
+  }
+
+  /** Nine-slice art keeps its authored scale, and with it its corners; only its content grows. */
+  private resize(node: Node, width: number, height: number): void {
+    node.getComponent(UITransform)!.setContentSize(width / node.scale.x, height / node.scale.y);
+  }
+
+  /** Fit the card into the given CSS pixels. Returns the scale left over when even that is too large. */
+  private arrange(maxWidth: number, maxHeight: number, priced: boolean): number {
+    const card = this.capture(this.card),
+      wide = maxHeight < card.height && maxWidth >= LAND_WIDE.minWidth,
+      width = Math.min(wide ? LAND_WIDE.width : card.width, maxWidth),
+      bare = (this.bare = !wide && maxHeight < card.height),
+      height = wide ? LAND_WIDE.height : bare ? LAND_BARE_HEIGHT : card.height,
+      // Without the picture the text above it moves down and the offer moves up.
+      closer = bare ? (card.height - height) / 2 : 0,
+      part = (name: string) => this.card.getChildByName(name)!;
+    this.card.getComponent(UITransform)!.setContentSize(width, height);
+    for (const name of ['Frame', 'Paper']) {
+      const node = part(name),
+        own = this.capture(node);
+      this.resize(
+        node,
+        width - card.width + own.width * node.scale.x,
+        height - card.height + own.height * node.scale.y
+      );
+    }
+    const title = this.capture(this.title.node),
+      close = this.capture(this.closeButton);
+    this.title.node.setPosition(title.x, title.y + (height - card.height) / 2);
+    this.title.node.getComponent(UITransform)!.setContentSize(title.width + width - card.width, title.height);
+    this.closeButton.setPosition(close.x + (width - card.width) / 2, close.y + (height - card.height) / 2);
+
+    const pictureX = wide ? LAND_WIDE.picture - width / 2 : 0,
+      shrink = wide ? LAND_WIDE.pictureScale : 1;
+    for (const name of LAND_PICTURE) {
+      const node = part(name),
+        { x, y } = this.capture(node);
+      if (node !== this.lock) node.active = !bare;
+      node.setScale(shrink, shrink, 1);
+      node.setPosition(pictureX + x * shrink, wide ? (y - LAND_WIDE.pictureFrom) * shrink + LAND_WIDE.pictureY : y);
+    }
+    for (const [name, y] of [
+      ['Ownership', LAND_WIDE.ownershipY],
+      ['BenefitPill', LAND_WIDE.benefitY],
+      ['Benefit', LAND_WIDE.benefitY],
+    ] as const) {
+      const node = part(name),
+        own = this.capture(node);
+      node.active = !bare || name === 'Ownership';
+      node.setPosition(own.x + pictureX, wide ? y : own.y - closer);
+    }
+    const half = width / 2 - LAND_WIDE.offerRight - LAND_WIDE.offerGap,
+      offerX = wide ? width / 2 - LAND_WIDE.offerRight - half / 2 : 0,
+      room = wide ? half : width - LAND_TEXT_INSET;
+    for (const [node, y] of [
+      [part('Eyebrow'), LAND_WIDE.eyebrowY],
+      [this.offer.node, LAND_WIDE.offerY],
+      [this.requirement.node, LAND_WIDE.requirementY],
+      [this.wallet.node, LAND_WIDE.walletY],
+    ] as const) {
+      const own = this.capture(node);
+      node.setPosition(own.x + offerX, wide ? y : own.y + (node.name === 'Eyebrow' ? -closer : closer));
+      node.getComponent(UITransform)!.setContentSize(Math.min(own.width, room), own.height);
+    }
+    // The coin stands beside the widest price, never under it.
+    const coin = this.capture(this.coin),
+      priceWidth = Math.min(LAND_PRICE_WIDTH, room - LAND_COIN_ROOM * 2);
+    if (priced)
+      this.offer.node.getComponent(UITransform)!.setContentSize(priceWidth, this.capture(this.offer.node).height);
+    this.coin.setPosition(offerX - (priceWidth + coin.width) / 2, wide ? LAND_WIDE.offerY : coin.y + closer);
+
+    const buy = this.capture(this.buyButton),
+      later = this.capture(this.laterButton),
+      row = width - (wide ? LAND_WIDE.buttonInset : LAND_BUTTON_INSET),
+      laterWidth = wide ? LAND_WIDE.laterWidth : Math.min(later.width, row),
+      buyWidth = wide ? row - laterWidth - LAND_WIDE.buttonGap : row,
+      buyHeight = wide ? LAND_WIDE.buyHeight : buy.height;
+    this.buyButton.setPosition(wide ? (row - buyWidth) / 2 : buy.x, wide ? LAND_WIDE.buttonsY : buy.y + closer);
+    this.laterButton.setPosition(wide ? (laterWidth - row) / 2 : later.x, wide ? LAND_WIDE.buttonsY : later.y + closer);
+    this.resize(this.buyButton, buyWidth, buyHeight);
+    this.resize(this.buyFace.node, buyWidth, buyHeight);
+    this.resize(this.laterButton, laterWidth, later.height);
+    const buyTitle = this.capture(this.buyTitle.node);
+    this.buyTitle.node.getComponent(UITransform)!.setContentSize(buyWidth - 24, buyTitle.height);
+    return Math.min(1, maxHeight / height);
+  }
+
   present(app: AppFacade, id: number, screenWidth: number, screenHeight: number): void {
-    this.authoredScale ??= this.card.scale.clone();
-    const bounds = this.card.getComponent(UITransform)!,
-      margin = Math.max(0, this.screenMargin),
-      fit = Math.min(
-        this.maxScreenWidth / (bounds.width * this.authoredScale.x),
-        (screenWidth - margin * 2) / (bounds.width * this.authoredScale.x),
-        (screenHeight - margin * 2) / (bounds.height * this.authoredScale.y)
-      ),
-      unit = app.width / Math.max(1, screenWidth);
+    const unit = app.width / Math.max(1, screenWidth);
     this.node.getComponent(UITransform)!.setContentSize(app.width, app.height);
-    this.card.setScale(this.authoredScale.x * fit * unit, this.authoredScale.y * fit * unit, 1);
     this.paintShield();
 
     const game = app.game,
@@ -67,6 +164,9 @@ export class LandPurchaseView extends Component {
       available = field.unlocked && field.price !== null,
       affordable = available && game.state.coins >= field.price!,
       canBuy = app.session.canAct && affordable;
+    const margin = this.screenMargin * 2,
+      fit = this.arrange(screenWidth - margin, screenHeight - margin, available);
+    this.card.setScale(unit * fit, unit * fit, 1);
     // Fixed wording authored in the prefab, rewritten for the player's language.
     for (const [label, key] of [
       [this.card.getChildByName('Eyebrow'), 'land.eyebrow'],
@@ -79,7 +179,7 @@ export class LandPurchaseView extends Component {
       open: fields.filter(plot => plot.unlocked).length,
       total: fields.length,
     });
-    this.lock.active = !available;
+    this.lock.active = !available && !this.bare;
     this.coin.active = available;
     this.offer.string = available
       ? t('common.coins', { coins: formatWallet(field.price!) })

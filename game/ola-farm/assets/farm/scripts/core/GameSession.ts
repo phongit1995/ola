@@ -25,10 +25,14 @@ export class GameSession extends Emitter<SessionEvents> {
   hidden = false;
   storageFailed = false;
   pendingPack: FarmPack | null = null;
+  /** Another window took the farm over; this one neither runs nor saves until `takeOver`. */
+  displaced = false;
   /** Pause state before the menu opened, so closing the menu restores it. In real time a pause only blocks input. */
   pauseBeforeMenu: boolean | null = null;
   /** The stored save could not be read; the previous bytes are kept for export. */
   readonly recovered: boolean;
+  /** The primary copy was gone, so this farm was opened from the backup. */
+  readonly restoredBackup: boolean;
   private saveElapsed = 0;
   private lastWallTime = 0;
   get realTime(): boolean {
@@ -48,13 +52,17 @@ export class GameSession extends Emitter<SessionEvents> {
   ) {
     super();
     let loaded: FarmPack | null = null,
-      recovered = false;
+      recovered = false,
+      restored = false;
     try {
-      loaded = saver.load();
+      loaded = saver.loadOrphanBackup();
+      restored = loaded !== null;
+      loaded ??= saver.load();
     } catch {
       recovered = true;
     }
     this.recovered = recovered;
+    this.restoredBackup = restored;
     if (recovered) {
       this.storageFailed = true;
       this.paused = true;
@@ -88,11 +96,12 @@ export class GameSession extends Emitter<SessionEvents> {
   }
   /** Why input is refused. Real time never stops for the menu or building moves, so name what is open instead. */
   get blockedMessage(): string {
+    if (this.displaced) return t('elsewhere.title');
     if (!this.realTime || this.storageFailed || this.hidden) return t('session.paused');
     return this.layoutEditing ? t('session.arranging') : t('session.menuOpen');
   }
   beginLayout(): boolean {
-    if (this.hidden || this.storageFailed || !this.game.simple) return false;
+    if (this.hidden || this.storageFailed || this.displaced || !this.game.simple) return false;
     this.tick(0);
     this.leaveMenu();
     if (this.storageFailed) return false;
@@ -120,6 +129,66 @@ export class GameSession extends Emitter<SessionEvents> {
     };
   }
 
+  /** Make this the window that saves. True when that replaced the farm on screen with a newer one. */
+  private claim(): boolean {
+    let newer = this.saver.claim();
+    if (this.displaced) newer ??= this.packNow();
+    if (newer) this.adopt(this.caughtUp(newer));
+    return newer !== null;
+  }
+
+  /** Play here from now on, continuing from what another window saved last. */
+  takeOver(): boolean {
+    try {
+      this.claim();
+      return true;
+    } catch {
+      this.failSave(this.caughtUp(this.packNow()));
+      return false;
+    }
+  }
+
+  private stepAside(): void {
+    this.layoutEditing = false;
+    this.displaced = true;
+    this.paused = true;
+    this.emit('displaced');
+    this.emit('paused', true);
+  }
+
+  /**
+   * The only way to storage. False leaves the store as it was: the save failed, this window stepped aside, or it had to
+   * catch up with another one first. The last drops `next`, whose price and target the player chose on an older farm.
+   */
+  private persist(next: FarmPack): boolean {
+    try {
+      if (this.saver.takenOver()) {
+        this.stepAside();
+        return false;
+      }
+      if (!this.saver.current && this.claim()) {
+        this.emit('toast', t('save.continuedElsewhere'));
+        return false;
+      }
+      this.saver.save(next);
+      return true;
+    } catch {
+      this.failSave(next);
+      return false;
+    }
+  }
+
+  /** The pack as it stands now, with the time since it was saved lived through once. */
+  private caughtUp(pack: FarmPack): FarmPack {
+    if (!this.realTime || !pack.clock) return pack;
+    const savedAt = Math.max(pack.clock.savedAt, this.now()),
+      seconds = (savedAt - pack.clock.savedAt) / 1000,
+      game = this.createGame(pack.free);
+    if (pack.clock.running && this.runtime.session.offlineProgressEnabled)
+      game.tick(Math.min(seconds, this.runtime.session.maxOfflineSeconds ?? seconds));
+    return { ...pack, free: game.state, clock: { version: 1, savedAt, running: true } };
+  }
+
   /** Offline advancement only finishes already paid work. Persist before publishing it. */
   private advanceOffline(running = true): void {
     if (!this.realTime || this.storageFailed) return;
@@ -130,12 +199,7 @@ export class GameSession extends Emitter<SessionEvents> {
     if (running && this.runtime.session.offlineProgressEnabled)
       candidate.tick(Math.min(seconds, this.runtime.session.maxOfflineSeconds ?? seconds));
     const next = this.packNow(candidate.state, stamp);
-    try {
-      this.saver.save(next);
-    } catch {
-      this.failSave(next);
-      return;
-    }
+    if (!this.persist(next)) return;
     this.game = candidate;
     this.pack = next;
     this.lastWallTime = stamp;
@@ -152,7 +216,9 @@ export class GameSession extends Emitter<SessionEvents> {
   resume(): void {
     if (!this.hidden) return;
     this.hidden = false;
-    this.advanceOffline();
+    const shown = this.game;
+    // A farm taken from another window has already lived through the time since its save.
+    if (!this.storageFailed && this.takeOver() && this.game === shown) this.advanceOffline();
   }
 
   /** Apply to a candidate, persist, then publish. A failed save keeps the visible farm and pauses. */
@@ -164,12 +230,7 @@ export class GameSession extends Emitter<SessionEvents> {
     const result = applyAction(candidate, action);
     if (result.error) return { ok: false, result };
     const next = this.packNow(candidate.state);
-    try {
-      this.saver.save(next);
-    } catch {
-      this.failSave(next);
-      return { ok: false, result };
-    }
+    if (!this.persist(next)) return { ok: false, result };
     this.game = candidate;
     this.pack = next;
     this.pendingPack = null;
@@ -178,7 +239,7 @@ export class GameSession extends Emitter<SessionEvents> {
   }
 
   tick(dt: number): void {
-    if (this.hidden || !Number.isFinite(dt) || dt < 0) return;
+    if (this.hidden || this.displaced || !Number.isFinite(dt) || dt < 0) return;
     if (this.realTime) {
       const stamp = this.wallStamp();
       // Like Hay Day, the menu and building moves never stop the farm; only a failed save freezes it.
@@ -194,21 +255,17 @@ export class GameSession extends Emitter<SessionEvents> {
   }
 
   save(): boolean {
-    if (this.storageFailed) return false;
+    if (this.storageFailed || this.displaced) return false;
     const next = this.packNow();
-    try {
-      this.saver.save(next);
-      this.pack = next;
-      this.pendingPack = null;
-      return true;
-    } catch {
-      this.failSave(next);
-      return false;
-    }
+    if (!this.persist(next)) return false;
+    this.pack = next;
+    this.pendingPack = null;
+    return true;
   }
 
   private failSave(next: FarmPack): void {
     this.layoutEditing = false;
+    this.displaced = false;
     this.pendingPack = clone(next);
     this.storageFailed = true;
     this.paused = true;
@@ -223,9 +280,20 @@ export class GameSession extends Emitter<SessionEvents> {
       return false;
     }
     try {
+      const newer = this.saver.claim();
+      if (newer) {
+        // Another window kept playing while this one was stuck; its farm wins over the one action waiting here.
+        this.adopt(this.caughtUp(newer));
+        this.emit('toast', t('save.continuedElsewhere'));
+        return true;
+      }
       const candidate = this.saver.parse(JSON.stringify(this.pendingPack));
       // Storage failure paused the farm; retry must not replay that waiting interval.
-      if (this.realTime) candidate.clock = { version: 1, savedAt: this.wallStamp(), running: true };
+      // The waiting farm may already have lived further than a clock that was set back since.
+      if (this.realTime) {
+        const savedAt = Math.max(candidate.clock?.savedAt ?? 0, this.wallStamp());
+        candidate.clock = { version: 1, savedAt, running: true };
+      }
       this.saver.save(candidate);
       this.adopt(candidate);
       this.emit('toast', t('save.retried'));
@@ -246,36 +314,36 @@ export class GameSession extends Emitter<SessionEvents> {
     if (!pack.clock?.running) this.lastWallTime = this.wallStamp();
     this.pendingPack = null;
     this.storageFailed = false;
+    this.displaced = false;
     this.paused = false;
     this.pauseBeforeMenu = null;
     this.emit('replaced');
     this.emit('paused', false);
   }
 
-  /** Throws with a player-readable message when the text is not a valid save of this profile. */
-  importText(text: string): void {
+  /**
+   * Throws with a player-readable message when the text is not a valid save of this profile. False when the farm was
+   * taken in but saving stopped right after; the usual retry then applies.
+   */
+  importText(text: string): boolean {
     const candidate = this.saver.parse(text);
     this.createGame(candidate.free);
     this.saver.importText(text);
     this.adopt(candidate);
     this.advanceOffline(candidate.clock?.running ?? false);
-    this.save();
+    return this.save();
   }
 
   restart(): boolean {
     this.layoutEditing = false;
+    if (this.displaced) return false;
     if (this.storageFailed) {
       this.emit('toast', t('save.restoreBeforeRestart'));
       return false;
     }
     const next = this.createGame(),
       candidate = this.packNow(next.state, this.wallStamp());
-    try {
-      this.saver.save(candidate);
-    } catch {
-      this.failSave(candidate);
-      return false;
-    }
+    if (!this.persist(candidate)) return false;
     this.pack = candidate;
     this.game = next;
     this.lastWallTime = candidate.clock?.savedAt ?? this.lastWallTime;
@@ -301,7 +369,7 @@ export class GameSession extends Emitter<SessionEvents> {
   }
 
   togglePause(): void {
-    if (this.storageFailed) return;
+    if (this.storageFailed || this.displaced) return;
     this.tick(0);
     this.paused = !this.paused;
     if (this.realTime) this.save();
@@ -321,7 +389,7 @@ export class GameSession extends Emitter<SessionEvents> {
   leaveMenu(): void {
     if (this.pauseBeforeMenu === null) return;
     this.tick(0);
-    this.paused = this.storageFailed || this.pauseBeforeMenu;
+    this.paused = this.storageFailed || this.displaced || this.pauseBeforeMenu;
     this.pauseBeforeMenu = null;
     if (this.realTime) this.save();
     this.emit('paused', this.paused);

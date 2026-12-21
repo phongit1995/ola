@@ -1,9 +1,10 @@
-import { MENU_ROW_COLOR, MENU_QUESTION_COLOR, MENU_INPUT_COLOR, GROUP_NAMES } from './MenuPanels.constants';
+import { MENU_ROW_COLOR, QUESTION_SIZE, MENU_INPUT_COLOR, GROUP_NAMES } from './MenuPanels.constants';
 import { EditBox } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { orderedCrops } from '../../core/FarmGame';
 import { formatWallet } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
+import type { QuestionAnswer } from './MenuPanels.types';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { t } from '../../core/i18n/I18n';
 
@@ -20,7 +21,7 @@ export const welcomePanel: PanelDefinition = {
   title: () => t('welcome.title'),
   render(ctx: PanelContext): void {
     const { app, ui, width: w } = ctx,
-      content = ctx.list(850),
+      content = ctx.list(850, true),
       legacy = app.session.saver.legacySource();
     const game = app.game,
       farm = game.state,
@@ -75,12 +76,16 @@ export const plotsPanel: PanelDefinition = {
     const plots = s.plots.filter(
         p => game.isActivePlot(p) && (!game.simple || p.group !== 'crop' || p.unlocked || p.id === nextField?.id)
       ),
-      content = ctx.list(plots.length * 100);
+      content = ctx.list(plots.length * 116);
     const canSelect = !app.session.storageFailed && (!app.session.paused || app.session.pauseBeforeMenu === false);
     plots.forEach((p, i) => {
-      const y = -50 - i * 100;
-      ui.box(content, 'PlotRow', (w - 80) / 2, y, w - 110, 92, MENU_ROW_COLOR);
-      const text = ui.text(content, 'PlotText', '', (w - 80) * 0.34, y, (w - 80) * 0.62, 90, 24, ink);
+      const y = -58 - i * 116;
+      ui.box(content, 'PlotRow', (w - 80) / 2, y, w - 110, 108, MENU_ROW_COLOR);
+      // Inside the row, whose right edge is at w - 95, also on a narrow phone.
+      const buttonX = Math.min((w - 80) * 0.83, w - 95 - 87),
+        textLeft = (w - 80) * 0.03,
+        textW = Math.min((w - 80) * 0.62, buttonX - 75 - 8 - textLeft);
+      const text = ui.text(content, 'PlotText', '', textLeft + textW / 2, y, textW, 90, 24, ink);
       ctx.timer(() => {
         if (!text.isValid) return;
         const field = game.simple && p.group === 'crop' && !p.unlocked ? game.fieldUnlockOffer(p.id) : null;
@@ -109,7 +114,7 @@ export const plotsPanel: PanelDefinition = {
           : game.isReady(p)
             ? t('plots.harvest')
             : t('plots.select'),
-        (w - 80) * 0.83,
+        buttonX,
         y,
         150,
         58,
@@ -128,7 +133,7 @@ export const pausePanel: PanelDefinition = {
   render(ctx: PanelContext): void {
     const { app, ui, art, width: w } = ctx,
       settings = app.session.settings;
-    const content = ctx.list(w < 800 ? 790 : 620),
+    const content = ctx.list(w < 800 ? 710 : 550),
       cols = w < 800 ? 2 : 3,
       cw = (w - 100) / cols;
     const buttons: Array<[string, string, string, () => void]> = [
@@ -165,14 +170,14 @@ export const pausePanel: PanelDefinition = {
         id,
         title,
         10 + cw * ((i % cols) + 0.5),
-        -90 - Math.floor(i / cols) * 170,
-        Math.min(cw - 20, 180),
-        150,
+        -80 - Math.floor(i / cols) * 158,
+        Math.min(cw - 24, 270),
+        144,
         action,
         { icon: art.data.panels.widgets[image].texture }
       )
     );
-    const y = -Math.ceil(buttons.length / cols) * 170 - 45;
+    const y = -Math.ceil(buttons.length / cols) * 158 - 40;
     if (app.session.realTime) ui.text(content, 'RealTime', t('menu.realTime'), (w - 80) / 2, y, w - 100, 60, 22, ink);
     else
       app.session.availableSpeeds.forEach((speed, i) =>
@@ -191,6 +196,29 @@ export const pausePanel: PanelDefinition = {
   },
 };
 
+/** Text centred over one or two equal buttons, sized by QUESTION_SIZE; the main answer is green and on the right. */
+function question({ ui, card, width: w, height: h }: PanelContext, body: string, answers: QuestionAnswer[]): void {
+  const buttonY = -h / 2 + 114,
+    gap = 24,
+    buttonWidth = answers.length > 1 ? (w - 120 - gap) / 2 : Math.min(360, w - 120);
+  const top = h / 2 - 105,
+    bottom = buttonY + 50;
+  ui.text(card, 'Question', body, 0, (top + bottom) / 2, w - 130, top - bottom, 30, ink);
+  answers.forEach((answer, i) =>
+    ui.button(
+      card,
+      answer.id,
+      answer.title,
+      (i - (answers.length - 1) / 2) * (buttonWidth + gap),
+      buttonY,
+      buttonWidth,
+      84,
+      answer.action,
+      { enabled: answer.enabled, variant: answer.quiet ? 'blue' : 'green', fontSize: 31 }
+    )
+  );
+}
+
 function confirmPanel(kind: 'improve' | 'restart-confirm'): PanelDefinition {
   return {
     title: ctx =>
@@ -201,60 +229,64 @@ function confirmPanel(kind: 'improve' | 'restart-confirm'): PanelDefinition {
             })
           : t('confirm.improveTitle')
         : t('menu.restart'),
+    size: QUESTION_SIZE,
     render(ctx: PanelContext): void {
-      const { app, state, ui, art, card, width: w } = ctx;
-      ui.box(card, 'QuestionBacking', 0, 40, w - 90, 160, MENU_QUESTION_COLOR);
-      ui.text(
-        card,
-        'Question',
-        kind === 'improve' ? t('confirm.improve') : t('confirm.restart'),
-        0,
-        40,
-        w - 100,
-        160,
-        28,
-        ink
-      );
-      if (kind === 'improve') art.plot(card, 'gem', 0, -40, 62, (62 * 108) / 117);
-      ui.button(
-        card,
-        'confirm',
-        t('common.ok'),
-        -w * 0.22,
-        -150,
-        w * 0.35,
-        60,
-        () => {
-          if (kind === 'improve') {
-            if (state.improveId !== null)
-              app.act({ type: 'improve', plot: state.improveId }, 'Click 1', () => app.close());
-          } else app.restart();
+      const { app, state } = ctx;
+      const improve = kind === 'improve';
+      question(ctx, improve ? t('confirm.improve') : t('confirm.restart'), [
+        {
+          id: 'cancel-confirm',
+          title: t('common.cancel'),
+          action: () => (improve ? app.close() : app.open('pause')),
+          quiet: true,
         },
-        { enabled: kind !== 'improve' || ctx.canAct }
-      );
-      ui.button(
-        card,
-        'cancel-confirm',
-        t('common.cancel'),
-        w * 0.22,
-        -150,
-        w * 0.35,
-        60,
-        () => (kind === 'improve' ? app.close() : app.open('pause')),
-        { variant: 'blue' }
-      );
+        {
+          id: 'confirm',
+          title: t('common.ok'),
+          action: () => {
+            if (!improve) app.restart();
+            else if (state.improveId !== null)
+              app.act({ type: 'improve', plot: state.improveId }, 'Click 1', () => app.close());
+          },
+          enabled: !improve || ctx.canAct,
+        },
+      ]);
     },
   };
 }
 export const improvePanel = confirmPanel('improve');
 export const restartConfirmPanel = confirmPanel('restart-confirm');
 
+/** The same farm was opened in another window; closing this panel in any way plays here again. */
+export const elsewherePanel: PanelDefinition = {
+  title: () => t('elsewhere.title'),
+  size: QUESTION_SIZE,
+  render(ctx: PanelContext): void {
+    question(ctx, t('elsewhere.body'), [
+      { id: 'play-here', title: t('elsewhere.here'), action: () => ctx.app.close() },
+    ]);
+  },
+};
+
 export const helpPanel: PanelDefinition = {
   title: () => t('help.title'),
   render(ctx: PanelContext): void {
     const { app, game, ui, width: w } = ctx,
-      content = ctx.list(2100),
       cx = (w - 80) / 2;
+    // A stopped save sends the player here, so its way out comes before the guide.
+    const urgent = !!app.session.pendingPack,
+      top = urgent ? -210 : 0,
+      content = ctx.list(2210 - top);
+    const recoveryButton = (id: string, title: string, y: number, action: () => void): void => {
+      ui.button(content, id, title, cx, y, w - 160, 60, action, {
+        variant: id.startsWith('export') ? 'blue' : 'green',
+      });
+    };
+    const urgentActions: Array<[string, string, () => void]> = [
+      ['retry-save', t('save.retry'), () => app.retrySave()],
+      ['export-pending', t('save.exportPending'), () => app.exportSave('pending')],
+    ];
+    if (urgent) urgentActions.forEach(([id, title, action], i) => recoveryButton(id, title, -50 - i * 100, action));
     ui.text(
       content,
       'Help',
@@ -264,29 +296,29 @@ export const helpPanel: PanelDefinition = {
         offline: offlineGuide(ctx),
       }),
       cx,
-      -260,
+      top - 260,
       w - 135,
       500,
       24,
       ink
     );
-    ui.button(content, 'export', t('save.exportJson'), cx, -570, w - 180, 62, () => app.exportSave(), {
+    ui.button(content, 'export', t('save.exportJson'), cx, top - 570, w - 180, 62, () => app.exportSave(), {
       variant: 'blue',
     });
-    ui.button(content, 'import', t('save.importJson'), cx, -650, w - 180, 62, () => app.importSave(), {
+    ui.button(content, 'import', t('save.importJson'), cx, top - 670, w - 180, 62, () => app.importSave(), {
       variant: 'blue',
     });
-    ui.button(content, 'save-text', t('save.textJson'), cx, -730, w - 180, 62, () => {
+    ui.button(content, 'save-text', t('save.textJson'), cx, top - 770, w - 180, 62, () => {
       ctx.state.saveText = '';
       app.open('save-text');
     });
-    ui.text(content, 'NewFarmHelp', t('help.newFarm'), cx, -1090, w - 135, 620, 23, ink);
+    ui.text(content, 'NewFarmHelp', t('help.newFarm'), cx, top - 1150, w - 135, 620, 23, ink);
     ui.button(
       content,
       'rescue',
       t('help.rescue'),
       cx,
-      -1450,
+      top - 1510,
       w - 160,
       60,
       () => {
@@ -296,18 +328,13 @@ export const helpPanel: PanelDefinition = {
       { enabled: game.canRescue() && !app.session.storageFailed }
     );
     const recovery: Array<[string, string, () => void]> = [
-      ['retry-save', t('save.retry'), () => app.retrySave()],
+      ...(urgent ? [] : urgentActions),
       ['export-source', t('save.exportSource'), () => app.exportSave('source')],
       ['export-backup', t('save.exportBackup'), () => app.exportSave('backup')],
-      ['export-pending', t('save.exportPending'), () => app.exportSave('pending')],
       ['export-legacy', t('save.exportLegacy'), () => app.exportSave('legacy')],
       ['export-legacy-backup', t('save.exportLegacyBackup'), () => app.exportSave('legacy-backup')],
     ];
-    recovery.forEach(([id, title, action], i) =>
-      ui.button(content, id, title, cx, -1540 - i * 80, w - 160, 60, action, {
-        variant: id.startsWith('export') ? 'blue' : 'green',
-      })
-    );
+    recovery.forEach(([id, title, action], i) => recoveryButton(id, title, top - 1620 - i * 100, action));
   },
 };
 
@@ -317,7 +344,7 @@ export const coinsPanel: PanelDefinition = {
   render(ctx: PanelContext): void {
     const { app, farm: s, ui, art, width: w } = ctx,
       packs = ctx.game.coinPacks,
-      content = ctx.list(packs.length * 110 + 120);
+      content = ctx.list(packs.length * 116 + 120, true);
     ui.text(
       content,
       'CoinsHelp',
@@ -330,22 +357,22 @@ export const coinsPanel: PanelDefinition = {
       ink
     );
     packs.forEach((pack, i) => {
-      const y = -130 - i * 110,
+      const y = -134 - i * 116,
         affordable = s.diamonds >= pack.diamonds;
-      ui.box(content, 'PackRow', (w - 80) / 2, y, w - 110, 100, MENU_ROW_COLOR);
+      ui.box(content, 'PackRow', (w - 80) / 2, y, w - 110, 108, MENU_ROW_COLOR);
       art.image(content, art.data.ui.widgets.dollar.texture, 70, y, 56, 56, 'PackCoin');
       ui.text(
         content,
         'PackText',
         t('common.coins', { coins: formatWallet(pack.coins) }),
-        (w - 80) * 0.4,
+        (w - 80) * 0.38,
         y,
-        (w - 80) * 0.5,
+        (w - 80) * 0.42,
         90,
         28,
         ink
       );
-      art.plot(content, 'gem', (w - 80) * 0.72 - 8, y, 40, (40 * 108) / 117, 'PackGem');
+      art.plot(content, 'gem', (w - 80) * 0.83 - 96, y, 40, (40 * 108) / 117, 'PackGem');
       ui.button(
         content,
         `coin-pack-${i}`,
@@ -365,17 +392,20 @@ export const saveTextPanel: PanelDefinition = {
   title: () => t('save.jsonTitle'),
   render(ctx: PanelContext): void {
     const { app, state, ui, card, width: w, height: h } = ctx;
-    const node = ui.box(card, 'JsonInput', 0, -10, w - 90, h - 220, MENU_INPUT_COLOR);
-    const edit = node.addComponent(EditBox);
-    edit.textLabel = ui.text(node, 'InputLabel', '', 0, 0, w - 120, h - 240, 18, ink);
-    edit.placeholderLabel = ui.text(node, 'Placeholder', t('save.pastePlaceholder'), 0, 0, w - 120, h - 240, 22, ink);
+    const node = ui.box(card, 'JsonInput', 0, 32, w - 110, h - 290, MENU_INPUT_COLOR);
+    const edit = ui.textField(
+      node,
+      ui.text(node, 'InputLabel', '', 0, 0, w - 150, h - 330, 18, ink),
+      ui.text(node, 'Placeholder', t('save.pastePlaceholder'), 0, 0, w - 150, h - 330, 22, ink)
+    );
     edit.inputMode = EditBox.InputMode.ANY;
     edit.maxLength = 2_000_000;
     edit.string = state.saveText;
+    node.active = true;
     edit.node.on(EditBox.EventType.TEXT_CHANGED, () => {
       state.saveText = edit.string;
     });
-    ctx.footer('apply-import', t('save.importText'), () => app.importText(edit.string), true);
+    ctx.footer('apply-import', t('save.importText'), () => app.importText(edit.string), { side: 'left' });
     ctx.footer(
       'show-json',
       t('save.showCurrent'),
@@ -383,7 +413,7 @@ export const saveTextPanel: PanelDefinition = {
         edit.string = app.session.exportText();
         state.saveText = edit.string;
       },
-      false
+      { side: 'right', quiet: true }
     );
   },
 };

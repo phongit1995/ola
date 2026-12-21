@@ -1,21 +1,11 @@
-export interface DialogHeader {
-  scale: number;
-  titleTop: number;
-  titleHeight: number;
-  fontSize: number;
-  closeX: number;
-  closeTop: number;
-  closeWidth: number;
-  closeHeight: number;
-}
-
+/** Distance an authored node keeps from the edges of the authored card, and its size. */
 export interface AuthoredPose {
-  x: number;
-  y: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
   width: number;
   height: number;
-  scaleX: number;
-  scaleY: number;
 }
 
 export interface DialogPresentation {
@@ -23,9 +13,11 @@ export interface DialogPresentation {
   height: number;
   screenWidth: number;
   screenHeight: number;
-  unit: number;
-  kind: 'factory' | 'livestock' | 'building' | 'window';
+  /** Size of the frame, title and close button relative to their authored size. */
+  chrome: number;
+  /** Scale of the whole card. */
   scale: number;
   title: string;
-  header: DialogHeader | null;
+  /** Authored units the title keeps from both sides, when more than its own authored margin. */
+  titleMargin?: number;
 }

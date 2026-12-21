@@ -1,5 +1,11 @@
 import type { ArtFonts, ArtLoadProgress } from './types/Art.types';
-import { TOWN_UI_PREFIX, PLOT_UI_PREFIX, ISLAND_UI_PREFIX } from './constants/Art.constants';
+import {
+  TOWN_UI_PREFIX,
+  PLOT_UI_PREFIX,
+  ISLAND_UI_PREFIX,
+  TEXT_FONT,
+  CARD_CORNER_SHARE,
+} from './constants/Art.constants';
 import {
   resources,
   assetManager,
@@ -34,7 +40,7 @@ export class Art {
   audio = new Map<string, AudioClip>();
   frames = new Map<string, SpriteFrame>();
   font: TTFFont | null = null;
-  /** The authored HUD links Golden Island's Poetsen One; Shop reuses that exact font. */
+  /** The authored HUD links Baloo 2 ExtraBold; Shop reuses that exact font. */
   shopFont: Font | null = null;
   plotFont!: BitmapFont;
   walletFont!: BitmapFont;
@@ -83,7 +89,8 @@ export class Art {
 
   /** Limit concurrent loads on mobile while keeping one copy of each source texture. */
   private async loadPorted(progress: (progress: ArtLoadProgress) => void): Promise<void> {
-    const entries = Object.entries(this.index);
+    // Sounds are left to loadClip: a farm must not wait for, or fail over, something it can play without.
+    const entries = Object.entries(this.index).filter(([source]) => !source.endsWith('.wav'));
     let done = 0,
       cursor = 0;
     progress({ phase: 'ported', done, total: entries.length });
@@ -94,8 +101,7 @@ export class Art {
           try {
             if (source.endsWith('.png'))
               this.textures.set(source, await Art.load<Texture2D>(resource + '/texture', Texture2D));
-            else if (source.endsWith('.wav')) this.audio.set(source, await Art.load<AudioClip>(resource, AudioClip));
-            else if (source.endsWith('.ttf')) this.font = await Art.load<TTFFont>(resource, TTFFont);
+            else if (source.endsWith('.ttf')) this.font = await Art.load<TTFFont>(TEXT_FONT, TTFFont);
           } catch (error) {
             this.errors.push(`${source}: ${String(error)}`);
           }
@@ -104,6 +110,20 @@ export class Art {
       })
     );
     if (this.errors.length) throw Error(this.errors.join('\n'));
+  }
+
+  /** Null when the file is missing or broken. An undecodable file never settles in Cocos 3.8.8, so never block on it. */
+  async loadClip(source: string): Promise<AudioClip | null> {
+    const resource = this.index[source];
+    if (!resource) return null;
+    try {
+      const clip = this.audio.get(source) ?? (await Art.load<AudioClip>(resource, AudioClip));
+      this.audio.set(source, clip);
+      return clip;
+    } catch (error) {
+      console.warn(`${source}: ${String(error)}`);
+      return null;
+    }
   }
 
   private async loadTown(): Promise<void> {
@@ -233,6 +253,32 @@ export class Art {
     if (!info) throw Error(`Thiếu ảnh giao diện ${prefix}${key}`);
     const node = this.image(parent, prefix + key, x, y, width, height, name);
     if (info.border.some(v => v > 0)) node.getComponent(Sprite)!.type = Sprite.Type.SLICED;
+    return node;
+  }
+
+  /**
+   * The white card at any size. Its corners are drawn for a large tile and squash into an oval on a button or a row,
+   * so the picture sits on a child that shrinks as a whole. Follows later resizes of the returned node.
+   */
+  card(parent: Node, x: number, y: number, width: number, height: number, name: string): Node {
+    const node = new Node(name);
+    node.layer = Layers.Enum.UI_2D;
+    parent.addChild(node);
+    node.setPosition(x, y);
+    const area = node.addComponent(UITransform);
+    area.setContentSize(width, height);
+    const face = this.island(node, 'card', 0, 0, width, height, 'Face');
+    const [left, bottom, right, top] = this.islandUi.images.card.border;
+    const fit = (): void => {
+      const scale = Math.min(
+        1,
+        (CARD_CORNER_SHARE * Math.min(area.width, area.height)) / Math.max(left + right, bottom + top)
+      );
+      face.setScale(scale, scale, 1);
+      face.getComponent(UITransform)!.setContentSize(area.width / scale, area.height / scale);
+    };
+    node.on(Node.EventType.SIZE_CHANGED, fit);
+    fit();
     return node;
   }
 

@@ -4,6 +4,8 @@ import { ink } from '../../render/constants/Ui.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { productionReturnLabel, returnToProduction } from './ProductionNavigation';
 import { TOUCH } from './ProductionBrowser.constants';
+import { softFace } from '../inventory/SoftUi';
+import { BACK_BUTTON, CSS_CHROME_SCALE, CSS_TITLE_TOP } from '../shared/DialogShellView.constants';
 import { t } from '../../core/i18n/I18n';
 
 /** Production navigation lists existing workshops; the shop owns construction offers. */
@@ -15,7 +17,7 @@ export const industriesPanel: PanelDefinition = {
     const machines = game.machineTypes.flatMap(type => s.machines.filter(m => m.type === type.id));
     const cols = w < 720 ? 2 : 3,
       cw = w / cols,
-      content = ctx.list(90 + Math.ceil(machines.length / cols) * 270);
+      content = ctx.list(90 + Math.ceil(machines.length / cols) * 270, true);
     ui.text(
       content,
       'CatalogSummary',
@@ -30,28 +32,27 @@ export const industriesPanel: PanelDefinition = {
     machines.forEach((owned, i) => {
       const machineType = game.machineTypes.find(type => type.id === owned.type)!;
       const count = game.catalog.products.filter(r => r.machine === machineType.id).length;
-      const card = art.island(
+      const card = art.card(
         content,
-        'card',
         cw * ((i % cols) + 0.5),
         -202 - Math.floor(i / cols) * 270,
         cw - 14,
         252,
         'BuildingCard'
       );
-      ui.item(card, `assets/sprites/${machineType.image}.png`, -cw * 0.25, 47, 88);
+      ui.item(card, `assets/sprites/${machineType.image}.png`, -cw * 0.29, 47, 80);
       ui.text(
         card,
         'BuildingName',
         t('buildings.card', { name: game.machineName(owned), count }),
-        cw * 0.19,
+        cw * 0.15,
         47,
-        cw * 0.52,
+        cw * 0.54,
         118,
         24,
         ink
       );
-      ui.button(card, 'building-instance-' + owned.id, t('buildings.open'), 0, -76, cw - 30, TOUCH, () => {
+      ui.button(card, 'building-instance-' + owned.id, t('buildings.open'), 0, -66, cw - 50, TOUCH, () => {
         state.machineTypeId = machineType.id;
         state.machineId = owned.id;
         state.factoryRecipesExpanded = false;
@@ -63,6 +64,7 @@ export const industriesPanel: PanelDefinition = {
 };
 
 export const industryPanel: PanelDefinition = {
+  back: true,
   title: ctx =>
     ctx.game.machineTypes.find(type => type.id === ctx.state.machineTypeId)?.name ?? t('buildings.fallback'),
   render(ctx: PanelContext): void {
@@ -77,18 +79,20 @@ export const industryPanel: PanelDefinition = {
       recipes = game.catalog.products.filter(r => r.machine === machineType.id);
     const unlock = game.machineConstructionOffer(machineType.id),
       price = unlock.price,
-      content = ctx.list(270 + recipes.length * 132);
-    ui.button(
-      ctx.card,
-      'all-buildings',
-      t('industry.machine'),
-      -ctx.width / 2 + 53,
-      ctx.height / 2 - 48,
-      TOUCH,
-      TOUCH,
-      () => app.open('industries'),
-      { variant: 'blue' }
-    );
+      content = ctx.list(270 + recipes.length * 132, true);
+    // The back button of the workshop dialog, in this dialog's design units.
+    const css = 1 / CSS_CHROME_SCALE,
+      back = ui.node(
+        ctx.card,
+        'all-buildings',
+        -ctx.width / 2 + BACK_BUTTON.left * css,
+        ctx.height / 2 - CSS_TITLE_TOP * css,
+        BACK_BUTTON.width * css,
+        BACK_BUTTON.height * css
+      );
+    softFace(ctx, back, 'info', BACK_BUTTON.width, BACK_BUTTON.faceHeight, css);
+    ui.text(back, 'Title', t('factory.back'), 0, 0, 90, 50, 24, ink);
+    ui.bindButton(back, 'all-buildings', () => app.open('industries'));
     const info = art.island(content, 'panelInfo', w / 2, -114, w - 12, 210, 'BuildingInfo');
     ui.item(info, `assets/sprites/${machineType.image}.png`, -w * 0.3, 8, 155);
     ui.text(info, 'IndustryName', machineType.name, w * 0.14, 48, w * 0.56, 65, 31, ink);
@@ -108,20 +112,13 @@ export const industryPanel: PanelDefinition = {
       ink
     );
     ui.text(content, 'IndustryRecipesTitle', t('industry.madeHere'), w / 2, -251, w, 38, 26, ink);
-    const footerY = -ctx.height / 2 + 57,
-      buttonWidth = w / 2 - 8;
-    ui.button(
-      ctx.card,
+    ctx.footer(
       'purchase-industry',
       owned
         ? t('industry.openProduction')
         : unlock.unlocked
           ? t('industry.build', { coins: String(price) })
           : t('common.locked'),
-      w * 0.25,
-      footerY,
-      buttonWidth,
-      TOUCH,
       () => {
         if (owned) {
           state.machineId = owned.id;
@@ -141,11 +138,11 @@ export const industryPanel: PanelDefinition = {
             }
           );
       },
-      { enabled: owned ? true : enabled && unlock.unlocked && price !== null && s.coins >= price }
+      { side: 'right', enabled: owned ? true : enabled && unlock.unlocked && price !== null && s.coins >= price }
     );
     recipes.forEach((r, i) => {
       const recipeUnlock = game.recipeUnlockStatus(r.id);
-      const row = art.island(content, 'card', w / 2, -334 - i * 132, w - 16, 120, 'BuildingRecipe');
+      const row = art.card(content, w / 2, -334 - i * 132, w - 16, 120, 'BuildingRecipe');
       ui.item(row, `assets/sprites/${r.image}.png`, -w / 2 + 65, 0, 76);
       ui.text(
         content,
@@ -165,14 +162,9 @@ export const industryPanel: PanelDefinition = {
         ink
       );
     });
-    ui.button(
-      ctx.card,
+    ctx.footer(
       'focus-industry',
       state.recipeReturnMachineId >= 0 ? productionReturnLabel(ctx) : owned ? t('industry.goTo') : 'Shop',
-      -w * 0.25,
-      footerY,
-      buttonWidth,
-      TOUCH,
       () => {
         if (state.recipeReturnMachineId >= 0) returnToProduction(ctx);
         else if (!owned) app.open('shop', { shopTab: 'buildings' });
@@ -181,7 +173,7 @@ export const industryPanel: PanelDefinition = {
           app.focusBuilding(owned.buildingId!);
         }
       },
-      { variant: 'blue' }
+      { side: 'left', quiet: true }
     );
   },
 };
@@ -256,7 +248,7 @@ export const ingredientsPanel: PanelDefinition = {
           });
       }
     }
-    const content = ctx.list(100 + rows.length * 110);
+    const content = ctx.list(100 + rows.length * 110, true);
     ui.text(
       content,
       'RecipeTitle',
@@ -277,14 +269,9 @@ export const ingredientsPanel: PanelDefinition = {
         ui.text(content, 'IngredientHeading', row.name, w * 0.56, y, w - 112, 96, 26, ink);
       }
     });
-    ui.button(
-      ctx.card,
+    ctx.footer(
       'ingredients-back',
       productionReturnLabel(ctx),
-      0,
-      -ctx.height / 2 + 55,
-      ctx.width - 104,
-      TOUCH,
       () => {
         if (state.recipeReturnMachineId >= 0) returnToProduction(ctx);
         else {
@@ -294,7 +281,7 @@ export const ingredientsPanel: PanelDefinition = {
           app.open('factory');
         }
       },
-      { variant: 'blue' }
+      { quiet: true }
     );
   },
 };

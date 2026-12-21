@@ -21,7 +21,7 @@ widget(landscape, 44);
 const content = b.node(b.root, 'Content', 0, 0, 620, 560);
 widget(content, 18);
 const farm = b.sprite(content, 'FarmMark', 'resources/ported/files/684d324c0017980a5e67.png', 0, 165, 200, 212);
-const font = 'fonts/hud/PoetsenOne-Regular.ttf';
+const font = 'fonts/hud/Baloo2-ExtraBold.ttf';
 const title = b.label(content, 'Title', 'Ola Farm', 0, 17, 600, 80, 62, [82, 119, 49], { font, lineHeight: 74 });
 const status = b.label(content, 'Status', 'Đang chuẩn bị nông trại…', 0, -66, 600, 64, 26, [115, 92, 64], { lineHeight: 32 });
 const track = b.sprite(content, 'ProgressTrack', bar, 0, -124, 432, 24, { sliced: true, color: [230, 225, 193] });

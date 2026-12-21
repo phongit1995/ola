@@ -17,7 +17,11 @@ export function downloadJson(text: string, filename: string): boolean {
 }
 
 /** Open the browser file picker for a JSON save. Returns false when no browser document is available. */
-export function pickJsonFile(onText: (text: string) => void, onTooLarge: () => void): boolean {
+export function pickJsonFile(
+  onText: (text: string) => void,
+  onTooLarge: () => void,
+  onFailed: (error: unknown) => void
+): boolean {
   const g = browser();
   if (!g) return false;
   const d = g.document,
@@ -30,11 +34,15 @@ export function pickJsonFile(onText: (text: string) => void, onTooLarge: () => v
   d.body.appendChild(file);
   file.addEventListener('change', async () => {
     const chosen = file.files?.[0];
-    if (chosen) {
+    try {
+      if (!chosen) return;
       if (chosen.size > MAX_IMPORT_BYTES) onTooLarge();
       else onText(await chosen.text());
+    } catch (error) {
+      onFailed(error);
+    } finally {
+      file.remove();
     }
-    file.remove();
   });
   file.click();
   return true;

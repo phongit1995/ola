@@ -38,7 +38,17 @@ Từ 26/09/2026, luật này giống Hay Day: đồng hồ **không dừng** khi
 | Lưu theo thao tác | mỗi thao tác thành công lưu ngay; lưu lỗi thì game tạm dừng và giữ bản chờ để thử lại |
 | Âm thanh/nhạc mặc định | âm thanh tắt, nhạc tắt |
 
-Từ 26/09/2026 game xin accessToken từ app Ola như các game khác (`?token=` trên URL, nếu không có thì hỏi host qua bridge `get_token`). Mã tài khoản trong token chỉ dùng để chọn bản lưu: mỗi tài khoản trên cùng một máy có nông trại riêng. Tài khoản đầu tiên mở game sau bản cập nhật này nhận lại nông trại cũ của máy; tài khoản khác bắt đầu mới. Bản lưu vẫn nằm trên máy, chưa lên server: xóa app hoặc dữ liệu trình duyệt là mất, và không chống sửa số.
+Từ 26/09/2026 game xin accessToken từ app Ola như các game khác (`?token=` trên URL, nếu không có thì hỏi host qua bridge `get_token`). Mã tài khoản trong token chỉ dùng để chọn bản lưu: mỗi tài khoản trên cùng một máy có nông trại riêng. Tài khoản đầu tiên mở game sau bản cập nhật này nhận lại nông trại cũ của máy; tài khoản khác bắt đầu mới. Nếu host im lặng quá 8 giây, trả lời rỗng hoặc gửi token không đọc được tài khoản, màn tải hỏi người chơi **Thử lại** hay **Chơi nông trại trên máy**; game không tự mở nông trại của máy thay cho nông trại của tài khoản, và token về muộn vẫn được nhận. Bản lưu vẫn nằm trên máy, chưa lên server: xóa app hoặc dữ liệu trình duyệt là mất, và không chống sửa số.
+
+### Tránh mất tiến độ
+
+| Tình huống | Game làm gì |
+| --- | --- |
+| Trình duyệt/WebView chặn lưu | Mỗi lần ghi đều đọc lại để chắc dữ liệu còn đó; không còn thì báo lưu lỗi và tạm dừng |
+| Mở cùng nông trại ở hai cửa sổ | Chỉ cửa sổ mở (hoặc quay lại) sau cùng được ghi. Cửa sổ kia dừng và hiện **Đang chơi ở cửa sổ khác**; bấm **Chơi ở đây** thì nhận bản mới nhất rồi chơi tiếp |
+| Mất bản lưu chính, còn bản dự phòng | Mở từ bản dự phòng và báo cho người chơi; bản dự phòng chỉ bị thay sau khi bản chính đã ghi xong |
+| Lưu lỗi, trong lúc đó cửa sổ khác đã chơi tiếp | Bấm **Thử lưu lại** thì mở bản mới nhất của cửa sổ kia và báo rõ; thao tác đang chờ ở cửa sổ này bị bỏ |
+| Lưu lỗi ở màn chào | Chuyển sang **Cách chơi & bản lưu**, nút **Thử lưu lại** nằm trên cùng |
 
 ## Việc được chốt lúc bắt đầu
 

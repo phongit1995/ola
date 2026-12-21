@@ -4,5 +4,6 @@ import { Color } from 'cc';
 export const GROUP_NAMES = { crop: 'plots.groupCrop', pen: 'plots.groupPen', pond: 'plots.groupPond' } as const;
 
 export const MENU_ROW_COLOR = new Color(250, 240, 195);
-export const MENU_QUESTION_COLOR = new Color(252, 242, 197, 240);
+/** Window of a question dialog, in design units. */
+export const QUESTION_SIZE = { width: 660, height: 456 } as const;
 export const MENU_INPUT_COLOR = new Color(255, 250, 225);

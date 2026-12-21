@@ -88,6 +88,8 @@ Các lớp xếp theo thứ tự `core → render → map → ui → app`; một
 
 **Màn hình tải:** mở `assets/farm/scenes/Loading.scene` để chỉnh trực tiếp trong Editor. `LoadingCanvas → LoadingScreen` là instance của `assets/farm/prefabs/ui/LoadingScreen.prefab`; nền, hình nông trại, chữ và thanh tiến trình đều được lưu bằng Sprite/Label/Widget, không vẽ hoặc tạo node lúc chạy. `LoadingSceneController` tải tài nguyên rồi preload scene `Farm`, chuyển scene và giữ Canvas loading che game đến khi `GameApp` đọc save, gắn dữ liệu vào map/HUD xong. Hai scene dùng chung bộ tài nguyên đã tải. Nếu tải lỗi, loading giữ nguyên và chặn thao tác. Play trực tiếp từ `Farm` trong Editor sẽ chuyển về `Loading` trước khi khởi tạo game.
 
+**Thông báo của trang:** [build-templates/web-mobile/index.ejs](build-templates/web-mobile/index.ejs) là trang HTML của bản build (kèm `index.js.ejs` cùng thư mục, chỉ thêm báo lỗi khi khởi động hỏng), có sẵn hộp thông báo kèm nút **Tải lại** cho lúc game không tự vẽ được gì: thiếu file JS, tải lỗi, im lặng quá 45 giây hoặc mất WebGL context. Game gọi hộp này qua `app/services/BootNotice.ts`. Khi nâng Creator, so lại hai file này với mẫu gốc của engine. Âm thanh không nằm trong phần tải bắt buộc: chỉ tải khi người chơi bật, file hỏng thì im tiếng.
+
 Kiểm tra loading trên bản build mới bằng `node tests/loading-screen.browser.cjs` từ `game/ola-farm/`. Để kiểm tra Preview đang mở trong Creator, dùng PowerShell:
 
 ```powershell

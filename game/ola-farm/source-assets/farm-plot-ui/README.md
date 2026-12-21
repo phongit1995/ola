@@ -25,4 +25,4 @@ node cocos/tools/plot-ui-assets.cjs --check
 | `info` | `BgInfo` | thẻ thông tin giống |
 | `ken` | Ola `web/src/assets/icons/apps/ken.png` | icon KEN (đồng xu vàng chữ K) trong form chuyển KEN sang kim cương; ảnh của chính Ola, không lấy từ Golden Island. `gem` cũng là icon kim cương dùng chung cho HUD, giá xong ngay trong Nhà máy và form này |
 
-Chữ trong bong bóng dùng Poetsen One mà HUD đã liên kết sẵn trong scene (`assets/farm/fonts/hud/`), được liên kết trực tiếp trong các prefab UI để dùng chung tài nguyên font.
+Chữ trong bong bóng dùng Baloo 2 mà HUD đã liên kết sẵn trong scene (`assets/farm/fonts/hud/`), được liên kết trực tiếp trong các prefab UI để dùng chung tài nguyên font.

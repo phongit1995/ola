@@ -33,6 +33,14 @@ export interface PanelState {
   saveText: string;
 }
 
+export interface FooterOptions {
+  /** Half of the row, for two buttons side by side; the whole row when omitted. */
+  side?: 'left' | 'right';
+  enabled?: boolean;
+  /** White instead of green. */
+  quiet?: boolean;
+}
+
 /** Everything a panel renderer needs; the host owns the card and the scroll list. */
 export interface PanelContext {
   readonly app: AppFacade;
@@ -46,10 +54,10 @@ export interface PanelContext {
   readonly height: number;
   readonly canAct: boolean;
   readonly speed: number;
-  /** Scrollable content of the given height, placed inside the card. */
-  list(contentHeight: number): Node;
-  /** Button row at the bottom of the card; `left` places two buttons side by side. */
-  footer(id: string, title: string, action: () => void, left?: boolean): void;
+  /** Scrollable content of the given height, placed inside the card; `aboveFooter` leaves room for `footer`. */
+  list(contentHeight: number, aboveFooter?: boolean): Node;
+  /** Button row at the bottom of the card. */
+  footer(id: string, title: string, action: () => void, options?: FooterOptions): void;
   /** Register a per-tick label update (countdowns) that runs without re-rendering. */
   timer(update: () => void): void;
   /** Re-render the current panel after a local state change (tab, quantity). */
@@ -60,5 +68,9 @@ export interface PanelContext {
 
 export interface PanelDefinition {
   title: string | ((ctx: PanelContext) => string);
+  /** A short question fits its text; other panels fill the shared window. */
+  size?: { readonly width: number; readonly height: number };
+  /** The panel puts a back button in the title band. */
+  back?: boolean;
   render(ctx: PanelContext): void;
 }

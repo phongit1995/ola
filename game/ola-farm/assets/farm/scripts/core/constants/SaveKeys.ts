@@ -10,3 +10,6 @@ export const PREVIOUS_SAVE_KEYS: Readonly<Record<string, string>> = {
 
 /** Which Ola account owns the saves written before farms were kept per account; that account inherits them. */
 export const DEVICE_FARM_OWNER_KEY = 'ola-farm.device-owner';
+
+/** Where the farm in memory was read, best copy first. A copy from further down never replaces one from further up. */
+export const SAVE_ORIGIN = { own: 0, device: 1, renamed: 2, none: 3 } as const;

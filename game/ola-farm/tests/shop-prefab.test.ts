@@ -14,7 +14,7 @@ const frames = new Set(Object.keys(read('assets/farm/bundles/golden-island-ui/ma
 const coinFrame = read('assets/resources/ported/files/309f7dbb66b8a5483ecc.png.meta').subMetas.f9941.uuid;
 assert.equal(coinFrame, '944e84bc-66e4-4bde-b6ff-43975d0d8c07@f9941');
 frames.add(coinFrame);
-const font = read('assets/farm/fonts/hud/PoetsenOne-Regular.ttf.meta').uuid;
+const font = read('assets/farm/fonts/hud/Baloo2-ExtraBold.ttf.meta').uuid;
 
 function prefab(name: string) {
   const file = 'assets/farm/' + uiPrefabPath(name),
@@ -45,7 +45,7 @@ function prefab(name: string) {
     if (entry.__type__ === 'cc.Sprite')
       assert.ok(frames.has(entry._spriteFrame?.__uuid__), name + ': sprite resolves to a real imported UI asset');
     if (entry.__type__ === 'cc.Label')
-      assert.equal(entry._font?.__uuid__, font, name + ': label resolves to the real Poetsen font asset');
+      assert.equal(entry._font?.__uuid__, font, name + ': label resolves to the real display font asset');
   }
   for (const entry of objects.filter((o: any) => o.__type__ === 'cc.Node'))
     assert.ok(nodes.has(entry), name + ': serialized node is reachable from prefab root');

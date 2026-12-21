@@ -2464,7 +2464,7 @@
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
-      "__uuid__": "cd1a811f-1b96-4d60-8843-f0fa4befb575",
+      "__uuid__": "979852ee-e24c-4fef-bd40-6c20b2a960d9",
       "__expectedType__": "cc.TTFFont"
     },
     "_isSystemFontUsed": false,
@@ -4434,7 +4434,7 @@
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
-      "__uuid__": "cd1a811f-1b96-4d60-8843-f0fa4befb575",
+      "__uuid__": "979852ee-e24c-4fef-bd40-6c20b2a960d9",
       "__expectedType__": "cc.TTFFont"
     },
     "_isSystemFontUsed": false,
@@ -4888,7 +4888,7 @@
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
-      "__uuid__": "cd1a811f-1b96-4d60-8843-f0fa4befb575",
+      "__uuid__": "979852ee-e24c-4fef-bd40-6c20b2a960d9",
       "__expectedType__": "cc.TTFFont"
     },
     "_isSystemFontUsed": false,
@@ -5342,7 +5342,7 @@
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
-      "__uuid__": "cd1a811f-1b96-4d60-8843-f0fa4befb575",
+      "__uuid__": "979852ee-e24c-4fef-bd40-6c20b2a960d9",
       "__expectedType__": "cc.TTFFont"
     },
     "_isSystemFontUsed": false,
@@ -5683,7 +5683,7 @@
     "_overflow": 2,
     "_enableWrapText": true,
     "_font": {
-      "__uuid__": "cd1a811f-1b96-4d60-8843-f0fa4befb575",
+      "__uuid__": "979852ee-e24c-4fef-bd40-6c20b2a960d9",
       "__expectedType__": "cc.TTFFont"
     },
     "_isSystemFontUsed": false,

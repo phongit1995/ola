@@ -14,7 +14,7 @@ node cocos/tools/hud-assets.cjs --check
 Bố cục trong `assets/farm/scenes/Farm.scene` (`Canvas → GameRoot → HUD → Header`) lấy tọa độ prefab gốc (canvas 1920×1080) nhân 0,6:
 
 - `Level` (neo trái): `AvatarBacking` + `Avatar` + `AvatarFrame`; `XpTrack` gồm `Background` (bg_cani) và `XpFill` là node Mask có scale 0,6 chứa `FillWhole` (exp, vẽ trọn chiều dài) — `HudView.refresh` chỉ đổi chiều rộng node Mask theo `core/Progression.ts`; `XpText` "hiện tại / cần"; `Star` + `LevelNumber` chồng đầu thanh.
-- Không còn dòng ngày. Chữ số dùng Poetsen One (`assets/farm/fonts/hud/`, OFL) với cỡ/viền theo TMP gốc: XP và level 42 → 25, viền nâu (117,8,0); ví 39 → 23, viền đen 43 %.
+- Không còn dòng ngày. Chữ số dùng Baloo 2 (`assets/farm/fonts/hud/`, OFL) với cỡ/viền theo TMP gốc: XP và level 42 → 25, viền nâu (117,8,0); ví 39 → 23, viền đen 43 %.
 - Bên phải: `CoinWallet` (Box bg_cani, icon xu cũ, số căn giữa giữa icon và nút, `coins-plus` = bt_+ mở bảng "Thêm xu"), `DiamondWallet` (Box, diammond, `gems-plus` mở bảng "Thêm kim cương" dạng xem trước), `pause-menu` (bt_setting).
 
 Sprite nine-slice (`bg_cani`, `exp`) được đặt ở kích thước gốc trên node con có scale 0,6 để viền 24 px không bị ép. Có thể chỉnh vị trí, kích thước và Widget trong Inspector.

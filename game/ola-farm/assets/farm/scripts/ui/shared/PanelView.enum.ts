@@ -18,4 +18,5 @@ export const PANEL_VIEWS = {
   SAVE_TEXT: 'save-text',
   COINS: 'coins',
   GEMS: 'gems',
+  ELSEWHERE: 'elsewhere',
 } as const;

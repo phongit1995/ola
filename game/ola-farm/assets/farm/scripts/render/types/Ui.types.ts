@@ -8,6 +8,7 @@ export interface ButtonOptions {
   icon?: string;
   enabled?: boolean;
   variant?: ButtonVariant;
+  fontSize?: number;
 }
 
 /** Widget edges in design units; set both opposite edges to stretch. Centers are offsets from the parent center. */

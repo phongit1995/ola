@@ -8,7 +8,6 @@ const UI_PREFAB_PATHS = Object.freeze({
   LoadingScreen: 'prefabs/ui/LoadingScreen.prefab',
   Shop: 'prefabs/ui/Shop.prefab',
   ShopCard: 'prefabs/ui/ShopCard.prefab',
-  FactoryDialogFrame: 'prefabs/ui/FactoryDialogFrame.prefab',
   FactoryBody: 'prefabs/ui/FactoryBody.prefab',
   FactoryQueueSlot: 'prefabs/ui/FactoryQueueSlot.prefab',
   RecipeChoice: 'prefabs/ui/RecipeChoice.prefab',

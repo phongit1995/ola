@@ -1,6 +1,8 @@
 import { instantiate } from 'cc';
 import { InventoryBodyView } from './InventoryBodyView';
 import { fitLine, goldenIsland, saleLayout, softButton, softFace } from './SoftUi';
+import { SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
+import { shortSaleRow, shortSaleRows } from './InventoryLayout';
 import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import { PANEL_MUTED } from '../shared/PanelPalette.constants';
@@ -37,43 +39,97 @@ export const salePanel: PanelDefinition = {
     const count = game.quantity(item.key),
       quantity = Math.min(count, Math.max(1, state.saleQuantity));
     state.saleQuantity = quantity;
-    // A short landscape window puts "Tối đa" beside the stepper so the stack still fits above the buttons.
+    // A short landscape window puts the text beside the picture and "Tối đa" beside the stepper; what is left above
+    // the button spreads over the three rows.
     const top = h / 2,
-      short = layout.short,
-      stepperX = short ? -90 : 0,
-      stepperY = top - (short ? 206 : 244);
-    ui.item(card, `assets/sprites/${item.image}.png`, 0, (top - (short ? 92 : 108)) * u, (short ? 48 : 72) * u);
-    ui.text(card, 'SaleItem', item.name, 0, (top - (short ? 136 : 166)) * u, contentWidth * u, 28 * u, 20 * u, ink);
-    ui.text(
-      card,
-      'SaleStock',
-      t('sell.stockAndPrice', { count: format(count), price: format(item.sellPrice) }),
-      0,
-      (top - (short ? 160 : 192)) * u,
-      contentWidth * u,
-      20 * u,
-      13 * u,
-      PANEL_MUTED
+      short = h < SHORT_SALE.below,
+      rows = short
+        ? shortSaleRows(h)
+        : { text: true, image: 108, imageSize: 72, name: 166, stock: 192, stepper: 244, reward: 352 },
+      row = short
+        ? shortSaleRow(contentWidth)
+        : { button: SALE_ROW.button, amount: SALE_ROW.amount, max: 180, step: 82, stepperX: 0, maxX: 0 },
+      textX = short ? SHORT_SALE.textX : 0,
+      textWidth = short ? contentWidth - SHORT_SALE.textX * 2 : contentWidth,
+      stepperX = row.stepperX,
+      stepperY = top - rows.stepper;
+    if (rows.text) {
+      ui.item(
+        card,
+        `assets/sprites/${item.image}.png`,
+        // Never past the left end of the rows below.
+        short ? Math.max(SHORT_SALE.imageX, (rows.imageSize - contentWidth) / 2) * u : 0,
+        (top - rows.image) * u,
+        rows.imageSize * u
+      );
+      fitLine(
+        ui.text(
+          card,
+          'SaleItem',
+          item.name,
+          textX * u,
+          (top - rows.name) * u,
+          textWidth * u,
+          (short ? 24 : 28) * u,
+          20 * u,
+          ink
+        )
+      );
+      fitLine(
+        ui.text(
+          card,
+          'SaleStock',
+          t('sell.stockAndPrice', { count: format(count), price: format(item.sellPrice) }),
+          textX * u,
+          (top - rows.stock) * u,
+          textWidth * u,
+          20 * u,
+          13 * u,
+          PANEL_MUTED
+        )
+      );
+    }
+    softFace(
+      ctx,
+      ui.node(card, 'SaleQuantityBox', stepperX * u, stepperY * u, row.amount * u, 44 * u),
+      'material',
+      row.amount,
+      44,
+      u
     );
-    softFace(ctx, ui.node(card, 'SaleQuantityBox', stepperX * u, stepperY * u, 96 * u, 44 * u), 'material', 96, 44, u);
-    ui.text(card, 'SaleQuantity', format(quantity), stepperX * u, stepperY * u, 90 * u, 36 * u, 20 * u, ink);
+    fitLine(
+      ui.text(
+        card,
+        'SaleQuantity',
+        format(quantity),
+        stepperX * u,
+        stepperY * u,
+        (row.amount - 6) * u,
+        36 * u,
+        20 * u,
+        ink
+      )
+    );
     const change = (next: number): void => {
       state.saleQuantity = Math.max(1, Math.min(count, next));
       ctx.render();
     };
     for (const [id, title, dx, next, enabled] of [
-      ['sale-minus', '−', -82, quantity - 1, quantity > 1],
-      ['sale-plus', '+', 82, quantity + 1, quantity < count],
+      ['sale-minus', '−', -row.step, quantity - 1, quantity > 1],
+      ['sale-plus', '+', row.step, quantity + 1, quantity < count],
     ] as const)
-      softButton(ctx, card, id, title, stepperX + dx, stepperY, 52, 44, () => change(next), { enabled, size: 22 });
+      softButton(ctx, card, id, title, stepperX + dx, stepperY, row.button, 44, () => change(next), {
+        enabled,
+        size: 22,
+      });
     softButton(
       ctx,
       card,
       'sale-max',
       t('sell.max', { count: format(count) }),
-      short ? 130 : 0,
+      row.maxX,
       short ? stepperY : top - 300,
-      short ? 150 : 180,
+      row.max,
       44,
       () => change(count),
       { enabled: quantity < count }
@@ -83,7 +139,7 @@ export const salePanel: PanelDefinition = {
       'SaleReward',
       t('sell.receive', { coins: format(quantity * item.sellPrice) }),
       0,
-      (top - (short ? 250 : 352)) * u,
+      (top - rows.reward) * u,
       contentWidth * u,
       28 * u,
       20 * u,

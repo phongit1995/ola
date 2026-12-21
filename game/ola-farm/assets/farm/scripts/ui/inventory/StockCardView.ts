@@ -3,7 +3,6 @@ import type { StockItem } from '../../core/types/ItemTypes';
 import { format } from '../../core/Format';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
-import { fitProductionTarget } from '../shared/ProductionTouch';
 import { legacyIcon } from '../../render/Icons';
 import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
 
@@ -65,6 +64,5 @@ export class StockCardView extends AuthoredUiView {
       unit,
       count > 0 ? PANEL_BROWN : PANEL_MUTED
     );
-    fitProductionTarget(this.node, ctx.app.width);
   }
 }

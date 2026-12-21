@@ -18,13 +18,14 @@ import type { AppFacade, OpenOptions } from './AppFacade.types';
 import type { PanelView } from './PanelView.types';
 import { DialogShellView } from './DialogShellView';
 import { LandPurchaseView } from '../land/LandPurchaseView';
-import type { PanelContext, PanelState } from './PanelContext.types';
+import type { FooterOptions, PanelContext, PanelState } from './PanelContext.types';
 import { PANELS } from '../panels/index';
 import { factoryLayout } from '../production/FactoryLayout';
 import { livestockLayout } from '../livestock/LivestockLayout';
 import { inventoryLayout } from '../inventory/InventoryLayout';
 import { fitProductionTargets, productionTargetSize } from './ProductionTouch';
-import { AUTHORED_BODIES } from './PanelHost.constants';
+import { BACK_TITLE_MARGIN, CSS_CHROME_SCALE } from './DialogShellView.constants';
+import { AUTHORED_BODIES, FOOTER_BOTTOM, FOOTER_GAP, FOOTER_INSET } from './PanelHost.constants';
 
 const { ccclass } = _decorator;
 
@@ -56,6 +57,8 @@ export class PanelHost extends Component implements PanelState {
   card!: Node;
   width = 900;
   height = 600;
+  /** Screen width in the units the open dialog is laid out in; sizes its touch targets. */
+  private unitsAcross = 0;
   /** True only while a close animation would run; kept for the debug API. */
   readonly closing = false;
 
@@ -160,12 +163,14 @@ export class PanelHost extends Component implements PanelState {
 
   refresh(force = false): void {
     if (!this.view) return;
-    if (this.frameWidth !== cocosView.getFrameSize().width || this.app.game !== this.renderedGame) force = true;
+    const resized = this.frameWidth !== cocosView.getFrameSize().width;
+    if (resized || this.app.game !== this.renderedGame) force = true;
     for (const update of this.timers) update();
     const hash = this.snapshot();
     if (force || hash !== this.hash) {
       this.hash = hash;
-      if (this.view !== 'save-text') this.render();
+      // Redrawing takes the focus out of the text field.
+      if (this.view !== 'save-text' || resized) this.render();
     }
   }
 
@@ -272,14 +277,11 @@ export class PanelHost extends Component implements PanelState {
     this.card = shell.card;
     if (this.renderedBodyView !== view || !AUTHORED_BODIES.has(view)) ui.clear(shell.body);
     this.renderedBodyView = view;
-    this.width = Math.min(shell.authoredWidth, app.width - shell.marginX);
-    this.height = Math.min(shell.authoredHeight, app.height - shell.marginY);
-    // The warehouse and its two sale dialogs share one frame and size so moving between them never jumps.
-    // The KEN exchange form shares the same frame, sized like the warehouse.
+    // The warehouse and its two sale dialogs share one size so moving between them never jumps.
+    // The KEN exchange form is sized like the warehouse.
     const warehouse =
       view === 'inventory' || view === 'inventory-item' || view === 'inventory-sales' || view === 'gems';
     const responsive = view === 'factory' || view === 'livestock' || warehouse;
-    const building = responsive || view === 'industry';
     const frame = cocosView.getFrameSize();
     const responsiveLayout = responsive
       ? (view === 'livestock' ? livestockLayout : warehouse ? inventoryLayout : factoryLayout)(
@@ -288,19 +290,20 @@ export class PanelHost extends Component implements PanelState {
           frame.height
         )
       : null;
-    // Unbuilt-building details retain their compact large-screen scale.
-    const buildingScale = view === 'industry' && Math.min(frame.width, frame.height) >= 600 ? 0.8 : 1;
-    if (building) {
-      this.width = Math.min(shell.buildingMaxWidth, app.width - shell.marginX);
-      this.height = Math.min(shell.buildingMaxHeight, app.height - shell.marginY);
-      if (responsiveLayout) {
-        this.width = responsiveLayout.width * responsiveLayout.unit;
-        this.height = responsiveLayout.height * responsiveLayout.unit;
-      }
+    // Every dialog has the same frame, title and close button on screen. Panels laid out in CSS pixels scale only that
+    // chrome; the others are laid out in the authored units of the chrome and scale as a whole.
+    const chrome = (app.width / Math.max(1, frame.width)) * CSS_CHROME_SCALE;
+    this.unitsAcross = responsiveLayout ? app.width : app.width / chrome;
+    if (responsiveLayout) {
+      this.width = responsiveLayout.width * responsiveLayout.unit;
+      this.height = responsiveLayout.height * responsiveLayout.unit;
+    } else {
+      const { width = shell.authoredWidth, height = shell.authoredHeight } = PANELS[view].size ?? {};
+      this.width = Math.min(width, this.unitsAcross - shell.marginX);
+      this.height = Math.min(height, app.height / chrome - shell.marginY);
     }
     ui.theme = 'island';
     try {
-      const header = responsiveLayout?.header ?? null;
       const definition = PANELS[view],
         ctx = this.context();
       const title = typeof definition.title === 'function' ? definition.title(ctx) : definition.title;
@@ -309,28 +312,19 @@ export class PanelHost extends Component implements PanelState {
         height: this.height,
         screenWidth: app.width,
         screenHeight: app.height,
-        unit: app.width / Math.max(1, frame.width),
-        // The warehouse reuses the factory frame: title on the ear, close button on the right edge.
-        kind:
-          view === 'factory' || warehouse
-            ? 'factory'
-            : view === 'livestock'
-              ? 'livestock'
-              : building
-                ? 'building'
-                : 'window',
-        scale: buildingScale,
-        header,
+        chrome: responsiveLayout ? chrome : 1,
+        scale: responsiveLayout ? 1 : chrome,
         title,
+        titleMargin: definition.back ? BACK_TITLE_MARGIN / CSS_CHROME_SCALE : 0,
       });
-      shell.activeCloseButton.off(Button.EventType.CLICK);
-      ui.bindButton(shell.activeCloseButton, 'close-panel', () => {
+      shell.closeButton.off(Button.EventType.CLICK);
+      ui.bindButton(shell.closeButton, 'close-panel', () => {
         if (view === 'welcome') app.act({ type: 'dismissGuide' }, 'Click 1', () => app.close());
         else if (view === 'restart-confirm') app.open('pause');
         else app.close();
       });
       definition.render(ctx);
-      if (!responsive) fitProductionTargets(this.card, app.width);
+      if (!responsive) fitProductionTargets(this.card, this.unitsAcross);
       this.frameWidth = cocosView.getFrameSize().width;
     } finally {
       ui.theme = 'farm';
@@ -362,8 +356,8 @@ export class PanelHost extends Component implements PanelState {
       height: this.height,
       canAct: app.session.canAct,
       speed: app.session.speed,
-      list: height => host.list(height),
-      footer: (id, title, action, left) => host.footer(id, title, action, left),
+      list: (height, aboveFooter) => host.list(height, aboveFooter),
+      footer: (id, title, action, options) => host.footer(id, title, action, options),
       timer: update => {
         host.timers.push(update);
         update();
@@ -375,30 +369,31 @@ export class PanelHost extends Component implements PanelState {
     };
   }
 
-  private list(contentHeight: number): Node {
-    const touch = productionTargetSize(this.app.width),
+  private list(contentHeight: number, aboveFooter = false): Node {
+    const touch = productionTargetSize(this.unitsAcross),
       top = this.height / 2 - 110,
-      bottom = -this.height / 2 + touch + 28;
+      bottom = -this.height / 2 + FOOTER_BOTTOM + (aboveFooter ? touch + FOOTER_GAP : 0);
     const result = this.app.ui.scroll(this.dialogInstance!.body, this.width - 80, top - bottom, contentHeight);
     result.scroll.node.setPosition(0, (top + bottom) / 2);
     this.scroll = result.scroll;
     return result.content;
   }
 
-  private footer(id: string, title: string, action: () => void, left?: boolean): void {
-    const x = left === undefined ? 0 : (left ? -1 : 1) * this.width * 0.235;
-    const variant = /^(focus-|inventory-sales|show-json)/.test(id) ? 'blue' : 'green';
-    const touch = productionTargetSize(this.app.width);
+  private footer(id: string, title: string, action: () => void, options: FooterOptions = {}): void {
+    const { side, enabled, quiet } = options,
+      row = this.width - FOOTER_INSET * 2,
+      width = side ? (row - FOOTER_GAP) / 2 : row,
+      touch = productionTargetSize(this.unitsAcross);
     this.app.ui.button(
       this.dialogInstance!.body,
       id,
       title,
-      x,
-      -this.height / 2 + touch / 2 + 14,
-      left === undefined ? this.width - 130 : this.width * 0.42,
+      side ? ((side === 'left' ? -1 : 1) * (row - width)) / 2 : 0,
+      -this.height / 2 + FOOTER_BOTTOM + touch / 2,
+      width,
       touch,
       action,
-      { variant }
+      { enabled, variant: quiet ? 'blue' : 'green' }
     );
   }
 }

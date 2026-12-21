@@ -3,11 +3,11 @@ export const FACTORY_LAYOUT = {
   splitMaxHeight: 500,
   width: 560,
   splitWidth: 620,
-  height: 480,
-  splitHeight: 340,
+  height: 490,
+  splitHeight: 350,
   screenMargin: 24,
-  padding: 18,
-  footerBottom: 30,
+  padding: 28,
+  footerBottom: 40,
 } as const;
 
 /** Queue slots in CSS pixels; the row scrolls sideways when they do not all fit. */
@@ -18,5 +18,5 @@ export const QUEUE_SLOT_SIZE = 64,
   /** Diamond price button under each queued job. */
   QUEUE_BOOST_HEIGHT = 26,
   QUEUE_BOOST_GAP = 4,
-  /** CSS pixels from the dialog's top edge to the queue row, just under the title ear. */
+  /** CSS pixels from the dialog's top edge to the queue row, just under the title band. */
   QUEUE_ROW_TOP = 60;

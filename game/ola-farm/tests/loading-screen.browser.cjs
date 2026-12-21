@@ -8,9 +8,11 @@ const skinUuid = asset('farm/bundles/farm-town-ui/manifest.json');
 const farmUuid = asset('farm/scenes/Farm.scene');
 const loadingUuid = asset('farm/scenes/Loading.scene');
 const index = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../assets/resources/ported/asset-index.json'), 'utf8'));
-const audioSource = 'assets/audio/Thua.wav';
-const audioUuid = asset('resources/' + index[audioSource] + '.wav');
-const total = Object.keys(index).length;
+// Sounds load after the farm opens, so the counter covers everything else and the midpoint gate holds an image.
+const required = Object.keys(index).filter(source => !source.endsWith('.wav'));
+const gatedSource = required.find(source => source.endsWith('.png'));
+const gatedUuid = asset('resources/' + index[gatedSource] + '.png');
+const total = required.length;
 const matches = (url, uuid, extension) => url.includes(uuid) && new URL(url).pathname.endsWith(extension);
 
 function builtFarmRequest() {
@@ -100,8 +102,8 @@ async function inspect(page) {
     const rect = node => { const r = node.getComponent(cc.UITransform).getBoundingBoxToWorld(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
     const labels = loading?.getComponentsInChildren(cc.Label) ?? [];
     const renderers = loading ? [...loading.getComponentsInChildren(cc.Sprite), ...loading.getComponentsInChildren(cc.Graphics)] : [];
-    const entries = Object.keys(art.index);
-    const loaded = entries.filter(source => source.endsWith('.png') ? art.textures.has(source) : source.endsWith('.wav') ? art.audio.has(source) : source.endsWith('.ttf') ? !!art.font : false);
+    const entries = Object.keys(art.index).filter(source => !source.endsWith('.wav'));
+    const loaded = entries.filter(source => source.endsWith('.png') ? art.textures.has(source) : source.endsWith('.ttf') ? !!art.font : false);
     return {
       scene: scene.name, loadingCanvas: !!canvas, gameApp: !!app, farmCanvas: !!scene.getChildByName('Canvas'),
       loading: !!loading?.activeInHierarchy, initialized: !!app?.initialized, session: !!app?.session, debug: !!globalThis.farmCocos,
@@ -183,7 +185,7 @@ async function contextFor(browser, width, height) {
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
-  assert.equal(total, 201, 'the counter represents the actual legacy asset index');
+  assert.equal(total, 192, 'the counter represents the legacy asset index without its nine sounds');
   const external = process.env.COCOS_TEST_URL;
   const farmRequest = external ? { id: farmUuid, packed: false } : builtFarmRequest();
   const onlyError = process.env.COCOS_LOADING_CASE === 'error';
@@ -226,7 +228,7 @@ async function contextFor(browser, width, height) {
               await route.continue();
               return;
             }
-            const hold = matches(url, indexUuid, '.json') ? early : matches(url, audioUuid, '.wav') ? middle : matches(url, skinUuid, '.json') ? skin : matches(url, farmRequest.id, '.json') ? farm : null;
+            const hold = matches(url, indexUuid, '.json') ? early : matches(url, gatedUuid, '.png') ? middle : matches(url, skinUuid, '.json') ? skin : matches(url, farmRequest.id, '.json') ? farm : null;
             if (hold === early) enteredLoading = true;
             if (hold === farm && !enteredLoading) rejectStartup(Error('Farm.scene was requested before Loading.scene initialized; refresh the configured entry scene'));
             if (hold) { console.log(`GATE ${width}x${height}: ${url}`); requests.push(url); hold.arrived(url); await hold.released; }
@@ -249,7 +251,7 @@ async function contextFor(browser, width, height) {
           await page.setViewportSize({ width, height }); await sizing(page, false, width, height);
           early.release();
 
-          await within(Promise.race([middle.requested, startupError]), 'No native ported audio request reached the midpoint gate');
+          await within(Promise.race([middle.requested, startupError]), 'No native ported image request reached the midpoint gate');
           await page.waitForFunction(total => {
             const node = testLoadingController.screen.node, label = node?.getComponentsInChildren(testCc.Label).find(label => label.node.name === 'ProgressText');
             const match = label?.string.replace(/\s/g, '').match(/(\d+)\/(\d+)/);
@@ -257,7 +259,7 @@ async function contextFor(browser, width, height) {
           }, total, { timeout: 120000 });
           const during = await inspect(page); covered(during);
           assert.equal(during.portedLoaded, total - 1);
-          assert.deepEqual(during.missingPorted, [audioSource]);
+          assert.deepEqual(during.missingPorted, [gatedSource]);
           await page.locator('#GameCanvas').screenshot({ path: path.join(out, `ported-${width}x${height}.png`) });
           middle.release();
 
@@ -300,7 +302,7 @@ async function contextFor(browser, width, height) {
           assert.deepEqual(handoff[0], { event: 'before', scene: 'Farm', loadingCanvas: true, loadingActive: true, screenActive: true, persistent: true, writes: 0 }, 'the real persistent LoadingCanvas covers the handoff before GameApp boots');
           assert.equal(handoff[1].event, 'after'); assert.equal(handoff[1].initialized, true); assert.equal(handoff[1].sharedArt, true);
           if (farmRequest.packed) assert.equal(ready.farmPreloadCalls, 1, 'Loading forwards exactly one real Farm preload');
-          for (const [uuid, extension] of [[indexUuid, '.json'], [audioUuid, '.wav'], [skinUuid, '.json'], [farmRequest.id, '.json']]) {
+          for (const [uuid, extension] of [[indexUuid, '.json'], [gatedUuid, '.png'], [skinUuid, '.json'], [farmRequest.id, '.json']]) {
             assert.equal(requests.filter(url => matches(url, uuid, extension)).length, 1, 'Loading to Farm does not download or initialize the same gated asset again');
           }
           assert.ok(ready.writes.length > 0, 'the completed boot persists its fresh session');
@@ -313,7 +315,7 @@ async function contextFor(browser, width, height) {
           assert.deepEqual(events.errors, []);
           results.push({ width, height, requests, start, rotated, during, finishing, preloading, ready, passed: true });
           saveResults();
-          console.log(`PASS ${width}x${height}: real Loading.scene, native screen, resize/input, 200/201, skins, Farm preload and persistent handoff`);
+          console.log(`PASS ${width}x${height}: real Loading.scene, native screen, resize/input, 191/192, skins, Farm preload and persistent handoff`);
         } catch (error) { await failureEvidence(page, `${width}x${height}`, error, pending); throw error; }
         finally {
           early.release(); middle.release(); skin.release(); farm.release();
@@ -344,7 +346,9 @@ async function contextFor(browser, width, height) {
           assert.ok(failedRequests > 0, 'a real required skin asset request failed');
           assert.equal(failure.portedLoaded, total);
           assert.equal(failure.skins.town, false);
-          await inputWhileCovered(page);
+          // An app's WebView has no reload button, so the page itself must offer one above the stopped screen.
+          assert.equal(await page.locator('#FarmNotice.open #FarmNoticeReload').isVisible(), true);
+          assert.equal(await page.locator('#FarmNoticeWait').isVisible(), false);
           await page.waitForTimeout(300);
           covered(await inspect(page));
           await page.locator('#GameCanvas').screenshot({ path: path.join(out, 'error-393x585.png') });

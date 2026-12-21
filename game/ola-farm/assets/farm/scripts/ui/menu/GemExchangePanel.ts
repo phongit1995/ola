@@ -5,6 +5,7 @@ import { PANEL_ERROR, PANEL_MUTED } from '../shared/PanelPalette.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { fitLine, goldenIsland, saleLayout, softButton, softFace } from '../inventory/SoftUi';
 import { t } from '../../core/i18n/I18n';
+import { SHORT_GEMS } from './GemExchangePanel.constants';
 
 /** Digits the player typed, read as whole KEN; anything else is ignored. */
 function typedKen(text: string): number {
@@ -37,68 +38,83 @@ export const gemsPanel: PanelDefinition = {
       kenCoin = (parent: Node, x: number, y: number, size: number, name: string) =>
         art.plot(parent, 'ken', x * u, y * u, size * u, size * u, name);
 
-    fitLine(ui.text(card, 'GemRule', t('gems.rule'), 0, (top - 50) * u, cw * u, 18 * u, 12 * u, PANEL_MUTED));
+    // A short screen puts the quick amounts beside the field and drops the lines that only explain.
+    const stacked = short && cw < SHORT_GEMS.rowWidth && h >= SHORT_GEMS.height + SHORT_GEMS.chipsRow,
+      bare = h < SHORT_GEMS.height,
+      extra = stacked ? SHORT_GEMS.chipsRow : bare ? -SHORT_GEMS.walletsRow : 0,
+      gap = short ? Math.max(0, (h - (bare ? SHORT_GEMS.bareHeight : SHORT_GEMS.height + extra)) / 4) : 0;
+    if (!short)
+      fitLine(ui.text(card, 'GemRule', t('gems.rule'), 0, (top - 72) * u, cw * u, 18 * u, 12 * u, PANEL_MUTED));
 
     // From the KEN wallet → to the diamond wallet.
-    const walletY = top - (short ? 86 : 94),
-      walletH = short ? 50 : 60,
+    const walletY = top - (short ? SHORT_GEMS.wallets + gap : 120),
+      walletH = short ? 44 : 60,
       arrow = 34,
       walletW = (cw - arrow) / 2;
     for (const [side, title, value] of [
       [-1, t('gems.fromKen'), ken === null ? '—' : format(ken)],
       [1, t('gems.toGems'), format(s.diamonds)],
     ] as const) {
+      if (bare) break;
       const x = (side * (walletW + arrow)) / 2,
         box = ui.node(card, side < 0 ? 'FromKen' : 'ToGems', x * u, walletY * u, walletW * u, walletH * u);
       softFace(ctx, box, 'material', walletW, walletH, u);
-      const textX = 14;
+      const textX = 17;
       if (side < 0) kenCoin(box, -walletW / 2 + 22, 0, 28, 'KenCoin');
       else gem(box, -walletW / 2 + 22, 0, 30, 'Gem');
-      fitLine(ui.text(box, 'Label', title, textX * u, 10 * u, (walletW - 16 - textX) * u, 16 * u, 11 * u, PANEL_MUTED));
-      fitLine(ui.text(box, 'Value', value, textX * u, -9 * u, (walletW - 16 - textX) * u, 22 * u, 18 * u, ink));
+      fitLine(
+        ui.text(box, 'Label', title, textX * u, 10 * u, (walletW - 12 - textX * 2) * u, 16 * u, 11 * u, PANEL_MUTED)
+      );
+      fitLine(ui.text(box, 'Value', value, textX * u, -9 * u, (walletW - 12 - textX * 2) * u, 22 * u, 18 * u, ink));
     }
-    ui.text(card, 'TransferArrow', '→', 0, walletY * u, arrow * u, 30 * u, 24 * u, PANEL_MUTED);
+    if (!bare) ui.text(card, 'TransferArrow', '→', 0, walletY * u, arrow * u, 30 * u, 24 * u, PANEL_MUTED);
 
     // The KEN to transfer: typed, or picked from the quick amounts.
-    const captionY = walletY - walletH / 2 - (short ? 14 : 20),
-      inputY = captionY - (short ? 26 : 30),
-      inputH = short ? 38 : 44;
-    fitLine(ui.text(card, 'KenCaption', t('gems.amountCaption'), 0, captionY * u, cw * u, 18 * u, 13 * u, PANEL_MUTED));
-    const field = ui.node(card, 'ken-amount', 0, inputY * u, cw * u, inputH * u);
-    softFace(ctx, field, 'info', cw, inputH, u);
-    // Attach EditBox while the node is inactive so it adopts these labels instead of creating its own defaults.
-    field.active = false;
-    const edit = field.addComponent(EditBox);
-    edit.textLabel = ui.text(field, 'InputLabel', '', 0, 0, (cw - 24) * u, (inputH - 8) * u, 20 * u, ink);
-    edit.placeholderLabel = ui.text(
-      field,
-      'Placeholder',
-      t('gems.placeholder'),
-      0,
-      0,
-      (cw - 24) * u,
-      (inputH - 8) * u,
-      16 * u,
-      PANEL_MUTED
+    const captionY = walletY - walletH / 2 - 18,
+      inputY = short ? top - SHORT_GEMS.amount - (bare ? extra : 0) - gap * 2 : captionY - 32,
+      inputH = 44,
+      inputW = short && !stacked ? cw * SHORT_GEMS.fieldShare : cw,
+      inputX = (inputW - cw) / 2;
+    if (!short)
+      fitLine(
+        ui.text(card, 'KenCaption', t('gems.amountCaption'), 0, captionY * u, cw * u, 18 * u, 13 * u, PANEL_MUTED)
+      );
+    const field = ui.node(card, 'ken-amount', inputX * u, inputY * u, inputW * u, inputH * u);
+    softFace(ctx, field, 'info', inputW, inputH, u);
+    // EditBox stretches its text over its whole node, so in a narrow field that node starts after the coin.
+    const coinRoom = inputW < SHORT_GEMS.narrowField ? SHORT_GEMS.coinRoom : 0,
+      typedW = inputW - coinRoom,
+      typed = ui.node(field, 'Typed', (coinRoom / 2) * u, 0, typedW * u, inputH * u);
+    const edit = ui.textField(
+      typed,
+      ui.text(typed, 'InputLabel', '', 0, 0, (typedW - 24) * u, (inputH - 8) * u, 20 * u, ink),
+      ui.text(
+        typed,
+        'Placeholder',
+        t('gems.placeholder'),
+        0,
+        0,
+        (typedW - 24) * u,
+        (inputH - 8) * u,
+        16 * u,
+        PANEL_MUTED
+      )
     );
-    // EditBox places its labels by their top-left corner and stretches them over the field; centre the text inside.
-    for (const label of [edit.textLabel, edit.placeholderLabel]) {
-      label.node.getComponent(UITransform)!.setAnchorPoint(0, 1);
-      label.horizontalAlign = Label.HorizontalAlign.CENTER;
-      label.verticalAlign = Label.VerticalAlign.CENTER;
-    }
     edit.inputMode = EditBox.InputMode.NUMERIC;
     edit.maxLength = 11;
     edit.string = gems ? format(gems * rate) : '';
-    kenCoin(field, -cw / 2 + 24, 0, 26, 'KenCoin');
-    field.active = true;
+    kenCoin(field, -inputW / 2 + 24, 0, 26, 'KenCoin');
+    typed.active = true;
 
-    const chipsY = inputY - inputH / 2 - (short ? 22 : 26),
+    const chipsY = stacked ? inputY - extra : short ? inputY : inputY - inputH / 2 - 30,
+      chipsW = short && !stacked ? cw - inputW - 6 : cw,
       chips = [
-        ...exchange.packs.map(pack => ({ id: 'ken-chip-' + pack, gems: pack })),
+        ...exchange.packs
+          .slice(0, Math.max(0, Math.floor((chipsW + 6) / (SHORT_GEMS.minChip + 6)) - 1))
+          .map(pack => ({ id: 'ken-chip-' + pack, gems: pack })),
         { id: 'ken-chip-all', gems: -1 },
       ],
-      chipW = (cw - 6 * (chips.length - 1)) / chips.length;
+      chipW = (chipsW - 6 * (chips.length - 1)) / chips.length;
     chips.forEach((chip, i) => {
       const all = chip.gems < 0,
         value = all ? (maxGems ?? 0) : chip.gems,
@@ -108,10 +124,10 @@ export const gemsPanel: PanelDefinition = {
         card,
         chip.id,
         all ? t('common.all') : format(value * rate),
-        (i - (chips.length - 1) / 2) * (chipW + 6),
+        (cw - chipsW) / 2 + (i - (chips.length - 1) / 2) * (chipW + 6),
         chipsY,
         chipW,
-        short ? 32 : 36,
+        44,
         () => {
           state.gemAmount = value;
           ctx.render();
@@ -121,12 +137,22 @@ export const gemsPanel: PanelDefinition = {
     });
 
     // What the transfer gives, and whether the balance covers it.
-    const receiveY = chipsY - (short ? 36 : 48),
+    const receiveY = short ? top - SHORT_GEMS.receive - extra - gap * 3 : chipsY - 48,
       receive = ui.text(card, 'GemReceive', '', 0, receiveY * u, (cw - 40) * u, 26 * u, 18 * u, ink),
       receiveGem = gem(card, 0, receiveY, 26, 'ReceiveGem');
     receive.enableWrapText = false;
     receive.overflow = Label.Overflow.NONE;
-    const note = ui.text(card, 'GemNote', '', 0, (receiveY - 26) * u, cw * u, 18 * u, 12 * u, PANEL_MUTED);
+    const note = ui.text(
+      card,
+      'GemNote',
+      '',
+      0,
+      (receiveY - (short ? 20 : 26)) * u,
+      cw * u,
+      18 * u,
+      12 * u,
+      PANEL_MUTED
+    );
     fitLine(note);
     const describe = (amount: number): void => {
       const cost = amount * rate,
@@ -155,7 +181,8 @@ export const gemsPanel: PanelDefinition = {
     edit.node.on(EditBox.EventType.TEXT_CHANGED, () => describe(Math.floor(typedKen(edit.string) / rate)));
     edit.node.on(EditBox.EventType.EDITING_DID_ENDED, () => {
       state.gemAmount = Math.min(99_999, Math.floor(typedKen(edit.string) / rate));
-      ctx.render();
+      // Removing the focused field also ends the editing; a redraw is then already under way.
+      if (edit.node.activeInHierarchy && state.view === 'gems') ctx.render();
     });
 
     const cost = gems * rate,

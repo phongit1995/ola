@@ -30,6 +30,7 @@ import { applyDesignResolution } from '../layout/Layout';
 import { claimPreparedFarm } from './PreparedFarm';
 import { accountStorage } from '../../core/AccountStorage';
 import { olaKen, olaReady, onOlaKen } from '../services/OlaBridge';
+import type { ImportTicket } from '../../core/types/SaveTypes';
 import { downloadJson, pickJsonFile } from '../services/SaveFiles';
 import { FarmGame } from '../../core/FarmGame';
 import { machineSites, penBuildingId, penDefinition } from '../../core/FarmCatalog';
@@ -185,11 +186,18 @@ export class GameApp extends Component implements AppFacade {
       this.finishArrangement();
       this.audio.pauseMusic();
       this.refresh();
-      this.panels.refresh(true);
+      // The welcome screen closes with a saved action, so it would hold the player; go where saving can be retried.
+      if (this.panels.view === 'welcome' || this.panels.view === 'elsewhere') this.open('help');
+      else this.panels.refresh(true);
+    });
+    this.session.on('displaced', () => {
+      this.finishArrangement();
+      this.open('elsewhere');
     });
     this.session.on('replaced', () => {
       this.map?.cancelGesture();
       this.finishArrangement();
+      if (this.panels?.view === 'elsewhere') this.panels.hide();
       // A farm without machines has nothing for the production navigation to point at.
       if (this.panels && !this.game.state.machines.length) this.panels.resetProductionNavigation();
     });
@@ -202,8 +210,14 @@ export class GameApp extends Component implements AppFacade {
       this.toast(t('save.corrupt'));
     } else {
       this.session.save();
-      if (this.session.storageFailed) this.open('help');
-      else if (!this.game.state.guideDismissed) this.open('welcome');
+      if (this.session.storageFailed) {
+        this.open('help');
+        // It may have failed while the session was built, before anything here could listen.
+        this.toast(t('save.failed'));
+      } else {
+        if (!this.game.state.guideDismissed) this.open('welcome');
+        if (this.session.restoredBackup) this.toast(t('save.restoredBackup'));
+      }
     }
     if (DEBUG) installDebugApi(this);
     // The diamond panel shows the KEN balance; redraw it when the host reports a new one.
@@ -403,6 +417,8 @@ export class GameApp extends Component implements AppFacade {
     this.closeCell();
     this.audio.sfx();
     if (view === 'pause') this.session.enterMenu();
+    // Any save on the way here can find the farm taken over; that notice must not end up underneath.
+    if (this.session.displaced) view = 'elsewhere';
     this.panels.show(view);
     if (view === 'factory')
       this.map.selectedMachine = this.game.state.machines.find(m => m.id === this.panels.machineId)?.buildingId ?? null;
@@ -417,6 +433,11 @@ export class GameApp extends Component implements AppFacade {
     if (this.map.movement.active) {
       this.finishArrangement();
       return;
+    }
+    if (this.session.displaced) {
+      // Leaving the notice by any way plays here, so the farm never stays stopped without a reason on screen.
+      if (this.panels.view !== 'elsewhere') return this.open('elsewhere');
+      if (!this.session.takeOver()) return;
     }
     this.closeCell();
     this.panels.close(() => {
@@ -492,6 +513,7 @@ export class GameApp extends Component implements AppFacade {
 
   toggleAudio(kind: AudioKind): void {
     const on = this.session.toggleAudio(kind);
+    if (on) this.audio.retryMissing();
     if (kind === 'music' && !on) this.audio.stopMusic();
     this.audio.sfx();
     this.panels.refresh(true);
@@ -519,17 +541,39 @@ export class GameApp extends Component implements AppFacade {
   }
 
   importSave(): void {
-    const opened = pickJsonFile(
-      text => this.importText(text),
-      () => this.toast(t('save.fileTooLarge'))
-    );
-    if (!opened) this.open('save-text', { saveText: '' });
+    // Notices another window right away instead of at the next autosave.
+    this.session.save();
+    if (this.session.displaced) return this.toast(t('save.importElsewhere'));
+    const failed = (error: unknown): void =>
+      this.toast(t('save.importFailed', { reason: (error as Error)?.message ?? '' }));
+    try {
+      const ticket = this.session.saver.ticket();
+      const opened = pickJsonFile(
+        text => this.importText(text, ticket),
+        () => this.toast(t('save.fileTooLarge')),
+        failed
+      );
+      if (!opened) this.open('save-text', { saveText: '' });
+    } catch (error) {
+      failed(error);
+    }
   }
 
-  importText(text: string): void {
+  importText(text: string, ticket?: ImportTicket): void {
     try {
-      this.session.importText(text);
+      // Reading a file takes time; the farm may have moved to another window since the player chose to replace it.
+      if (ticket && (this.session.displaced || !this.session.saver.stillAt(ticket))) {
+        this.session.save();
+        this.toast(t('save.importElsewhere'));
+        return;
+      }
+      const saved = this.session.importText(text);
       this.audio.stopMusic();
+      if (!saved) {
+        this.open('help');
+        this.toast(t('save.failed'));
+        return;
+      }
       this.close();
       this.map.focusHome();
       this.toast(t('save.restored'));

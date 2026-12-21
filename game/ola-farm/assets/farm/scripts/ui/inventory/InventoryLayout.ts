@@ -1,17 +1,14 @@
-import { buildingDialogHeader } from '../shared/BuildingDialogLayout';
-import { INVENTORY_LAYOUT } from './InventoryLayout.constants';
-import { CLOSE_SIDE_MARGIN } from '../production/FactoryDialogFrame.constants';
+import { INVENTORY_LAYOUT, SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
 
 /**
- * Warehouse window in CSS pixels, drawn in the factory frame: a wider split window on short landscape screens,
+ * Warehouse window in CSS pixels, sized like the factory: a wider split window on short landscape screens,
  * the same inner padding, and footer buttons inset from the border.
  */
 export function inventoryLayout(designWidth: number, frameWidth: number, frameHeight: number) {
   const L = INVENTORY_LAYOUT,
     unit = designWidth / Math.max(1, frameWidth),
     split = frameWidth >= L.splitMinWidth && frameHeight < L.splitMaxHeight;
-  // The close button sits outside the right border like the factory's; a narrow screen narrows the frame instead.
-  const width = Math.min(split ? L.splitWidth : L.width, frameWidth - CLOSE_SIDE_MARGIN * 2),
+  const width = Math.min(split ? L.splitWidth : L.width, frameWidth - L.screenMargin),
     height = Math.min(L.height, frameHeight - L.screenMargin),
     short = height < L.shortHeight;
   const contentWidth = width - L.padding * 2,
@@ -20,7 +17,6 @@ export function inventoryLayout(designWidth: number, frameWidth: number, frameHe
     gridTop = height / 2 - L.gridTop,
     gridBottom = -height / 2 + footerHeight,
     buttonY = -height / 2 + L.footerBottom + L.buttonHeight / 2;
-  const header = buildingDialogHeader(width, frameWidth);
   return {
     unit,
     width,
@@ -40,6 +36,56 @@ export function inventoryLayout(designWidth: number, frameWidth: number, frameHe
     hintY: buttonY + L.hintOffset,
     buttonY,
     buttonHeight: L.buttonHeight,
-    header,
+  };
+}
+
+/** Distances from the top of a short sale card to its rows; `text` is false when there is no room for the item. */
+export function shortSaleRows(height: number) {
+  const L = SHORT_SALE,
+    { tight, bare } = L;
+  if (height < tight.height) {
+    const gap = Math.max(0, (height - bare.height) / 3);
+    return {
+      text: false,
+      image: 0,
+      imageSize: 0,
+      name: 0,
+      stock: 0,
+      stepper: bare.stepper + gap,
+      reward: bare.reward + gap * 2,
+    };
+  }
+  const part = Math.min(1, (height - tight.height) / (L.height - tight.height)),
+    gap = Math.max(0, (height - L.height) / 3),
+    at = (low: number, normal: number): number => low + (normal - low) * part;
+  return {
+    text: true,
+    image: at(tight.image, L.image) + gap,
+    imageSize: at(tight.imageSize, L.imageSize),
+    name: at(tight.name, L.name) + gap,
+    stock: at(tight.stock, L.stock) + gap,
+    stepper: at(tight.stepper, L.stepper) + gap * 2,
+    reward: at(tight.reward, L.reward) + gap * 2.5,
+  };
+}
+
+/** Centres and widths of the amount row when "Tối đa" shares it. */
+export function shortSaleRow(contentWidth: number) {
+  const L = SALE_ROW;
+  if (contentWidth >= L.fullWidth)
+    return { button: L.button, amount: L.amount, max: L.max, step: 82, stepperX: -90, maxX: 130 };
+  const button = L.minButton,
+    gap = L.narrowGap,
+    rest = contentWidth - button * 2 - gap * 3,
+    amount = rest * L.amountShare,
+    max = rest - amount,
+    step = (amount + button) / 2 + gap;
+  return {
+    button,
+    amount,
+    max,
+    step,
+    stepperX: -contentWidth / 2 + button / 2 + step,
+    maxX: contentWidth / 2 - max / 2,
   };
 }

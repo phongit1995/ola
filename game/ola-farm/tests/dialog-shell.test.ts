@@ -30,68 +30,46 @@ test('DialogShell owns real authored native chrome, input shield and independent
     read('assets/farm/bundles/golden-island-ui/images/' + key + '.png.meta').subMetas.f9941.uuid;
   for (const [key, skin] of [
     ['window', 'window'],
-    ['factoryFrame', 'buildingWindow'],
-    ['livestockFrame', 'buildingWindow'],
+    ['inset', 'inset'],
   ]) {
-    const sprite = get(shell[key]);
-    assert.equal(sprite.__type__, 'cc.Sprite');
+    const sprite = get(shell[key])
+      ._components.map(get)
+      .find((c: any) => c.__type__ === 'cc.Sprite');
     assert.equal(sprite._spriteFrame.__uuid__, frame(skin));
     assert.equal(sprite._type, 1, key + ': native slice borders are used');
-  }
-  for (const r of [shell.inset, shell.closeIcon]) {
-    const n = get(r);
-    assert.ok(n._components.some((c: any) => get(c).__type__ === 'cc.Sprite'));
   }
   const title = get(shell.title);
   assert.equal(title.__type__, 'cc.Label');
   assert.ok(title._string && title._font.__uuid__);
-  assert.ok(shell.buildingTitleFont.__uuid__, 'responsive title font is an editable prefab dependency');
   const close = get(shell.closeButton),
     button = componentType(path.join(root, 'assets/farm/scripts/render/FarmButton.ts'));
   assert.equal(close._name, 'close-panel');
   assert.equal(close._components.filter((r: any) => get(r).__type__ === button).length, 1);
-  assert.equal(get(get(shell.closeIcon)._parent), close);
   assert.ok(body._children.length, 'standalone authored preview has visible content before gameplay binds a panel');
-  assert.equal(shell.factoryDialogPrefab.__uuid__, read('assets/farm/prefabs/ui/FactoryDialogFrame.prefab.meta').uuid);
-  assert.equal(
-    shell.factoryDialogPrefab.__expectedType__,
-    'cc.Prefab',
-    'factory frame is linked directly to its source asset'
-  );
 });
 
-test('FactoryDialogFrame preserves original UI artwork in a standalone prefab with an anchored close button', () => {
-  const objects = read('assets/farm/prefabs/ui/FactoryDialogFrame.prefab');
-  assertGraph(objects);
-  const get = (r: any) => objects[r.__id__];
-  const root = get(objects[0].data),
-    type = componentType(path.join(__dirname, '../assets/farm/scripts/ui/production/FactoryDialogFrameView.ts'));
-  const view = root._components.map(get).find((c: any) => c.__type__ === type);
-  assert.ok(view);
-  for (const [field, asset] of [
-    ['background', 'buildingWindow'],
-    ['closeFace', 'close'],
-  ]) {
-    const sprite = get(view[field]);
-    assert.equal(sprite.__type__, 'cc.Sprite');
-    assert.equal(
-      sprite._spriteFrame.__uuid__,
-      read(`assets/farm/bundles/golden-island-ui/images/${asset}.png.meta`).subMetas.f9941.uuid
-    );
-  }
-  assert.equal(get(view.background)._type, 1, 'original frame keeps its nine-slice borders');
-  const title = get(view.title);
-  assert.equal(title.__type__, 'cc.Label');
-  assert.ok(title._string && title._font.__uuid__);
-  const close = get(view.closeButton),
-    components = close._components.map(get);
-  const size = components.find((c: any) => c.__type__ === 'cc.UITransform')._contentSize;
-  assert.ok(size.width >= 44 && size.height >= 44, 'standalone close target is touch sized');
-  const anchor = components.find((c: any) => c.__type__ === 'cc.Widget');
-  assert.ok(anchor._alignFlags & 1 && anchor._alignFlags & 32, 'Inspector Widget anchors X to top and right');
-  assert.ok(
-    components.some(
-      (c: any) => c.__type__ === componentType(path.join(__dirname, '../assets/farm/scripts/render/FarmButton.ts'))
-    )
-  );
+test('every dialog has the same close button: same face, same distance to the corner, inside the title band', () => {
+  const closeType = componentType(path.join(root, 'assets/farm/scripts/ui/shared/CloseButtonView.ts'));
+  const measure = (file: string, card: string, scale: number) => {
+    const objects = read(`assets/farm/prefabs/ui/${file}.prefab`);
+    assertGraph(objects);
+    const get = (r: any) => objects[r.__id__];
+    const size = (n: any) => n._components.map(get).find((c: any) => c.__type__ === 'cc.UITransform')._contentSize;
+    const view = objects.find((o: any) => o.__type__ === closeType),
+      close = get(view.node),
+      parent = get(close._parent);
+    assert.equal(parent._name, card);
+    assert.ok(close._components.some((r: any) => get(r).__type__ === 'cc.Graphics'));
+    assert.equal(get(get(view.cross)._parent), close);
+    const title = parent._children.map(get).find((n: any) => n._name === 'Title');
+    assert.equal(title._lpos.y, close._lpos.y, 'the cross sits on the line of the title');
+    return [
+      view.face * scale,
+      (size(parent).width / 2 - close._lpos.x) * scale,
+      (size(parent).height / 2 - close._lpos.y) * scale,
+    ];
+  };
+  const shell = measure('DialogShell', 'GoldenIslandDialog', 0.565),
+    land = measure('LandPurchase', 'LandCard', 1);
+  shell.forEach((value, i) => assert.ok(Math.abs(value - land[i]) < 0.5, `${value} vs ${land[i]}`));
 });

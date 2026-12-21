@@ -3,9 +3,11 @@ import { Art } from '../../render/Art';
 import { applyDesignResolution } from '../layout/Layout';
 import { clearPreparedFarm, stagePreparedFarm } from './PreparedFarm';
 import { LoadingScreenView } from '../../ui/loading/LoadingScreenView';
-import { accountFromToken } from '../../core/AccountStorage';
 import { olaLocale, requestOlaToken, watchOlaKen } from '../services/OlaBridge';
 import { setLocale } from '../../core/i18n/I18n';
+import { Ui } from '../../render/Ui';
+import { bootNotice } from '../services/BootNotice';
+import type { OlaTokenRequest } from '../services/OlaBridge.types';
 
 const { ccclass, property } = _decorator;
 
@@ -20,6 +22,7 @@ export class LoadingSceneController extends Component {
   readonly art = new Art();
   private hidden = false;
   private transferred = false;
+  private request: OlaTokenRequest | null = null;
 
   onLoad(): void {
     // Every string and content name reads the language, so it is set before anything draws or loads.
@@ -43,10 +46,10 @@ export class LoadingSceneController extends Component {
   private async loadFarm(): Promise<void> {
     watchOlaKen();
     // The token arrives while assets load; it only picks which account's save the farm opens.
-    const account = requestOlaToken()
-      .then(accountFromToken)
-      .catch(() => null);
+    const request = (this.request = requestOlaToken());
+    bootNotice()?.progress();
     await this.art.initialize({ plot: this.plotFont, wallet: this.walletFont }, progress => {
+      bootNotice()?.progress();
       if (this.isValid && this.screen.isValid) this.screen.setProgress(progress);
     });
     if (!this.isValid) return;
@@ -58,8 +61,9 @@ export class LoadingSceneController extends Component {
         error => (error ? reject(error) : resolve())
       );
     });
-    const owner = await account;
+    const owner = await this.pickAccount(request);
     if (!this.isValid) return;
+    bootNotice()?.progress();
     stagePreparedFarm({
       art: this.art,
       account: owner,
@@ -78,8 +82,31 @@ export class LoadingSceneController extends Component {
     }
   }
 
+  /** Never opens the device farm for a player whose account is merely late; only the player can choose that. */
+  private async pickAccount(request: OlaTokenRequest): Promise<string | null> {
+    if (!request.hosted()) {
+      request.cancel();
+      return null;
+    }
+    const waiting = Symbol();
+    const first = await Promise.race([request.account, request.unanswered.then(() => waiting)]);
+    if (typeof first !== 'symbol' || !this.isValid) return typeof first === 'symbol' ? null : first;
+    bootNotice()?.hold();
+    const device = new Promise<null>(resolve =>
+      this.screen.askAccount(new Ui(this.art), {
+        retry: () => request.ask(),
+        device: () => resolve(null),
+      })
+    );
+    const chosen = await Promise.race([request.account, device]);
+    request.cancel();
+    if (this.isValid && this.screen.isValid) this.screen.setProgress({ phase: 'ready' });
+    return chosen;
+  }
+
   private complete(): void {
     this.transferred = true;
+    bootNotice()?.ready();
     director.removePersistRootNode(this.node);
     this.node.active = false;
     this.node.destroy();
@@ -88,7 +115,9 @@ export class LoadingSceneController extends Component {
   private fail(error: unknown): void {
     console.error(error);
     clearPreparedFarm(this.art);
+    this.request?.cancel();
     if (this.isValid && this.screen?.isValid) this.screen.showError();
+    bootNotice()?.fail();
   }
 
   private resize(): void {
@@ -107,6 +136,7 @@ export class LoadingSceneController extends Component {
     game.off(Game.EVENT_SHOW, this.onShow, this);
     director.removePersistRootNode(this.node);
     clearPreparedFarm(this.art);
+    this.request?.cancel();
     if (!this.transferred) this.art.dispose();
   }
 }

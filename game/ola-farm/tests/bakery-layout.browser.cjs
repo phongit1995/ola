@@ -26,9 +26,8 @@ async function inspect(page) {
     const fontCSS = l => l.actualFontSize / fontRasterScale(l) * l.node.worldScale.y * sy;
     const nativeKey = sprite => Object.keys(a.art.islandUi.images).find(key => (sprite?.spriteFrame?._uuid === testUiFrames.island[key] || sprite?.spriteFrame === a.art.frame('island-ui/' + key)));
     const card = a.panels.card, scroll = a.panels.scroll;
-    const chrome = card.getChildByName('FactoryDialogFrame')?.getComponent('FactoryDialogFrameView');
-    const heading = chrome?.title;
-    const closeArt = chrome?.closeFace;
+    const chrome = card.parent.getComponent('DialogShellView'), heading = chrome.title;
+    const closeView = chrome.closeButton.getComponent('CloseButtonView');
     const machine = a.game.state.machines.find(m => m.id === a.panels.machineId);
     const controls = [...a.ui.controls].filter(([, n]) => n.activeInHierarchy && n.isChildOf(card)).map(([id, n]) => {
       let mask = null; for (let p = n.parent; p && p !== card; p = p.parent) if (p.getComponent(cc.Mask)) mask = rect(p);
@@ -45,8 +44,8 @@ async function inspect(page) {
         configuredFontCSS: heading.fontSize * heading.node.worldScale.y * sy,
         rasterPixelCSS: heading.node.worldScale.y * sy / fontRasterScale(heading),
         rgba: [heading.color.r, heading.color.g, heading.color.b, heading.color.a], outline: heading.enableOutline,
-        closeArt: closeArt && { ...rect(closeArt.node), skin: nativeKey(closeArt) } },
-      frame: chrome && { ...rect(chrome.node), skin: nativeKey(chrome.background) },
+        cross: rect(closeView.cross) },
+      frame: { ...rect(chrome.window), skin: nativeKey(chrome.window.getComponent(cc.Sprite)) },
       controls, hero: card.getComponentsInChildren(cc.UITransform).filter(t => t.node.activeInHierarchy && t.node.name === 'RecipeHero').map(t => rect(t.node))[0],
       progress: card.getComponentsInChildren(cc.UITransform).filter(t => t.node.activeInHierarchy && t.node.name === 'ProductionProgress').map(t => rect(t.node))[0],
       labels: card.getComponentsInChildren(cc.Label).filter(l => l.node.activeInHierarchy)
@@ -70,7 +69,7 @@ const fixed = id => /^(?:all-buildings|close-panel|choose-recipe|expand-queue)$/
 
 function geometry(info) {
   assert.equal(info.view, 'factory'); assert.equal(info.cardName, 'GoldenIslandDialog');
-  assert.equal(info.frame?.skin, 'buildingWindow');
+  assert.equal(info.frame.skin, 'window');
   assert.ok(inside(info.card, { left: 0, top: 0, ...info.canvas }), 'Factory card fits the screen');
   assert.ok(Math.abs(info.card.left + info.card.width / 2 - info.canvas.width / 2) < 1
     && Math.abs(info.card.top + info.card.height / 2 - info.canvas.height / 2) < 1, 'Factory remains centered');
@@ -91,23 +90,22 @@ function geometry(info) {
     assert.ok(!overlap(targets[i], targets[j]), targets[i].id + ' overlaps ' + targets[j].id);
   const h = info.header, close = targets.find(t => t.id === 'close-panel'), back = targets.find(t => t.id === 'all-buildings');
   const near = (actual, expected, message, tolerance = .05) => assert.ok(Math.abs(actual - expected) <= tolerance, `${message}: ${actual} vs ${expected}`);
-  assert.ok(h?.closeArt, 'Prefab header title and original close sprite exist');
   near(h.left + h.width / 2, info.card.left + info.card.width / 2, 'Title centered on the card');
-  near(h.top + h.height / 2 - info.card.top, 17.2347, 'Original title center offset');
-  near(h.height, 26.775, 'Original title box height');
-  near(h.configuredFontCSS, 20.16, 'Original title font');
-  near(h.fontCSS, 20.16, 'Rendered title font allows one raster pixel of Cocos SHRINK quantization', h.rasterPixelCSS + .01);
-  assert.deepEqual(h.rgba, [188, 66, 47, 255]); assert.equal(h.outline, false); assert.match(h.font, /Poetsen/i);
-  assert.equal(h.closeArt.skin, 'close'); near(h.closeArt.width, 38.64, 'Original X artwork width'); near(h.closeArt.height, 36.96, 'Original X artwork height');
+  near(h.top + h.height / 2 - info.card.top, 48 * .565, 'Title sits in the middle of the title band');
+  near(h.height, 62 * .565, 'Title box height');
+  near(h.configuredFontCSS, 36 * .565, 'Title font');
+  near(h.fontCSS, 36 * .565, 'Rendered title font allows one raster pixel of Cocos SHRINK quantization', h.rasterPixelCSS + .01);
+  assert.deepEqual(h.rgba, [188, 66, 47, 255]); assert.equal(h.outline, false); assert.match(h.font, /Baloo2/i);
+  near(h.cross.width, 62 * .54 * .565, 'Cross width'); near(h.cross.height, h.cross.width, 'The cross is square');
   assert.ok(inside(close, info.card), 'Close target stays inside the dialog border');
-  assert.ok(inside(h.closeArt, close), 'Close artwork stays inside its touch target');
-  near(right(info.card) - right(close), 0, 'Close Widget keeps its right inset');
-  near(close.top - info.card.top, 18, 'Close Widget keeps its top inset');
-  near(back.left + back.width / 2 - info.card.left, 64, 'Machine navigation stays inside the native orange cap');
-  near(back.top + back.height / 2 - info.card.top, 17.2347, 'Machine navigation aligns with the original title');
+  assert.ok(inside(h.cross, close), 'Close artwork stays inside its touch target');
+  near(right(info.card) - right(close), 4 * .565, 'Close button keeps its right inset');
+  near(close.top - info.card.top, 4 * .565, 'Close button keeps its top inset');
+  near(back.left + back.width / 2 - info.card.left, 54, 'Machine navigation stays inside the title band');
+  near(back.top + back.height / 2 - info.card.top, 48 * .565, 'Machine navigation aligns with the title');
   assert.ok(!overlap(back, h) && h.left - right(back) >= 3.9, 'Machine navigation leaves at least4CSS before the title box');
   assert.ok(!targets.some(t => /Ô trống/.test(t.text)), 'Empty queue positions do not repeat placeholder sentences');
-  assert.ok(info.labels.every(l => /Poetsen/i.test(l.font)), 'Factory labels use the scoped Golden Island font');
+  assert.ok(info.labels.every(l => /Baloo2/i.test(l.font)), 'Factory labels use the shared display font');
   if (info.machine.job) {
     const queueCount = info.labels.find(l => l.name === 'QueueCount');
     assert.ok(info.progress && queueCount, 'Running production shows its progress bar and queue count');

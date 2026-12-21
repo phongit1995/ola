@@ -152,8 +152,8 @@ function nativeShop(info, tab) {
   for (const key of ['shopRim', 'shopTab', 'shopTabOpen', 'shopAnimal', 'shopBuilding', 'shopPrice', ...(info.cards ? ['shopQuantity'] : [])])
     assert.ok(info.native.includes(key), 'Native source component ' + key);
   assert.ok(!info.native.includes('window') && !info.native.includes('buildingWindow'), 'Shop uses BuildingUI drawer, without popup window');
-  assert.match(info.nativeFont, /Poetsen/i);
-  assert.ok(info.labels.every(l => l.font === info.nativeFont), 'Shop labels use the source Poetsen font');
+  assert.match(info.nativeFont, /Baloo2/i);
+  assert.ok(info.labels.every(l => l.font === info.nativeFont), 'Shop labels use the shared display font');
   assert.ok(Math.abs(info.drawer.y - info.canvas.height) < 1, 'Drawer touches bottom edge');
   const layer = key => info.layers.find(l => l.nativeKey === key);
   const order = [layer('shopTab'), layer('shopRim'), layer('shopTabOpen'),

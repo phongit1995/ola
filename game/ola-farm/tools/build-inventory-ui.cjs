@@ -9,7 +9,7 @@ const island = key => 'farm/bundles/golden-island-ui/images/' + key + '.png';
 const skinInfo = read(path.join(assets, 'farm/bundles/golden-island-ui/manifest.json')).images;
 const index = read(path.join(assets, 'resources/ported/asset-index.json'));
 // Same Golden Island face as the factory and livestock dialogs.
-const genericFont = assetRef('fonts/hud/PoetsenOne-Regular.ttf', 'cc.TTFFont');
+const genericFont = assetRef('fonts/hud/Baloo2-ExtraBold.ttf', 'cc.TTFFont');
 const buttonType = componentTypeByName('FarmButton');
 const tint = [162, 66, 49];
 function skin(b, parent, name, key, x, y, w, h) { return b.sprite(parent, name, island(key), x, y, w, h, { sliced: skinInfo[key].border.some(v => v > 0) }); }

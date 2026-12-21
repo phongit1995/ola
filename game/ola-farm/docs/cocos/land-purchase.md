@@ -42,7 +42,7 @@ Giá mua = làm tròn lên theo bậc 100 xu nếu giá thô < 10.000;
 
 ## Cấu hình, save và kiểm tra
 
-**Chỉnh UI trong Cocos:** mở `assets/farm/prefabs/ui/LandPurchase.prefab`, bung `LandCard`. Các node `Frame`, `Paper`, `NewGreenLand`, `LandLock`, `LandCoin`, `LandOffer`, `LandRequirement`, `LandWallet`, `confirm`, `cancel-confirm`, `close-panel` chứa artwork, chữ và nút thực. Có thể đổi vị trí, kích thước, font, màu và sprite trực tiếp. Component `LandPurchaseView` trên root giữ liên kết Inspector và các tùy chọn `maxScreenWidth`/`screenMargin`. Runtime chỉ đổi nội dung dữ liệu, bật/tắt trạng thái và scale cả thẻ để vừa màn hình; không dựng lại hoặc ghi đè vị trí từng node.
+**Chỉnh UI trong Cocos:** mở `assets/farm/prefabs/ui/LandPurchase.prefab`, bung `LandCard`. Các node `Frame`, `Paper`, `NewGreenLand`, `LandLock`, `LandCoin`, `LandOffer`, `LandRequirement`, `LandWallet`, `confirm`, `cancel-confirm`, `close-panel` chứa artwork, chữ và nút thực. Có thể đổi vị trí, kích thước, font, màu và sprite trực tiếp. Component `LandPurchaseView` trên root giữ liên kết Inspector và tùy chọn `screenMargin`. Prefab vẽ theo CSS px và hiện đúng cỡ đó, nên header và nút X bằng các form khác. Màn hẹp thì thẻ co bề ngang; màn ngang thấp thì hình nằm bên trái, giá bên phải, hai nút cùng hàng (vị trí trong `LandPurchaseView.constants.ts`), để nút không nhỏ hơn 44 px. Màn vừa hẹp vừa thấp thì ẩn hình minh hoạ.
 
 Prefab được liên kết tại Canvas → `UiPrefabs.landPurchase` trong `Farm.scene`. Tool `node game/ola-farm/tools/build-land-purchase.cjs` giữ nguyên prefab đã có; thêm `--reset` mới tạo lại bố cục mặc định và ghi đè chỉnh sửa Editor. Không chạy reset trong quy trình build thường.
 

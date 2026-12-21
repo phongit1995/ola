@@ -36,7 +36,7 @@ async function inspect(page){return page.evaluate(()=>{
  const key=s=>Object.keys(a.art.islandUi.images).find(k=>(s?.spriteFrame?._uuid===testUiFrames.island[k]||s?.spriteFrame===a.art.frame('island-ui/'+k)));
  const controls=[...a.ui.controls].filter(([,n])=>n.activeInHierarchy&&n.isChildOf(root)).map(([id,n])=>({id,...rect(n),mask:mask(n),enabled:n.getComponent(cc.Button)?.interactable!==false,text:n.getComponentsInChildren(cc.Label).filter(l=>l.node.activeInHierarchy).map(l=>l.string).join('\n')}));
  const labels=root.getComponentsInChildren(cc.Label).filter(l=>l.node.activeInHierarchy).map(l=>{const raster=Math.max(1,l.fontSize<100?Math.min(l.textStyle.fontScale,100/l.fontSize):l.textStyle.fontScale);return{name:l.node.name,text:l.string,font:l.font?.name,cssFont:l.actualFontSize/raster*l.node.worldScale.y*sy,...rect(l.node),mask:mask(l.node)};});
- const frame=root.getChildByName(quick?'HerdBarFrame':'LivestockFrame'),scroll=quick?null:a.panels.scroll;
+ const frame=root.getChildByName(quick?'HerdBarFrame':'Window'),scroll=quick?null:a.panels.scroll;
  const slots=root.getComponentsInChildren(cc.UITransform).filter(t=>t.node.activeInHierarchy&&/^herd-slot-[0-4]$/.test(t.node.name)).map(t=>({index:Number(t.node.name.slice(-1)),...rect(t.node),text:t.node.getComponentsInChildren(cc.Label).filter(l=>l.node.activeInHierarchy).map(l=>l.string).join('\n'),status:t.node.getComponentsInChildren(cc.Label).find(l=>l.node.name==='SlotStatus')?.string,product:!!t.node.getChildByName('SlotProduct')?.activeInHierarchy})).sort((a,b)=>a.index-b.index);
  const portraits=root.getComponentsInChildren(cc.UITransform).filter(t=>t.node.activeInHierarchy&&t.node.name==='AnimalPortrait').map(t=>{
   // Layered animal prefabs have nested transforms; worldScale alone cannot describe their rendered bounds.
@@ -49,8 +49,8 @@ async function inspect(page){return page.evaluate(()=>{
 });}
 function geometry(info){
  assert.ok(inside(info.bounds,info.canvas),'Herd UI fits the canvas');
- assert.equal(info.root,info.quick?'LivestockQuickBar':'GoldenIslandDialog');assert.equal(info.frameKey,info.quick?'info':'buildingWindow');
- assert.ok(info.labels.filter(l=>l.text).every(l=>/Poetsen/i.test(l.font)),'Herd UI uses scoped Poetsen font');
+ assert.equal(info.root,info.quick?'LivestockQuickBar':'GoldenIslandDialog');assert.equal(info.frameKey,info.quick?'info':'window');
+ assert.ok(info.labels.filter(l=>l.text).every(l=>/Baloo2/i.test(l.font)),'Herd UI uses shared display font');
  if(info.quick){assert.ok(info.bounds.w<=560.3&&Math.abs(info.bounds.h-112)<.3,'Quickbar retains compact CSS size');assert.ok(Math.abs(info.canvas.h-bottom(info.bounds)-12)<.3,'Quickbar sits12CSS above bottom');}
  else{assert.ok(info.bounds.w<=760.3&&info.bounds.h<=360.3,'Five-slot modal fits the supported CSS envelope');assert.equal(info.controls.filter(c=>c.id.startsWith('choose-pen-')).length,0,'A pen modal has no species tabs');if(info.slots.length){assert.equal(info.scroll.horizontal,true);assert.equal(info.scroll.vertical,false);for(const slot of info.slots){assert.ok(Math.abs(slot.y-info.slots[0].y)<.3,'Five cards share one horizontal row');assert.ok(Math.abs(slot.w-144)<.3,'Each slot card retains its144CSS width');if(slot.index)assert.ok(Math.abs(slot.x-right(info.slots[slot.index-1])-10)<.3,'Cards retain10CSS gaps');assert.ok(slot.y>=info.scroll.mask.y-.3&&bottom(slot)<=bottom(info.scroll.mask)+.3,'Slot cards fit the row vertically');}assert.ok(info.scroll.max.x*info.scroll.cssScaleX>1,'Five144CSS cards overflow the supported viewport horizontally');}}
  const visible=[];

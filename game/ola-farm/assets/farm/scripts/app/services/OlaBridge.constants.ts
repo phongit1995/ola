@@ -9,5 +9,7 @@ export const OLA_BRIDGE_EVENT = {
   KenUpdated: 'ken_updated',
 } as const;
 
-/** Same wait as the arcade SDK (game/src/sdk/bridge.ts) before a silent host counts as no token. */
+/** How long the host may stay silent before the player is asked whose farm to open. */
 export const TOKEN_TIMEOUT_MS = 8000;
+/** The host may miss a request while it is still mounting, so a silent one is asked again. */
+export const TOKEN_RETRY_MS = 2000;

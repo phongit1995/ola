@@ -22,7 +22,7 @@ Bố cục lấy hình dáng từ canvas nguồn 1920×1080, được thu gọn 
 
 ## Chỉnh trong Cocos Editor
 
-Mở [Shop.prefab](../../assets/farm/prefabs/ui/Shop.prefab) để sửa bố cục bảng, hai tab, nền và vùng cuộn; mở [ShopCard.prefab](../../assets/farm/prefabs/ui/ShopCard.prefab) để sửa thẻ dùng chung. Các node, SpriteFrame, font Poetsen, nút giá và liên kết component được lưu trong prefab. `ShopView` và `ShopCardView` đọc các liên kết Inspector rồi cập nhật dữ liệu, trạng thái khóa và kích thước phù hợp màn hình.
+Mở [Shop.prefab](../../assets/farm/prefabs/ui/Shop.prefab) để sửa bố cục bảng, hai tab, nền và vùng cuộn; mở [ShopCard.prefab](../../assets/farm/prefabs/ui/ShopCard.prefab) để sửa thẻ dùng chung. Các node, SpriteFrame, font Baloo 2, nút giá và liên kết component được lưu trong prefab. `ShopView` và `ShopCardView` đọc các liên kết Inspector rồi cập nhật dữ liệu, trạng thái khóa và kích thước phù hợp màn hình.
 
 Trong Inspector của `ShopView`, `cardGap`, `cardPadding`, `bottomPadding` và `headerHeight` điều chỉnh khoảng cách và phần đầu tab. Kích thước trên điện thoại nằm ở `portraitCardWidth/Height`, `portraitHeaderHeight`, `compactCardWidth/Height` và `compactHeaderHeight`. Mặc định thẻ dọc là 128×190 CSS px, thẻ ngang thấp là 120×145 CSS px; trên desktop, kích thước lấy từ `UITransform` của prefab thẻ theo chiều cao màn hình. Khung desktop thu còn khoảng 75% kích thước bố cục trước; màn hình nhỏ giữ riêng chiều cao nút mua để thao tác được.
 

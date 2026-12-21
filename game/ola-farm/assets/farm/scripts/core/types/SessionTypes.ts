@@ -13,6 +13,8 @@ export type SessionEvents = {
   replaced: [];
   /** Persisting failed; the session is paused until a retry or import succeeds. */
   saveFailed: [];
+  /** Another window took the farm over; this one stopped. `replaced` follows once it plays again. */
+  displaced: [];
   /** Pause state changed. */
   paused: [boolean];
 };

@@ -67,6 +67,16 @@ class UiPrefabBuilder {
     this.component(node, 'cc.Label', properties);
     return node;
   }
+  /** The one close button of every dialog; CloseButtonView paints its round face, `size` is the touch target. */
+  closeButton(parent, x, y, size, face) {
+    const node = this.node(parent, 'close-panel', x, y, size, size);
+    this.component(node, componentTypeByName('FarmButton'), { clickEvents: [], _interactable: true, _transition: 0, _target: ref(node) });
+    this.component(node, 'cc.BlockInputEvents');
+    this.component(node, 'cc.Graphics', { _lineWidth: 1, _lineJoin: 0, _lineCap: 0, _miterLimit: 10 });
+    const cross = this.sprite(node, 'Cross', 'bundles/farm-town-ui/images/close.png', 0, 0, face * .54, face * .54);
+    this.component(node, componentTypeByName('CloseButtonView'), { cross: ref(cross), face });
+    return node;
+  }
   reference(node, type) { return ref(type ? this.objects[node]._components.find(r => this.objects[r.__id__].__type__ === type).__id__ : node); }
   finish(type, bindings = {}) { if (type) this.component(this.root, type, bindings); return this.objects; }
   write(relative, type, bindings = {}) {

@@ -22,7 +22,7 @@ Bong bóng nằm trong `World` của bản đồ nên trôi theo khi kéo map, n
 - Prefab ô đất là `b_01` mang script `Farm`, có `Canvas` world-space (1920×1080, scale 0,01) chứa `DetailPlant` 200×110 (`bg_information_item_1`, viền 28): `Name` 36px màu `#9B412F` ở y +31,4; viên `BgMaterial` 177,3×43,3 ở y −21,4 với `IconTime` 44×37 lệch trái 54 và chữ thời gian 32px màu `#D05712`; `ButtonComplete` 176×56 (`bt_2`) nổi trên mép bong bóng 34px, bên trong là giá và icon kim cương `ss_001` 50×50.
 - `HarvestUI/PanelUnlock` (`bg_ctn`) là bong bóng đã chín, `PanelLock` (`bg_ctn_khoa`) là ô bị khoá.
 - `PlantingUI` xếp sáu ô `BgToolUI` 195×184 hai bên màn hình, `Select` là viền chọn, `DetailSeeds` (`BgInfo`) hiện tên và thời gian. Bản Cocos giữ bộ ảnh và tỉ lệ đó nhưng xếp thành một dải kéo ngang ở đáy để gieo chỉ một chạm, và đưa thẻ lên phía trên thay vì sang phải.
-- Ảnh và viền nine-slice nằm ở bundle `assets/farm/bundles/farm-plot-ui/`; xem `game/ola-farm/source-assets/farm-plot-ui/README.md`. Chữ dùng Poetsen One mà HUD đã liên kết sẵn.
+- Ảnh và viền nine-slice nằm ở bundle `assets/farm/bundles/farm-plot-ui/`; xem `game/ola-farm/source-assets/farm-plot-ui/README.md`. Chữ dùng Baloo 2 mà HUD đã liên kết sẵn.
 
 Nguồn art được ghi trong manifest; các sprite đã chọn nằm trong bundle runtime. Hồ sơ nguồn không thay thế giấy phép của studio.
 

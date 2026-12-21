@@ -6,6 +6,7 @@ import {
   UITransform,
   Label,
   Color,
+  EditBox,
   Graphics,
   Layers,
   ScrollView,
@@ -89,7 +90,7 @@ export class Ui {
     radius = 15
   ): Node {
     if (this.theme === 'town') return this.art.town(parent, 'paper', x, y, w, h, name);
-    if (this.theme === 'island') return this.art.island(parent, 'card', x, y, w, h, name);
+    if (this.theme === 'island') return this.art.card(parent, x, y, w, h, name);
     const n = this.node(parent, name, x, y, w, h),
       g = n.addComponent(Graphics);
     g.fillColor = color;
@@ -140,9 +141,11 @@ export class Ui {
       return this.townButton(parent, id, title, x, y, w, h, action, enabled, options.variant ?? 'green');
     if (this.theme === 'island') {
       if (options.icon) {
-        const n = this.art.island(parent, 'card', x, y, w, h, id);
+        const n = this.art.card(parent, x, y, w, h, id);
         this.item(n, options.icon, 0, 19, Math.min(w - 30, h - 54, 86), 'MenuIcon');
-        this.text(n, 'Title', title, 0, -h / 2 + 25, w - 20, 42, 23, ink);
+        const label = this.text(n, 'Title', title, 0, -h / 2 + 31, w - 24, 42, 23, ink);
+        label.enableWrapText = false;
+        label.overflow = Label.Overflow.SHRINK;
         return this.bindButton(n, id, action, enabled);
       }
       return this.islandButton(
@@ -155,7 +158,8 @@ export class Ui {
         h,
         action,
         enabled,
-        options.variant === 'blue' ? 'card' : 'green'
+        options.variant === 'blue' ? 'card' : 'green',
+        options.fontSize
       );
     }
     const n = options.icon
@@ -213,18 +217,45 @@ export class Ui {
     h: number,
     action: () => void,
     enabled = true,
-    skin = 'green'
+    skin = 'green',
+    fontSize = 25
   ): Node {
-    const n = this.art.island(parent, skin, x, y, w, h, id);
-    n.getComponent(Sprite)!.grayscale = !enabled;
+    const n = skin === 'card' ? this.art.card(parent, x, y, w, h, id) : this.art.island(parent, skin, x, y, w, h, id);
+    (n.getComponent(Sprite) ?? n.getComponentInChildren(Sprite))!.grayscale = !enabled;
     const primary = skin === 'green';
-    const label = this.text(n, 'Title', title, 0, primary ? 4 : 1, w - 24, h - 12, 25, primary ? Color.WHITE : ink);
+    const label = this.text(
+      n,
+      'Title',
+      title,
+      0,
+      primary ? 4 : 1,
+      w - 24,
+      h - 12,
+      fontSize,
+      primary ? Color.WHITE : ink
+    );
     if (primary) {
       const outline = label.node.addComponent(LabelOutline);
       outline.color = new Color(54, 105, 15);
       outline.width = 2;
     }
     return this.bindButton(n, id, action, enabled);
+  }
+
+  /** Make a panel typeable: `text` and `placeholder` are its labels, placed by the field with a margin of a few units. */
+  textField(node: Node, text: Label, placeholder: Label): EditBox {
+    // Attach EditBox while the node is inactive so it adopts these labels instead of creating its own defaults.
+    node.active = false;
+    const edit = node.addComponent(EditBox);
+    edit.textLabel = text;
+    edit.placeholderLabel = placeholder;
+    // EditBox places its labels by their top-left corner and stretches them over the field; centre the text inside.
+    for (const label of [text, placeholder]) {
+      label.node.getComponent(UITransform)!.setAnchorPoint(0, 1);
+      label.horizontalAlign = Label.HorizontalAlign.CENTER;
+      label.verticalAlign = Label.VerticalAlign.CENTER;
+    }
+    return edit;
   }
 
   item(parent: Node, source: string, x: number, y: number, size: number, name = 'Product'): Node {

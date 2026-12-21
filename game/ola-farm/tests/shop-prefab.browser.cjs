@@ -89,7 +89,7 @@ function beforeLaunch(cc) {
       assert.equal(report.preview.price.coinVisible, true);
       assert.equal(report.preview.price.coinUuid, '944e84bc-66e4-4bde-b6ff-43975d0d8c07@f9941', 'Standalone card uses the actual HUD coin');
       assert.ok(report.preview.price.fontSize > 0 && report.preview.price.fontSize <= 16, 'Smaller price typography is authored in the prefab');
-      assert.ok(report.preview.labels.every(l => /Poetsen/i.test(l.font)), 'Editor preview uses serialized fonts');
+      assert.ok(report.preview.labels.every(l => /Baloo2/i.test(l.font)), 'Editor preview uses serialized fonts');
       assert.deepEqual(report.preview.scroll, { horizontal: true, vertical: false, masked: true });
       assert.ok(report.preview.cardWidth > 0 && report.preview.cardHeight > 0);
       for (const [name, rect] of Object.entries(report.preview.screenRects)) {
