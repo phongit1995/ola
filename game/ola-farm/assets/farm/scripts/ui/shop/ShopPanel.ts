@@ -1,7 +1,7 @@
 import { format } from '../../core/Format';
 import type { StringKey } from '../../core/i18n/I18n.types';
 import { penNames } from '../../core/constants/HusbandryDefaults';
-import { penPlotId } from '../../core/FarmCatalog';
+import { firstPenSite, penShopItem } from '../../core/FarmCatalog';
 import type { ConstructionOffer } from '../../core/types/ConstructionTypes';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import type { ShopEntry } from './ShopView.types';
@@ -66,8 +66,7 @@ function entries(ctx: PanelContext): ShopEntry[] {
       };
     });
   return (game.catalog.livestock ?? []).flatMap(type => {
-    const first = game.catalog.residentPens?.find(site => site.species === type.key);
-    if (!first) return [];
+    if (!firstPenSite(game.catalog, type.key)) return [];
     const offer = game.penConstructionOffer(type.key);
     const prefab = (
       { layer: 'yard-coop', 'dairy-cow': 'yard-cowshed', pig: 'yard-pigpen', sheep: 'yard-sheepfold' } as Record<
@@ -77,7 +76,7 @@ function entries(ctx: PanelContext): ShopEntry[] {
     )[type.key];
     return [
       {
-        id: 'shop-animal-' + penPlotId(first),
+        id: penShopItem(game.catalog, type.key),
         name: penNames[type.key] ? contentName(penNames[type.key]) : type.name,
         prefab,
         ...construction(

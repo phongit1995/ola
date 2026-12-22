@@ -5,7 +5,7 @@ import { onlineStorage, pendingStore } from '../assets/farm/scripts/core/Account
 import { FarmGame } from '../assets/farm/scripts/core/FarmGame';
 import { applyAction } from '../assets/farm/scripts/core/FarmActions';
 import { MAX_ACTIONS, TIME_FIELDS } from '../assets/farm/scripts/core/constants/OnlineDefaults';
-import { FarmSync } from '../assets/farm/scripts/core/online/FarmSync';
+import { FarmSync, leansOnOthers } from '../assets/farm/scripts/core/online/FarmSync';
 import { OnlineSession } from '../assets/farm/scripts/core/online/OnlineSession';
 import { ServerClock } from '../assets/farm/scripts/core/online/ServerClock';
 import type { FarmAction } from '../assets/farm/scripts/core/types/ActionTypes';
@@ -839,4 +839,23 @@ test('two devices on a bad connection end with the farm of the server', async ()
     assert.equal(session.canAct, true);
     same(session, server);
   }
+});
+
+test('after a refusal, actions aimed at a machine the server has not confirmed are dropped', () => {
+  const confirmed = new FarmGame(catalog);
+  confirmed.state.coins = 5000;
+  assert.equal(applyAction(confirmed, { type: 'buyMachine', machineType: 5 }).error, undefined);
+  const owned = confirmed.state.machines[0].id,
+    unknown = confirmed.state.nextId;
+  for (const machine of [owned, unknown])
+    for (const action of [
+      { type: 'collect', machine },
+      { type: 'collectAll', machine },
+      { type: 'expandQueue', machine },
+      { type: 'boostMachine', machine },
+      { type: 'produce', recipe: 24, machine },
+    ] as FarmAction[])
+      assert.equal(leansOnOthers(action, confirmed.state), machine === unknown, `${action.type} ${machine}`);
+  assert.equal(leansOnOthers(plant(1), confirmed.state), false);
+  assert.equal(leansOnOthers({ type: 'produce', recipe: 24 }, confirmed.state), false);
 });

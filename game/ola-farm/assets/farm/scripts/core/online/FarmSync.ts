@@ -25,16 +25,20 @@ import type {
   SyncEvents,
   SyncOptions,
 } from '../types/OnlineTypes';
+import type { FarmState } from '../types/StateTypes';
 
 /** Nothing but what this device asked for has changed the farm since `base`. */
 const follows = (snapshot: FarmSnapshot, base: FarmVersion, changes = 1): boolean =>
   snapshot.epoch === base.epoch && snapshot.revision === base.revision + changes;
 /**
- * True when an earlier refusal may change what the action means: jobs, tray batches and animals are numbered as they
- * appear, and a boost (`maxDiamonds`) would pay for whatever stands there instead.
+ * True when an earlier refusal may change what the action means: jobs, tray batches, animals and machines bought after
+ * `confirmed` are numbered as they appear, and a boost (`maxDiamonds`) would pay for whatever stands there instead.
  */
-export const leansOnOthers = (action: SentAction): boolean =>
-  ['job', 'batch', 'animal', 'maxDiamonds'].some(field => field in action);
+export const leansOnOthers = (action: SentAction, confirmed: FarmState): boolean =>
+  ['job', 'batch', 'animal', 'maxDiamonds'].some(field => field in action) ||
+  ('machine' in action &&
+    action.machine !== undefined &&
+    !confirmed.machines.some(machine => machine.id === action.machine));
 
 /**
  * Delivers the player's actions to the server in order, one request at a time, and reports the farm that comes back.
@@ -209,7 +213,9 @@ export class FarmSync extends Emitter<SyncEvents> {
     if (status === 'stale' || !follows(snapshot, command, applied ? 1 : 0)) return this.accept(snapshot, 'moved');
     if (status === 'rejected') {
       // The rest is still wanted, except what may now mean something else.
-      this.queue = [...command.actions.slice(applied + 1), ...this.queue].filter(action => !leansOnOthers(action));
+      this.queue = [...command.actions.slice(applied + 1), ...this.queue].filter(
+        action => !leansOnOthers(action, snapshot.state)
+      );
       return this.accept(snapshot, 'rejected', command.actions[applied] ?? null);
     }
     this.accept(snapshot, 'ok');

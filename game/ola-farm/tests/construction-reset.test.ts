@@ -7,6 +7,7 @@ import {
   penPlotId,
   recipeInputs,
   recipeOutputs,
+  penShopItem,
 } from '../assets/farm/scripts/core/FarmCatalog';
 import { FarmGame } from '../assets/farm/scripts/core/FarmGame';
 import { SIMPLE_FARM_KEY } from '../assets/farm/scripts/core/constants/SaveKeys';
@@ -401,4 +402,12 @@ test('recipes unlock no earlier than their first building and every source neede
       );
     }
   }
+});
+
+test('every pen of a species opens the Shop at that species card', () => {
+  for (const site of catalog.residentPens ?? []) {
+    const first = catalog.residentPens!.find(pen => pen.species === site.species)!;
+    assert.equal(penShopItem(catalog, site.species), 'shop-animal-' + penPlotId(first), `pen ${penPlotId(site)}`);
+  }
+  assert.equal(penShopItem(catalog, 'sheep'), 'shop-animal-15');
 });

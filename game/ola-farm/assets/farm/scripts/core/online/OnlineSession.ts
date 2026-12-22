@@ -181,7 +181,7 @@ export class OnlineSession extends GameSession implements OnlineFarm {
     let skipped = false;
     for (const action of waiting) {
       const next = this.createGame(shown.state);
-      if ((skipped && leansOnOthers(action)) || applyAction(next, action).error) {
+      if ((skipped && leansOnOthers(action, game.state)) || applyAction(next, action).error) {
         skipped = true;
         continue;
       }

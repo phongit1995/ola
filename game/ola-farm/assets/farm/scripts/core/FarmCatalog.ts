@@ -44,6 +44,12 @@ export const penDefinition = (
   plot: Pick<Plot, 'id'> | undefined
 ): ResidentPenDefinition | undefined =>
   plot ? catalog.residentPens?.find(site => penPlotId(site) === plot.id) : undefined;
+export const firstPenSite = (catalog: FarmCatalog, species: string): ResidentPenDefinition | undefined =>
+  catalog.residentPens?.find(site => site.species === species);
+export const penShopItem = (catalog: FarmCatalog, species: string): string => {
+  const site = firstPenSite(catalog, species);
+  return 'shop-animal-' + (site ? penPlotId(site) : species);
+};
 
 /** Catalog-owned sites let new factories share purchasing and validation with existing mills. */
 export function machineSites(type: MachineType): string[] {

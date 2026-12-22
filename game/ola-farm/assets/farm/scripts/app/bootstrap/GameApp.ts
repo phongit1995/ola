@@ -41,7 +41,7 @@ import { olaKen, olaReady, olaRefreshUser, onOlaKen } from '../services/OlaBridg
 import type { ImportTicket } from '../../core/types/SaveTypes';
 import { downloadJson, pickJsonFile } from '../services/SaveFiles';
 import { FarmGame } from '../../core/FarmGame';
-import { machineSites, penBuildingId, penDefinition } from '../../core/FarmCatalog';
+import { machineSites, penBuildingId, penDefinition, penShopItem } from '../../core/FarmCatalog';
 import { FarmSave } from '../../core/FarmSave';
 import type { FarmAction } from '../../core/types/ActionTypes';
 import type { AudioKind, SaveExport } from '../../core/types/SessionTypes';
@@ -452,7 +452,7 @@ export class GameApp extends Component implements AppFacade {
     const pen = penDefinition(this.game.catalog, p);
     if (pen) {
       if (!p.residents) {
-        this.open('shop', { shopTab: 'animals', shopItem: 'shop-animal-' + id, penId: id });
+        this.open('shop', { shopTab: 'animals', shopItem: penShopItem(this.game.catalog, pen.species), penId: id });
         return;
       }
       if (this.map.cameraState().mode !== 'manual') this.map.focusBuilding(penBuildingId(pen));

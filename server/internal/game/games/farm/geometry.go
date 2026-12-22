@@ -214,6 +214,40 @@ func (l *Layout) valid(placed BuildingLayout, built func(*Building) bool) bool {
 	return true
 }
 
+func (l *Layout) ground(placed BuildingLayout, buildings []*Building) []Polygon {
+	var ground []Polygon
+	for _, b := range buildings {
+		ground = append(ground, l.footprints(b, l.position(b, placed))...)
+	}
+	return ground
+}
+
+func (l *Layout) repaired(placed BuildingLayout, built func(*Building) bool) (BuildingLayout, bool) {
+	var kept, blocked []*Building
+	for _, custom := range []bool{true, false} {
+		for i := range l.Buildings {
+			b := &l.Buildings[i]
+			if _, saved := placed.Positions[b.ID]; saved != custom || !built(b) {
+				continue
+			}
+			if l.fits(b, l.position(b, placed), l.ground(placed, kept)) {
+				kept = append(kept, b)
+			} else {
+				blocked = append(blocked, b)
+			}
+		}
+	}
+	for _, b := range blocked {
+		at, ok := l.nearestFree(b, l.position(b, placed), l.ground(placed, kept))
+		if !ok {
+			return BuildingLayout{}, false
+		}
+		placed = l.place(placed, b, at)
+		kept = append(kept, b)
+	}
+	return placed, l.valid(placed, built)
+}
+
 func (l *Layout) grid() []Point {
 	l.choicesOnce.Do(func() {
 		for u := -searchRadius; u <= searchRadius; u++ {

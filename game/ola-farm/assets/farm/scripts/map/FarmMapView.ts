@@ -114,6 +114,7 @@ export class FarmMapView extends Component {
   private touches = new Map<number, Vec2>();
   private startPoint = new Vec2();
   private moved = false;
+  private holding = false;
   private pendingLongPress: { pointer: number; building: string } | null = null;
   private commands: DrawWidget[] = [];
   private sceneryCamera = '';
@@ -327,6 +328,7 @@ export class FarmMapView extends Component {
         this.cancelLongPress();
         this.startPoint.set(e.getUILocation());
         this.moved = false;
+        this.holding = false;
       }
       this.touches.set(id, e.getUILocation().clone());
       if (this.touches.size > 1) {
@@ -382,7 +384,7 @@ export class FarmMapView extends Component {
       }
       if (!this.touches.has(e.getID()!)) return;
       this.cancelLongPress();
-      const click = !this.moved && this.touches.size === 1;
+      const click = !this.moved && !this.holding && this.touches.size === 1;
       this.touches.delete(e.getID()!);
       if (this.movement.dragging && Vec2.distance(this.startPoint, e.getUILocation()) > this.runtime.input.mapDragSlop)
         this.movement.drag(this.toWorld(e.getUILocation()));
@@ -430,7 +432,7 @@ export class FarmMapView extends Component {
     this.movement.select(hold.building);
     this.movement.grab(this.toWorld(point));
     // Swallow the eventual release, even if the player holds still after activation.
-    this.moved = true;
+    this.holding = true;
   }
 
   onDisable(): void {

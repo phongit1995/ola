@@ -1,6 +1,6 @@
 import { Label, Sprite } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
-import { recipeInputs, recipeOutputs, cropItemKey, penPlotId } from '../../core/FarmCatalog';
+import { recipeInputs, recipeOutputs, cropItemKey, firstPenSite, penShopItem } from '../../core/FarmCatalog';
 import { ink } from '../../render/constants/Ui.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { productionReturnLabel, returnToProduction } from './ProductionNavigation';
@@ -279,13 +279,13 @@ function sourceRows(ctx: PanelContext, r: Recipe): SourceRow[] {
         });
     }
     for (const animal of (game.catalog.livestock ?? []).filter(type => type.output === item.key)) {
-      const definition = game.catalog.residentPens?.find(pen => pen.species === animal.key);
+      const definition = firstPenSite(game.catalog, animal.key);
       const pens = s.plots.filter(plot => plot.residents?.species === animal.key);
       if (!pens.length && definition) {
         const offer = game.penConstructionOffer(animal.key);
         rows.push({
           name: `${animal.name}\n${offer.unlocked ? t('sources.buyPen') : offer.reason}`,
-          act: () => app.open('shop', { shopTab: 'animals', shopItem: 'shop-animal-' + penPlotId(definition) }),
+          act: () => app.open('shop', { shopTab: 'animals', shopItem: penShopItem(game.catalog, animal.key) }),
         });
       }
       for (const pen of pens)

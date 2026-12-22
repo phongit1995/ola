@@ -1,6 +1,6 @@
 import { Label, Node } from 'cc';
 import type { GameApp } from '../bootstrap/GameApp';
-import { penDefinition } from '../../core/FarmCatalog';
+import { penDefinition, penShopItem } from '../../core/FarmCatalog';
 import { FARM_LAYOUT, canMoveBuilding } from '../../core/BuildingPlacement';
 import { BuildingMoveToolbar } from '../../ui/shared/BuildingMoveToolbar';
 import { HEADER_HEIGHT } from '../../ui/hud/HudView.constants';
@@ -72,9 +72,10 @@ export class ContextualFooter {
       if (this.menu.children.length) app.closeCell();
       return;
     }
-    if (penDefinition(game.catalog, p)) {
+    const pen = penDefinition(game.catalog, p);
+    if (pen) {
       if (p.residents) app.open('livestock', { penId: p.id });
-      else app.open('shop', { shopTab: 'animals', shopItem: 'shop-animal-' + p.id, penId: p.id });
+      else app.open('shop', { shopTab: 'animals', shopItem: penShopItem(game.catalog, pen.species), penId: p.id });
       return;
     }
     if (p.crop !== null) {

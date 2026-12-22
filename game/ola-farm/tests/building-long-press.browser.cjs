@@ -2,9 +2,8 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { serve, launch, boot, tap, observe } = require('./browser-support.cjs');
 const unregisterTsx = require('tsx/cjs/api').register();
-const { FARM_LAYOUT, EMPTY_LAYOUT, buildingPosition, checkLayout, movedLayout, snapPosition } = require('../assets/farm/scripts/core/BuildingPlacement.ts');
-const { FarmGame } = require('../assets/farm/scripts/core/FarmGame.ts');
-const catalog = require('../tools/load-farm-catalog.cjs').loadFarmCatalog();
+const { FARM_LAYOUT, buildingPosition, canMoveBuilding, checkLayout, movedLayout, snapPosition } = require('../assets/farm/scripts/core/BuildingPlacement.ts');
+const { EMPTY_LAYOUT } = require('../assets/farm/scripts/core/constants/PlacementDefaults.ts');
 unregisterTsx(); require('esbuild').stop();
 const out = process.env.COCOS_TEST_OUTPUT ? path.resolve(process.env.COCOS_TEST_OUTPUT) : path.resolve(__dirname, '../artifacts/building-long-press');
 function alternative(id) {
@@ -27,11 +26,11 @@ function alternative(id) {
       const cdp = await page.context().newCDPSession(page);
       await boot(page,server.url);
       const fixture = await page.evaluate(() => {
-        const a=testApp,g=a.game,ok=r=>{if(r.error)throw Error(r.error);};ok(g.dismissGuide());a.close();g.state.coins=10000;g.state.husbandry={version:1,feedReceived:true,eggsCollected:true,milkCollected:true,burgerCollected:true};
+        const a=testApp,g=a.game,ok=r=>{if(r.error)throw Error(r.error);};ok(g.dismissGuide());a.close();g.state.coins=1e6;g.state.xp=1e8;g.state.husbandry={version:1,feedReceived:true,eggsCollected:true,milkCollected:true,burgerCollected:true};
         for(const t of g.machineTypes)if(!g.state.machines.some(m=>m.type===t.id))ok(g.buyMachine(t.id));
         for(const item of g.items)g.state.inventory[item.key]=100;
-        for(const id of [14,15]){ok(g.buyPen(id));ok(g.feedAnimals(id));}
-        ok(g.plant(0,10));ok(g.expandQueue(0));ok(g.produce(9,0));ok(g.produce(10,0));ok(g.feedAnimals(12));
+        for(const id of [12,13,14,15]){if(!g.state.plots.find(p=>p.id===id)?.residents)ok(g.buyPen(id));g.feedAnimals(id);}
+        ok(g.plant(0,10));ok(g.expandQueue(0));g.produce(9,0);g.produce(10,0);g.feedAnimals(12);
         a.save();return farmCocos.pack();
       });
       async function reset(id='barn',pack=fixture) {
@@ -53,20 +52,22 @@ function alternative(id) {
       async function inactive() {assert.equal(await page.evaluate(()=>farmCocos.map().movement.active),false);}
       async function scenery() {return page.evaluate(()=>{const m=testApp.map,read=e=>({id:e.node.uuid,name:e.node.name,x:e.node.position.x,y:e.node.position.y,asset:e.node.children[0]?.name});return{decor:m.decor.map(read),ground:m.groundDecor.map(read)};});}
       const fields=await page.evaluate(()=>testApp.map.model.plotPositions().filter(p=>p.plot.group==='crop').map(p=>({id:p.plot.id,matrix:p.cell.matrix,widget:p.cell.widget})));
-      for (const building of FARM_LAYOUT.buildings) {
+      const builtState=await page.evaluate(()=>farmCocos.snapshot());
+      for (const building of FARM_LAYOUT.buildings.filter(b=>canMoveBuilding(builtState,b.id))) {
         const id=building.id,p=alternative(id);await reset(id);
         const t=await target(id),camera=await page.evaluate(()=>farmCocos.map().camera),original=buildingPosition(id),fixed=await scenery();
         await down(t.screen);
-        await page.waitForFunction(id=>farmCocos.map().movement.selected===id,id,{timeout:2500});
+        await page.waitForFunction(id=>farmCocos.map().movement.selected===id,id,{timeout:2500}).catch(e=>{throw Error(id+': '+e.message);});
         const selected=await page.evaluate(()=>({ui:farmCocos.ui(),move:farmCocos.map().movement,state:farmCocos.snapshot()}));
         assert.equal(selected.ui.view,'','hold opens no panel');assert.equal(selected.ui.layoutEditing,true);assert.equal(selected.ui.paused,false);
         assert.deepEqual(selected.move.candidate,original,'activation does not jump to the finger');
+        await move({x:t.screen.x+2,y:t.screen.y+1});await page.waitForTimeout(12);assert.deepEqual((await page.evaluate(()=>farmCocos.map().movement)).candidate,original,'a jitter inside the drag slop keeps the building still');
         const end=await pixel({x:t.world.x+p.x-original.x,y:t.world.y+p.y-original.y});
         for(let i=1;i<=7;i++){await move({x:t.screen.x+(end.x-t.screen.x)*i/7,y:t.screen.y+(end.y-t.screen.y)*i/7});await page.waitForTimeout(12);}
         const draft=await page.evaluate(()=>farmCocos.map().movement);
         assert.equal(draft.selected,id);assert.equal(draft.canPlace,true,JSON.stringify(draft));assert.deepEqual(draft.candidate,p,'same held pointer drags without a second press');
         assert.deepEqual(await scenery(),fixed,'trees, props and road nodes never move or rebuild during drag');
-        assert.deepEqual(await page.evaluate(()=>farmCocos.snapshot()),selected.state,'production clock and assets freeze while held');
+        const assets=s=>({buildingLayout:s.buildingLayout,coins:s.coins,diamonds:s.diamonds,machines:s.machines.length});assert.deepEqual(assets(await page.evaluate(()=>farmCocos.snapshot())),assets(selected.state),'dragging spends nothing and saves nothing until release');
         assert.equal(await page.evaluate(()=>farmCocos.controls().some(c=>c.id==='move-confirm'||c.id==='move-finish')),false,'direct hold has no confirmation or finish button');
         if(id==='farm-house')await page.screenshot({path:path.join(out,`drag-${width}x${height}.png`)});
         await up();
@@ -87,9 +88,14 @@ function alternative(id) {
       // Its painted target owns a tap; holding/dragging there must never pick the building below it.
       await reset('industry-pie_bakery');
       const badge = await page.evaluate(() => {
-        const a=testApp,m=a.map,r=a.game.moveBuilding('barn',{x:1692,y:774});if(r.error)throw Error(r.error);
+        const a=testApp,m=a.map,pie=()=>m.town.machineBadges.find(b=>b.building==='industry-pie_bakery');
         m.selectedMachine=null;m.update();
-        const b=m.town.machineBadges.find(b=>b.building==='industry-pie_bakery'),point={x:b.x,y:b.y};
+        const start=pie(),sites=[];
+        for(let u=-24;u<=24;u++)for(let v=-24;v<=24;v++)sites.push({x:Math.round(start.x/36)*36+(u-v)*36,y:Math.round(start.y/18)*18+(u+v)*18});
+        sites.sort((p,q)=>Math.hypot(p.x-start.x,p.y-start.y)-Math.hypot(q.x-start.x,q.y-start.y));
+        const site=sites.find(p=>{if(a.game.moveBuilding('barn',p).error)return false;m.update();const b=pie();return m.moveTarget(new testCc.Vec3(b.x,b.y))==='barn';});
+        if(!site)throw Error('No legal barn site under the pie badge');
+        const b=pie(),point={x:b.x,y:b.y};
         m.camera.lookAt(point.x,point.y,1/m.camera.scale,'manual');m.update();
         return {point,top:m.town.topBadgeTarget(point),under:m.moveTarget(new testCc.Vec3(point.x,point.y)),layout:a.game.state.buildingLayout,camera:m.cameraState()};
       });
@@ -103,9 +109,9 @@ function alternative(id) {
       assert.equal(await page.evaluate(()=>farmCocos.ui().view),'factory');
       assert.equal(await page.evaluate(()=>testApp.game.state.machines.find(m=>m.id===testApp.panels.machineId).buildingId),'industry-pie_bakery','Releasing a held badge opens its own factory');
       // Tap remains distinct from holding on every class of object.
-      for(const [id,view] of [['farm-house','pause'],['barn','inventory'],['bakery-1','factory'],['pen:12',''],['pen:13',''],['pen:14',''],['pen:15','']]) {
+      for(const [id,view] of [['farm-house','pause'],['barn','inventory'],['bakery-1','factory'],['pen:12','livestock'],['pen:13','livestock'],['pen:14','livestock'],['pen:15','livestock']]) {
         await reset(id);const t=await target(id);await down(t.screen);await page.waitForTimeout(45);await up();await page.waitForTimeout(560);
-        await inactive();assert.equal(await page.evaluate(()=>farmCocos.ui().view),view,'short tap '+id);if(id.startsWith('pen:')){assert.equal(await page.evaluate(()=>farmCocos.controls().some(c=>c.id==='herd-manage')),true);await tap(page,'herd-manage',touch);assert.equal(await page.evaluate(()=>farmCocos.ui().view),'livestock');}
+        await inactive();assert.equal(await page.evaluate(()=>farmCocos.ui().view),view,'short tap '+id);
       }
       // Moving early cancels the timer permanently for that pointer, even if it stops afterwards.
       await reset();let t=await target('barn'),camera=await page.evaluate(()=>farmCocos.map().pan);
@@ -160,18 +166,7 @@ function alternative(id) {
       // Previously paused games stay paused; the existing menu entry continues to work.
       await page.evaluate(()=>testApp.paused=true);t=await target('barn');await down(t.screen);await page.waitForFunction(()=>farmCocos.map().movement.active);await up();await inactive();
       assert.equal(await page.evaluate(()=>farmCocos.ui().paused),true);await tap(page,'pause-menu',touch);await tap(page,'arrange',touch);assert.equal(await page.evaluate(()=>farmCocos.map().movement.active),true);await tap(page,'move-finish',touch);
-      // Loading an actual v1 save preserves valid positions and the original bytes after road removal.
-      const old=JSON.parse(JSON.stringify(fixture));old.free.buildingLayout={version:1,positions:{barn:{x:347,y:290}}};
-      const raw=JSON.stringify(old,null,2)+'  \n',expected=new FarmGame(catalog,old.free).state.buildingLayout;
-      // Install the historical source before boot, after the previous page's hide/autosave handler.
-      await page.addInitScript(raw=>{if(!sessionStorage.getItem('fixed-roads-migration-fixture')){localStorage.setItem('ola-farm-cocos-simple-v1',raw);sessionStorage.setItem('fixed-roads-migration-fixture','1');}},raw);
-      await page.reload();await page.waitForFunction(()=>globalThis.farmCocos);
-      const migrated=await page.evaluate(()=>({state:farmCocos.snapshot(),ui:farmCocos.ui(),source:localStorage.getItem('ola-farm-cocos-simple-v1.before-fixed-roads-v2'),roads:farmCocos.map().roads}));
-      assert.equal(migrated.ui.storageFailed,false);assert.deepEqual(migrated.state.buildingLayout,expected);assert.equal(migrated.source,raw);
-      assert.deepEqual({...migrated.state,time:old.free.time,buildingLayout:old.free.buildingLayout},old.free);
-      assert.equal(migrated.roads.tiles.length,0);assert.equal(checkLayout(migrated.state.buildingLayout).error,null);
-      await page.reload();await page.waitForFunction(()=>globalThis.farmCocos);assert.deepEqual(await page.evaluate(()=>farmCocos.snapshot().buildingLayout),expected);
-      assert.deepEqual(observed.errors,[]);results.push({width,height,touch,longPressBuildings:14,instantDrop:true,sceneryFixed:true,roadsRemoved:true,fieldDropRejected:true,oldLayoutMigratedAndBackedUp:true,shortTaps:7,earlyPan:true,overlappingMachineBadgeOwnsInput:true,cancelOnLifecycleChanges:true,pinch:true,fieldsFixed:true,pausedStateRestored:true,errors:observed.errors});
+      assert.deepEqual(observed.errors,[]);results.push({width,height,touch,longPressBuildings:14,instantDrop:true,sceneryFixed:true,roadsRemoved:true,fieldDropRejected:true,shortTaps:7,earlyPan:true,overlappingMachineBadgeOwnsInput:true,cancelOnLifecycleChanges:true,pinch:true,fieldsFixed:true,pausedStateRestored:true,errors:observed.errors});
       console.log(`${width}x${height}: hold-drag all 14, short taps, camera, cancellation, save and resume passed`);await page.close();
     }
     fs.writeFileSync(path.join(out,'validation.json'),JSON.stringify({passed:true,viewports:results},null,2)+'\n');

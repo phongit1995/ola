@@ -250,6 +250,10 @@ func (f *Farm) RepairLayout() {
 	if c.Layout.valid(s.BuildingLayout, f.built) {
 		return
 	}
+	if layout, ok := c.Layout.repaired(s.BuildingLayout, f.built); ok {
+		s.BuildingLayout = layout
+		return
+	}
 	s.BuildingLayout.Positions = map[string]Point{}
 }
 
