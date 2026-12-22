@@ -70,9 +70,9 @@ Level tối đa: 99
 | Level cuối ngày đầu |  | L5 | L7 | L12 |
 | Level 10 | Xưởng sữa 1, Chuồng bò 1, Ruộng 11 | 3,3 ngày | 1,7 ngày | 0,7 ngày |
 | Level 15 | Bếp nướng 1, Chuồng heo 1 (cần mốc Chăn nuôi) | 8,8 ngày | 4,9 ngày | 2,5 ngày |
-| Level 20 | Máy Chế Biến Đường 1, Ruộng 16 | 26 ngày | 17 ngày | 8,8 ngày |
-| Level 25 | Lò Ngô 1 | 62 ngày | 41 ngày | 22 ngày |
-| Level 30 | Bếp nướng 2, Tiệm Bánh Pie 1, Chuồng heo 2 (cần mốc Chăn nuôi), Ruộng 21 | 130 ngày | 81 ngày | 44 ngày |
+| Level 20 | Máy chế biến đường 1, Ruộng 16 | 26 ngày | 17 ngày | 8,8 ngày |
+| Level 25 | Lò ngô 1 | 62 ngày | 41 ngày | 22 ngày |
+| Level 30 | Bếp nướng 2, Tiệm bánh pie 1, Chuồng heo 2 (cần mốc Chăn nuôi), Ruộng 21 | 130 ngày | 81 ngày | 44 ngày |
 | Level 35 | Bàn đan 1 (cần mốc Thủ công), Chuồng cừu 1 (cần mốc Thủ công) | 222 ngày | 138 ngày | 77 ngày |
 | Level 54 | Bàn đan 2 (cần mốc Thủ công), Chuồng cừu 2 (cần mốc Thủ công), Ruộng 33 | 2,1 năm | 1,4 năm | 318 ngày |
 | Level 68 | Ruộng 40 | 4 năm | 2,8 năm | 1,7 năm |
@@ -204,32 +204,32 @@ Chỉ liệt kê những level có thứ mới. Level ghi ở đây là level **
 | 4 | 81 | **Cây:** Bắp cải · **Ruộng:** Ruộng 8 |
 | 5 | 132 | **Công thức:** Bánh mì, Bánh mì ngô · **Nhà máy:** Lò bánh 1 · **Ô hàng chờ:** Máy thức ăn 1: ô 2, Lò bánh 1: ô 2, 3, 4, 5 |
 | 6 | 195 | **Ruộng:** Ruộng 9 |
-| 7 | 270 | **Cây:** Củ Cải Đường |
+| 7 | 270 | **Cây:** Củ cải đường |
 | 8 | 357 | **Ruộng:** Ruộng 10 |
 | 9 | 456 | **Ô chuồng:** Chuồng gà 1: ô 3 |
-| 10 | 567 | **Cây:** Khoai Tây · **Công thức:** Thức ăn bò, Bơ, Phô mai, Kem sữa · **Nhà máy:** Xưởng sữa 1 · **Chuồng:** Chuồng bò 1 · **Ô chuồng:** Chuồng bò 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 3, Xưởng sữa 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 11 |
+| 10 | 567 | **Cây:** Khoai tây · **Công thức:** Thức ăn bò, Bơ, Phô mai, Kem sữa · **Nhà máy:** Xưởng sữa 1 · **Chuồng:** Chuồng bò 1 · **Ô chuồng:** Chuồng bò 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 3, Xưởng sữa 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 11 |
 | 12 | 905 | **Nhà máy:** Máy thức ăn 2 · **Chuồng:** Chuồng gà 2 · **Ô chuồng:** Chuồng gà 2: ô 2, 3 · **Ô hàng chờ:** Máy thức ăn 2: ô 2, 3 · **Ruộng:** Ruộng 12 |
-| 14 | 2.251 | **Cây:** Dâu tây · **Công thức:** Bánh dâu, Sữa Chua Dâu Tây · **Ruộng:** Ruộng 13 |
-| 15 | 3.702 | **Công thức:** Cám heo (cần mốc Chăn nuôi), Khoai Tây Chiên, Bánh Mì Nướng, Burger (cần mốc Chăn nuôi) · **Nhà máy:** Bếp nướng 1 · **Chuồng:** Chuồng heo 1 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng gà 1: ô 4, Chuồng gà 2: ô 4, Chuồng heo 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 4, Máy thức ăn 2: ô 4, Bếp nướng 1: ô 2, 3, 4, 5 |
+| 14 | 2.251 | **Cây:** Dâu tây · **Công thức:** Bánh dâu, Sữa chua dâu tây · **Ruộng:** Ruộng 13 |
+| 15 | 3.702 | **Công thức:** Cám heo (cần mốc Chăn nuôi), Khoai tây chiên, Bánh mì nướng, Burger (cần mốc Chăn nuôi) · **Nhà máy:** Bếp nướng 1 · **Chuồng:** Chuồng heo 1 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng gà 1: ô 4, Chuồng gà 2: ô 4, Chuồng heo 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 4, Máy thức ăn 2: ô 4, Bếp nướng 1: ô 2, 3, 4, 5 |
 | 16 | 5.885 | **Ruộng:** Ruộng 14 |
-| 18 | 13.087 | **Cây:** Bí Ngô · **Nhà máy:** Lò bánh 2 · **Ô hàng chờ:** Lò bánh 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 15 |
-| 20 | 25.137 | **Công thức:** Bánh Quế (Waffle), Đường Trắng · **Nhà máy:** Máy Chế Biến Đường 1 · **Ô chuồng:** Chuồng gà 1: ô 5, Chuồng gà 2: ô 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 5, Máy thức ăn 2: ô 5, Máy Chế Biến Đường 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 16 |
+| 18 | 13.087 | **Cây:** Bí ngô · **Nhà máy:** Lò bánh 2 · **Ô hàng chờ:** Lò bánh 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 15 |
+| 20 | 25.137 | **Công thức:** Bánh quế (waffle), Đường trắng · **Nhà máy:** Máy chế biến đường 1 · **Ô chuồng:** Chuồng gà 1: ô 5, Chuồng gà 2: ô 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 5, Máy thức ăn 2: ô 5, Máy chế biến đường 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 16 |
 | 22 | 43.315 | **Ruộng:** Ruộng 17 |
 | 24 | 68.901 | **Cây:** Nho · **Công thức:** Bánh nho · **Nhà máy:** Xưởng sữa 2 · **Chuồng:** Chuồng bò 2 · **Ô chuồng:** Chuồng bò 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Xưởng sữa 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 18 |
-| 25 | 84.872 | **Công thức:** Bỏng Ngô, Ngũ Cốc Ngô · **Nhà máy:** Lò Ngô 1 · **Ô hàng chờ:** Lò Ngô 1: ô 2, 3, 4, 5 |
+| 25 | 84.872 | **Công thức:** Bỏng ngô, Ngũ cốc ngô · **Nhà máy:** Lò ngô 1 · **Ô hàng chờ:** Lò ngô 1: ô 2, 3, 4, 5 |
 | 26 | 103.175 | **Ruộng:** Ruộng 19 |
 | 28 | 147.417 | **Ruộng:** Ruộng 20 |
-| 30 | 202.907 | **Công thức:** Bánh Bắp Cải, Pie khoai thịt (cần mốc Chăn nuôi), Bánh Bí Ngô · **Nhà máy:** Bếp nướng 2, Tiệm Bánh Pie 1 · **Chuồng:** Chuồng heo 2 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bếp nướng 2: ô 2, 3, 4, 5, Tiệm Bánh Pie 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 21 |
+| 30 | 202.907 | **Công thức:** Bánh bắp cải, Pie khoai thịt (cần mốc Chăn nuôi), Bánh bí ngô · **Nhà máy:** Bếp nướng 2, Tiệm bánh pie 1 · **Chuồng:** Chuồng heo 2 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bếp nướng 2: ô 2, 3, 4, 5, Tiệm bánh pie 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 21 |
 | 32 | 270.925 | **Ruộng:** Ruộng 22 |
 | 34 | 352.751 | **Ruộng:** Ruộng 23 |
 | 35 | 399.242 | **Công thức:** Cám cừu (cần mốc Thủ công), Áo len (cần mốc Thủ công) · **Nhà máy:** Bàn đan 1 (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 1 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bàn đan 1: ô 2, 3, 4, 5 |
-| 36 | 449.665 | **Nhà máy:** Máy Chế Biến Đường 2 · **Ô hàng chờ:** Máy Chế Biến Đường 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 24 |
+| 36 | 449.665 | **Nhà máy:** Máy chế biến đường 2 · **Ô hàng chờ:** Máy chế biến đường 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 24 |
 | 38 | 562.947 | **Ruộng:** Ruộng 25 |
 | 40 | 693.877 | **Ruộng:** Ruộng 26 |
-| 42 | 843.735 | **Nhà máy:** Lò Ngô 2 · **Ô hàng chờ:** Lò Ngô 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 27 |
+| 42 | 843.735 | **Nhà máy:** Lò ngô 2 · **Ô hàng chờ:** Lò ngô 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 27 |
 | 44 | 1.013.801 | **Ruộng:** Ruộng 28 |
 | 46 | 1.205.355 | **Ruộng:** Ruộng 29 |
-| 48 | 1.419.677 | **Nhà máy:** Tiệm Bánh Pie 2 · **Ô hàng chờ:** Tiệm Bánh Pie 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 30 |
+| 48 | 1.419.677 | **Nhà máy:** Tiệm bánh pie 2 · **Ô hàng chờ:** Tiệm bánh pie 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 30 |
 | 50 | 1.658.047 | **Ruộng:** Ruộng 31 |
 | 52 | 1.921.745 | **Ruộng:** Ruộng 32 |
 | 54 | 2.212.051 | **Nhà máy:** Bàn đan 2 (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 2 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bàn đan 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 33 |

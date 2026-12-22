@@ -72,21 +72,21 @@
       "trayCapacity": 5
     },
     "sugar_processor": {
-      "name": "Máy Chế Biến Đường",
+      "name": "Máy chế biến đường",
       "maxBuildings": 2,
       "maxQueueCapacity": 5,
       "startingCapacity": 1,
       "trayCapacity": 5
     },
     "popcorn_factory": {
-      "name": "Lò Ngô",
+      "name": "Lò ngô",
       "maxBuildings": 2,
       "maxQueueCapacity": 5,
       "startingCapacity": 1,
       "trayCapacity": 5
     },
     "pie_bakery": {
-      "name": "Tiệm Bánh Pie",
+      "name": "Tiệm bánh pie",
       "maxBuildings": 2,
       "maxQueueCapacity": 5,
       "startingCapacity": 1,

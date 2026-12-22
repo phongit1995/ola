@@ -7,12 +7,12 @@
 | Nhà máy | Mã | Nhà 1: level · giá (xu) | Nhà 2: level · giá (xu) | Điều kiện thêm | Công thức |
 | --- | --- | ---: | ---: | --- | --- |
 | Máy thức ăn | `feedmill` (5) | L1 · 200 | L12 · 5.000 | — | Thức ăn gà, Thức ăn bò, Cám heo, Cám cừu |
-| Lò bánh | `bakery` (1) | L5 · 100 | L18 · 7.000 | — | Bánh mì, Bánh nho, Bánh dâu, Bánh mì ngô, Bánh Quế (Waffle) |
-| Xưởng sữa | `milk_factory` (4) | L10 · 400 | L24 · 9.000 | — | Bơ, Phô mai, Kem sữa, Sữa Chua Dâu Tây |
-| Bếp nướng | `grill` (2) | L15 · 1.800 | L30 · 12.000 | — | Khoai Tây Chiên, Bánh Mì Nướng, Burger |
-| Máy Chế Biến Đường | `sugar_processor` (1071) | L20 · 6.000 | L36 · 18.000 | — | Đường Trắng |
-| Lò Ngô | `popcorn_factory` (1020) | L25 · 9.000 | L42 · 24.000 | — | Bỏng Ngô, Ngũ Cốc Ngô |
-| Tiệm Bánh Pie | `pie_bakery` (1019) | L30 · 14.000 | L48 · 32.000 | — | Bánh Bắp Cải, Bánh Bí Ngô, Pie khoai thịt |
+| Lò bánh | `bakery` (1) | L5 · 100 | L18 · 7.000 | — | Bánh mì, Bánh nho, Bánh dâu, Bánh mì ngô, Bánh quế (waffle) |
+| Xưởng sữa | `milk_factory` (4) | L10 · 400 | L24 · 9.000 | — | Bơ, Phô mai, Kem sữa, Sữa chua dâu tây |
+| Bếp nướng | `grill` (2) | L15 · 1.800 | L30 · 12.000 | — | Khoai tây chiên, Bánh mì nướng, Burger |
+| Máy chế biến đường | `sugar_processor` (1071) | L20 · 6.000 | L36 · 18.000 | — | Đường trắng |
+| Lò ngô | `popcorn_factory` (1020) | L25 · 9.000 | L42 · 24.000 | — | Bỏng ngô, Ngũ cốc ngô |
+| Tiệm bánh pie | `pie_bakery` (1019) | L30 · 14.000 | L48 · 32.000 | — | Bánh bắp cải, Bánh bí ngô, Pie khoai thịt |
 | Bàn đan | `loom` (1021) | L35 · 22.000 | L54 · 44.000 | mốc Thủ công | Áo len |
 
 Tổng xây đủ 16 nhà: **204.500 xu**. Nhà 2 chỉ mua được sau nhà 1 cùng loại; cả hai nhà làm cùng các công thức.
@@ -34,9 +34,9 @@ Tổng xây đủ 16 nhà: **204.500 xu**. Nhà 2 chỉ mua được sau nhà 1 
 | Lò bánh | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
 | Xưởng sữa | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
 | Bếp nướng | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
-| Máy Chế Biến Đường | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
-| Lò Ngô | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
-| Tiệm Bánh Pie | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
+| Máy chế biến đường | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
+| Lò ngô | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
+| Tiệm bánh pie | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
 | Bàn đan | 60 · L1 | 120 · L1 | 200 · L1 | 320 · L1 | 700 |
 
 Mở đủ hàng chờ cho cả 16 nhà: **11.200 xu**. Ô hàng chờ không thể mở trước khi có nhà, nên level thực tế của ô là level lớn hơn giữa level ô và level nhà.

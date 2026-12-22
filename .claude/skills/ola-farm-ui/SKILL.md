@@ -66,7 +66,8 @@ Form theo đơn vị thiết kế có danh sách dòng: chiều cao lấy từ `
 - Kim cương trên nền xanh dùng `gemOutline` (viền trắng); trên nền sáng dùng `gem`. Chữ không được chạm hai đầu bo tròn.
 - Chỉ một icon xu: đồng có chữ `$`. Thông báo ngắn, thanh sắp xếp, khay hạt giống dùng nền kem/nâu nhạt như form.
 - Nút xám không có viền chữ xanh: gọi `Ui.outline(label, enabled)`.
-- Nút chính `green`, nút phụ `info`. Nút không bấm được thì xám đi, không đổi chỗ.
+- Nút chính `green`, nút phụ `info`. Nút không bấm được thì xám đi, không đổi chỗ; nếu người chơi có thể gỡ được lý do
+  (thiếu xu, kim cương, level, đầy khay) thì truyền `answers` để chạm vào có thông báo, không để nút câm.
 - Màu chữ lấy từ `ui/shared/PanelPalette.constants.ts`. Giá tiền dùng `format(...)`, thời gian dùng `countdown(...)`.
 - **Không tự vẽ icon hay tạo ảnh.** User tự vẽ icon; cần ảnh mới thì hỏi trước.
 
@@ -97,6 +98,9 @@ Form theo đơn vị thiết kế có danh sách dòng: chiều cao lấy từ `
    - [ ] Đủ trạng thái: trống, đang chạy, đầy, bị khoá, thiếu nguyên liệu, thiếu tiền
    - [ ] Tiếng Anh vẫn vừa
 5. Nút vừa đổi cỡ hoặc vị trí thì chạm thử thật (`page.touchscreen.tap`), không chỉ nhìn ảnh.
+
+Bẫy build Cocos: `[...map]`, `[...set]` bị dịch sai thành mảng một phần tử, test node không bắt được; dùng `forEach` hoặc
+`Array.from`. Dấu cách không ngắt (`\u00a0`) cũng vẫn bị ngắt dòng.
 
 Bẫy khi viết script chụp: mỗi lệnh `app.act(...)` thay hẳn `app.game`, nên phải đọc lại từ `app`. Chrome chạy ngầm luôn
 có `--mute-audio`, và chạy xong phải tự đóng. Nhiều file `tests/*.browser.cjs` đã cũ và hỏng sẵn; so với bản đã commit

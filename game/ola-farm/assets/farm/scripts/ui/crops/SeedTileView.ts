@@ -60,6 +60,6 @@ export class SeedTileView extends AuthoredUiView {
     );
     this.icon(this.coin, art, art.data.ui.widgets.dollar.texture, span / 2 + 2, SEED_TRAY.priceY, 26);
     this.coin.node.active = !requiredLevel;
-    this.bind(ui, this.node, id, action, enabled);
+    this.bind(ui, this.node, id, action, enabled, true);
   }
 }

@@ -64,12 +64,9 @@ export class PlotBubbleView extends Component {
       this.cropName.string = plot.crop === null ? '' : (game.farm(plot.crop)?.name ?? '');
       this.finishTitle.string = t('boost.finishCrop');
       this.cancelTitle.string = t('boost.cancelCrop');
-      ui.bindButton(
-        this.finishButton,
-        `finish-${plot.id}`,
-        () => actions.finish(plot.id),
-        game.state.diamonds >= game.boostPrice(plot)
-      );
+      const affordable = game.state.diamonds >= game.boostPrice(plot);
+      ui.bindButton(this.finishButton, `finish-${plot.id}`, () => actions.finish(plot.id), affordable, true);
+      this.finishButton.getComponent(Sprite)!.grayscale = !affordable;
       ui.bindButton(this.cancelButton, `cancel-${plot.id}`, () => actions.cancel(plot.id));
       ui.touchArea(this.finishButton, ...GROWING_TOUCH.finish);
       ui.touchArea(this.cancelButton, ...GROWING_TOUCH.cancel);

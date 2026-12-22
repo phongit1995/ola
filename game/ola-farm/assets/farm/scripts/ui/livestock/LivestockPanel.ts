@@ -1,4 +1,5 @@
 import { penDefinition } from '../../core/FarmCatalog';
+import { feedSource } from '../../core/FeedSource';
 import { instantiate, Label, Node, Prefab, Sprite, UITransform, Vec3, view } from 'cc';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { LivestockBodyView } from './LivestockBodyView';
@@ -107,7 +108,8 @@ export const livestockPanel: PanelDefinition = {
       height: number,
       action: () => void,
       active = true,
-      primary = false
+      primary = false,
+      answers = false
     ) => {
       const target =
         current instanceof HerdSlotView
@@ -127,7 +129,8 @@ export const livestockPanel: PanelDefinition = {
         u,
         action,
         active,
-        primary ? 'green' : 'info'
+        primary ? 'green' : 'info',
+        answers
       );
     };
     const portrait = (
@@ -299,6 +302,7 @@ export const livestockPanel: PanelDefinition = {
           RESIDENT_CARD.actionHeight,
           () => app.act({ type: 'expandPen', plot: p.id, slot }),
           enabled && next && access.unlocked && hasMill && s.coins >= price,
+          true,
           true
         );
         slotView.purchaseIcon.active = access.unlocked;
@@ -370,7 +374,7 @@ export const livestockPanel: PanelDefinition = {
         boosting ? (packed ? 50 : 56) : statusWidth,
         20,
         12,
-        !animal.job ? PANEL_WARNING : isReady ? green : muted
+        !animal.job ? PANEL_WARNING : isReady ? green : brown
       );
       if (boosting) {
         const clock = packed ? 14 : 18;
@@ -404,6 +408,7 @@ export const livestockPanel: PanelDefinition = {
               'Chon sp'
             ),
           enabled && (isReady || (boosting ? s.diamonds >= price : feedStock >= feedPerAnimal)),
+          true,
           true
         );
         if (boosting)
@@ -423,17 +428,31 @@ export const livestockPanel: PanelDefinition = {
     }
     current = v;
     {
-      const bw = (w - 8) / 2;
+      const bw = (w - 8) / 2,
+        fed = Math.min(hungry, Math.floor(feedStock / feedPerAnimal)),
+        source = hungry && !fed ? feedSource(game, type.feed) : null,
+        waiting = pen.animals.filter(animal => !animal.job).map(animal => animal.id);
       button(
         card,
         'feed-all',
-        t('livestock.feedAll', { count: hungry * feedPerAnimal }),
+        source
+          ? t(source.ready ? 'livestock.takeFeed' : 'livestock.makeFeed', { name: feed?.name.toLowerCase() ?? '' })
+          : fed < hungry
+            ? t('livestock.feedSome', { count: fed, hungry, missing: hungry * feedPerAnimal - feedStock })
+            : t('livestock.feedAll', { count: hungry * feedPerAnimal }),
         -(bw / 2 + 4),
         footerY,
         bw,
         44,
-        () => app.act({ type: 'feedAnimals', plot: p.id }),
-        enabled && hungry > 0 && feedStock >= hungry * feedPerAnimal,
+        () => {
+          if (source) app.open('factory', { machineId: source.machineId, recipeId: source.recipeId });
+          else if (fed === hungry) app.act({ type: 'feedAnimals', plot: p.id });
+          else if (
+            waiting.slice(0, fed).every(animal => app.act({ type: 'feedAnimals', plot: p.id, animal }, 'Chon sp'))
+          )
+            app.toast(t('livestock.fedSome', { count: fed, hungry }));
+        },
+        enabled && hungry > 0 && (fed > 0 || !!source),
         true
       );
       button(

@@ -15,10 +15,10 @@ Với cấu hình mặc định, mỗi ô cấp 1 thu ba sản phẩm. Giá bán
 | Lúa mì | 1 | 5 phút | 20 | 8 | 4 | 2 |
 | Ngô | 1 | 15 phút | 30 | 14 | 12 | 3 |
 | Bắp cải | 4 | 45 phút | 45 | 23 | 24 | 5 |
-| Củ Cải Đường | 7 | 2 giờ | 65 | 35 | 40 | 8 |
-| Khoai Tây | 10 | 4 giờ | 90 | 52 | 66 | 12 |
+| Củ cải đường | 7 | 2 giờ | 65 | 35 | 40 | 8 |
+| Khoai tây | 10 | 4 giờ | 90 | 52 | 66 | 12 |
 | Dâu tây | 14 | 6 giờ | 120 | 76 | 108 | 16 |
-| Bí Ngô | 18 | 8 giờ | 160 | 104 | 152 | 20 |
+| Bí ngô | 18 | 8 giờ | 160 | 104 | 152 | 20 |
 | Nho | 24 | 12 giờ | 220 | 150 | 230 | 26 |
 
 ## Chăn nuôi và chuồng
@@ -53,9 +53,9 @@ Mỗi chuồng tối đa năm ô/năm con. Mở ô 2–5 tuần tự, trả phí
 | Lò bánh | Lv 5 · 100 xu | Lv 18 · 7.000 xu |
 | Xưởng sữa | Lv 10 · 400 xu | Lv 24 · 9.000 xu |
 | Bếp nướng | Lv 15 · 1.800 xu | Lv 30 · 12.000 xu |
-| Máy Chế Biến Đường | Lv 20 · 6.000 xu | Lv 36 · 18.000 xu |
-| Lò Ngô | Lv 25 · 9.000 xu | Lv 42 · 24.000 xu |
-| Tiệm Bánh Pie | Lv 30 · 14.000 xu | Lv 48 · 32.000 xu |
+| Máy chế biến đường | Lv 20 · 6.000 xu | Lv 36 · 18.000 xu |
+| Lò ngô | Lv 25 · 9.000 xu | Lv 42 · 24.000 xu |
+| Tiệm bánh pie | Lv 30 · 14.000 xu | Lv 48 · 32.000 xu |
 | Bàn đan | Lv 35 · 22.000 xu | Lv 54 · 44.000 xu |
 
 Bàn đan còn cần đã nhận burger. Mỗi máy có một ô hàng đợi ban đầu; nâng ô 2/3/4/5 tốn 60/120/200/320 xu. Máy thức ăn yêu cầu level **5/10/15/20** cho bốn ô này; các máy khác giữ level 1. Có thể chỉnh riêng mỗi ô trong economy.json. Mua ô tuần tự theo level người chơi, áp dụng cho cả nhà thứ nhất/thứ hai; lên level không tự mở. Ô đã trả tiền vẫn được giữ trong save cũ. Một máy xử lý từng mẻ tuần tự; hàng đợi tính cả mẻ đang chạy. Khay tối đa năm mẻ; đầy khay thì dừng bắt đầu mẻ tiếp theo.
@@ -72,18 +72,18 @@ Giữ nguyên nguyên liệu và số lượng đầu ra của 23 công thức. 
 | Bánh nho | 24 | 2 lúa mì + 1 nho → 1 bánh nho | 2 giờ | 166 | 225 | 59 | 20 |
 | Bánh dâu | 14 | 2 lúa mì + 1 dâu tây → 1 bánh dâu | 90 phút | 92 | 132 | 40 | 16 |
 | Bánh mì ngô | 5 | 2 ngô + 2 trứng gà → 1 bánh mì ngô | 45 phút | 92 | 135 | 43 | 10 |
-| Bánh Quế (Waffle) | 20 | 3 lúa mì + 2 trứng gà + 1 đường trắng + 1 ngô → 1 bánh quế (waffle) | 3 giờ | 157 | 250 | 93 | 26 |
+| Bánh quế (waffle) | 20 | 3 lúa mì + 2 trứng gà + 1 đường trắng + 1 ngô → 1 bánh quế (waffle) | 3 giờ | 157 | 250 | 93 | 26 |
 | Bơ | 10 | 2 sữa bò → 1 bơ | 30 phút | 144 | 205 | 61 | 9 |
 | Phô mai | 10 | 2 sữa bò → 1 phô mai | 1 giờ | 144 | 220 | 76 | 12 |
 | Kem sữa | 10 | 1 sữa bò → 1 kem sữa | 20 phút | 72 | 106 | 34 | 6 |
-| Sữa Chua Dâu Tây | 14 | 1 sữa bò + 2 dâu tây → 1 sữa chua dâu tây | 2 giờ | 224 | 335 | 111 | 22 |
-| Khoai Tây Chiên | 15 | 3 khoai tây + 1 bơ → 1 khoai tây chiên | 90 phút | 361 | 525 | 164 | 22 |
-| Bánh Mì Nướng | 15 | 1 bánh mì + 1 bơ → 1 bánh mì nướng | 1 giờ | 233 | 330 | 97 | 14 |
-| Đường Trắng | 20 | 1 củ cải đường → 1 đường trắng | 30 phút | 35 | 55 | 20 | 8 |
-| Bỏng Ngô | 25 | 3 ngô + 1 bơ → 1 bỏng ngô | 2 giờ | 247 | 355 | 108 | 20 |
-| Ngũ Cốc Ngô | 25 | 2 ngô + 1 đường trắng + 1 sữa bò → 1 ngũ cốc ngô | 90 phút | 155 | 220 | 65 | 16 |
-| Bánh Bắp Cải | 30 | 2 lúa mì + 2 bắp cải + 2 trứng gà → 1 bánh bắp cải | 2 giờ | 126 | 180 | 54 | 18 |
-| Bánh Bí Ngô | 30 | 2 lúa mì + 2 bí ngô + 1 kem sữa → 1 bánh bí ngô | 3 giờ | 330 | 490 | 160 | 28 |
+| Sữa chua dâu tây | 14 | 1 sữa bò + 2 dâu tây → 1 sữa chua dâu tây | 2 giờ | 224 | 335 | 111 | 22 |
+| Khoai tây chiên | 15 | 3 khoai tây + 1 bơ → 1 khoai tây chiên | 90 phút | 361 | 525 | 164 | 22 |
+| Bánh mì nướng | 15 | 1 bánh mì + 1 bơ → 1 bánh mì nướng | 1 giờ | 233 | 330 | 97 | 14 |
+| Đường trắng | 20 | 1 củ cải đường → 1 đường trắng | 30 phút | 35 | 55 | 20 | 8 |
+| Bỏng ngô | 25 | 3 ngô + 1 bơ → 1 bỏng ngô | 2 giờ | 247 | 355 | 108 | 20 |
+| Ngũ cốc ngô | 25 | 2 ngô + 1 đường trắng + 1 sữa bò → 1 ngũ cốc ngô | 90 phút | 155 | 220 | 65 | 16 |
+| Bánh bắp cải | 30 | 2 lúa mì + 2 bắp cải + 2 trứng gà → 1 bánh bắp cải | 2 giờ | 126 | 180 | 54 | 18 |
+| Bánh bí ngô | 30 | 2 lúa mì + 2 bí ngô + 1 kem sữa → 1 bánh bí ngô | 3 giờ | 330 | 490 | 160 | 28 |
 | Cám heo | 15 | 2 bắp cải + 2 khoai tây → 3 cám heo | 30 phút | 150 | 180 | 30 | 6 |
 | Burger | 15 | 2 bánh mì + 1 thịt xông khói + 1 phô mai → 1 burger | 3 giờ | 456 | 660 | 204 | 30 |
 | Pie khoai thịt | 30 | 2 lúa mì + 2 khoai tây + 2 thịt xông khói → 1 pie khoai thịt | 4 giờ | 480 | 690 | 210 | 34 |

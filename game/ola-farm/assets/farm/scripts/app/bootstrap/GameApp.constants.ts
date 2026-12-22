@@ -12,3 +12,6 @@ export const MAP_INSET = {
 export const TOAST_ABOVE_NAVIGATION = 148,
   TOAST_ABOVE_FOOTER = PLOT_FOOTER_TOP + 168,
   TOAST_ABOVE_PANEL = 24;
+
+/** Actions that bring products in, which can meet the condition of a building or recipe. */
+export const COLLECTS: ReadonlySet<string> = new Set(['collect', 'collectAll', 'collectAnimals']);

@@ -1,5 +1,6 @@
 import { _decorator, Component, instantiate, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import { format } from '../../core/Format';
+import { Ui } from '../../render/Ui';
 import type { PanelContext } from '../shared/PanelContext.types';
 import type { ShopEntry } from './ShopView.types';
 
@@ -38,6 +39,7 @@ export class ShopCardView extends Component {
     this.lockedBackground.node.active = entry.locked;
     this.title.string = entry.name;
     this.quantity.string = entry.quantity;
+    Ui.countOutline(this.quantity);
     this.description.string = entry.description;
     this.description.node.active = entry.detail;
     this.priceLabel.string = entry.coinPrice === undefined ? entry.label : format(entry.coinPrice);
@@ -158,6 +160,6 @@ export class ShopCardView extends Component {
         }
       }
     }
-    ctx.ui.bindButton(this.priceButton, entry.id, entry.buy, entry.enabled);
+    ctx.ui.bindButton(this.priceButton, entry.id, entry.buy, entry.enabled, entry.coinPrice !== undefined);
   }
 }

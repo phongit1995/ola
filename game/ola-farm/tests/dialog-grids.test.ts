@@ -40,6 +40,10 @@ test('the production queue wraps inside its column and always leaves the recipe 
       );
       assert.equal(grid.tops.length, Math.ceil(6 / grid.columns), at);
       assert.ok(grid.slot >= QUEUE_GRID.minSlot, at);
+      assert.ok(
+        grid.tops.some((top, row) => Math.abs(top + grid.rowHeights[row] - grid.height) < 0.01),
+        at + ': a queue row is cut'
+      );
       const recipeWidth = layout.split ? inner - grid.width - FACTORY_LAYOUT.columnGap : inner,
         recipeHeight = layout.split
           ? layout.height - 62 - layout.footerBottom - 54

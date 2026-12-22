@@ -15,11 +15,11 @@
       "durationSeconds": 2700
     },
     "beet": {
-      "name": "Củ Cải Đường",
+      "name": "Củ cải đường",
       "durationSeconds": 7200
     },
     "potato": {
-      "name": "Khoai Tây",
+      "name": "Khoai tây",
       "durationSeconds": 14400
     },
     "strawberry": {
@@ -27,7 +27,7 @@
       "durationSeconds": 21600
     },
     "pumpkin": {
-      "name": "Bí Ngô",
+      "name": "Bí ngô",
       "durationSeconds": 28800
     },
     "grapes": {
@@ -79,7 +79,7 @@
       "durationSeconds": 2700
     },
     "100207": {
-      "name": "Bánh Quế (Waffle)",
+      "name": "Bánh quế (waffle)",
       "durationSeconds": 10800
     },
     "20": {
@@ -95,35 +95,35 @@
       "durationSeconds": 1200
     },
     "101503": {
-      "name": "Sữa Chua Dâu Tây",
+      "name": "Sữa chua dâu tây",
       "durationSeconds": 7200
     },
     "101602": {
-      "name": "Khoai Tây Chiên",
+      "name": "Khoai tây chiên",
       "durationSeconds": 5400
     },
     "101603": {
-      "name": "Bánh Mì Nướng",
+      "name": "Bánh mì nướng",
       "durationSeconds": 3600
     },
     "107101": {
-      "name": "Đường Trắng",
+      "name": "Đường trắng",
       "durationSeconds": 1800
     },
     "102000": {
-      "name": "Bỏng Ngô",
+      "name": "Bỏng ngô",
       "durationSeconds": 7200
     },
     "102001": {
-      "name": "Ngũ Cốc Ngô",
+      "name": "Ngũ cốc ngô",
       "durationSeconds": 5400
     },
     "101901": {
-      "name": "Bánh Bắp Cải",
+      "name": "Bánh bắp cải",
       "durationSeconds": 7200
     },
     "101904": {
-      "name": "Bánh Bí Ngô",
+      "name": "Bánh bí ngô",
       "durationSeconds": 10800
     },
     "105003": {

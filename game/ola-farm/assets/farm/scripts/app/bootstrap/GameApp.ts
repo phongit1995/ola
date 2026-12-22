@@ -1,4 +1,10 @@
-import { MAP_INSET, TOAST_ABOVE_NAVIGATION, TOAST_ABOVE_FOOTER, TOAST_ABOVE_PANEL } from './GameApp.constants';
+import {
+  COLLECTS,
+  MAP_INSET,
+  TOAST_ABOVE_NAVIGATION,
+  TOAST_ABOVE_FOOTER,
+  TOAST_ABOVE_PANEL,
+} from './GameApp.constants';
 import {
   _decorator,
   Component,
@@ -39,7 +45,8 @@ import { FarmSave } from '../../core/FarmSave';
 import type { FarmAction } from '../../core/types/ActionTypes';
 import type { AudioKind, SaveExport } from '../../core/types/SessionTypes';
 import { GameSession } from '../../core/GameSession';
-import { levelUnlocks } from '../../core/LevelUnlocks';
+import { gatedUnlocks, levelUnlocks } from '../../core/LevelUnlocks';
+import { nextStep } from '../../core/NextStep';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { format } from '../../core/Format';
 import type { Plot } from '../../core/types/PlotTypes';
@@ -88,6 +95,7 @@ export class GameApp extends Component implements AppFacade {
   directArrangement = false;
 
   private elapsed = 0;
+  private cancelAsked = { plot: -1, until: 0 };
   private skipDelta = false;
   /** Set by the root's SIZE_CHANGED; the footer and toast are re-laid out in update(). */
   private layoutDirty = false;
@@ -269,7 +277,7 @@ export class GameApp extends Component implements AppFacade {
         harvest: id => this.act({ type: 'harvest', plot: id }, 'Chon sp', () => this.closeCell()),
         unlock: id => this.open('improve', { improveId: id }),
         finish: id => this.act({ type: 'boost', plot: id }),
-        cancel: id => this.act({ type: 'cancel', plot: id }, 'Cuoc dat', () => this.closeCell()),
+        cancel: id => this.cancelCrop(id),
       },
       callbacks: {
         onPlot: id => this.clickPlot(id),
@@ -347,7 +355,8 @@ export class GameApp extends Component implements AppFacade {
       return false;
     }
     const level = this.game.progress.level,
-      gems = this.game.state.diamonds;
+      gems = this.game.state.diamonds,
+      open = COLLECTS.has(action.type) ? gatedUnlocks(this.game) : null;
     const { ok, result } = this.session.dispatch(action);
     if (result.error) {
       this.toast(result.error);
@@ -369,20 +378,28 @@ export class GameApp extends Component implements AppFacade {
     after?.();
     this.refresh();
     this.panels.refresh(true);
-    this.celebrate(level, gems);
+    this.celebrate(level, gems, open);
     return true;
   }
 
   /** Only an action earns XP, so comparing around one catches every level-up; none of those actions spends diamonds. */
-  private celebrate(level: number, gems: number): void {
+  private celebrate(level: number, gems: number, open: Map<string, string> | null): void {
     const { game } = this,
-      reached = game.progress.level;
-    if (reached <= level) return;
-    this.levelUp.show(
-      { level: reached, gems: game.state.diamonds - gems, unlocks: levelUnlocks(game, level, reached) },
-      this.width,
-      this.motion
-    );
+      reached = game.progress.level,
+      // A first egg or litre of milk can open a building without a new level.
+      late: string[] = [];
+    // The Cocos build turns `[...map]` into a one-item list, so the map is walked instead.
+    if (open)
+      gatedUnlocks(game).forEach((name, id) => {
+        if (!open.has(id)) late.push(name);
+      });
+    if (reached <= level) {
+      if (late.length) this.toast(t('unlock.now', { list: late.join(', ') }));
+      return;
+    }
+    const unlocks = levelUnlocks(game, level, reached);
+    unlocks.push(...late.filter(name => !unlocks.includes(name)));
+    this.levelUp.show({ level: reached, gems: game.state.diamonds - gems, unlocks }, this.width, this.motion);
     this.placeLevelUp();
   }
 
@@ -395,6 +412,20 @@ export class GameApp extends Component implements AppFacade {
   private nextShopTab(): OpenOptions {
     if (!this.game.animalPurchasingReady) return { shopTab: 'buildings' };
     return this.game.state.plots.some(plot => plot.residents) ? {} : { shopTab: 'animals' };
+  }
+
+  /** Digging up a crop loses most of its price, so the first tap only says what comes back. */
+  private cancelCrop(id: number): void {
+    const plot = this.game.state.plots.find(p => p.id === id),
+      now = Date.now();
+    if (!plot?.snapshot) return;
+    if (this.cancelAsked.plot === id && now < this.cancelAsked.until) {
+      this.cancelAsked.until = 0;
+      this.act({ type: 'cancel', plot: id }, 'Cuoc dat', () => this.closeCell());
+      return;
+    }
+    this.cancelAsked = { plot: id, until: now + this.session.runtime.ui.toastSeconds * 1000 };
+    this.toast(t('cancel.again', { coins: plot.snapshot.refundCoins }));
   }
 
   private clickPlot(id: number | null): void {
@@ -677,21 +708,8 @@ export class GameApp extends Component implements AppFacade {
     }
   }
 
-  /** Nothing is pointed at, as always on a touch screen: say what the farm needs next. */
-  private nextStepHint(): string {
-    const { game } = this,
-      { plots, time } = game.state;
-    const beds = plots.filter(plot => plot.group === 'crop' && plot.unlocked);
-    if (beds.some(plot => game.isReady(plot))) return t('hint.ripe');
-    if (beds.some(plot => plot.crop === null)) return t('hint.pickPlot');
-    if (!game.animalPurchasingReady) return t('hint.buildMill');
-    if (!plots.some(plot => plot.residents)) return t('hint.buildCoop');
-    const soonest = Math.min(...beds.map(plot => plot.ready));
-    return t('hint.growing', { time: countdown(remainingSeconds(soonest, time, this.session.speed)) });
-  }
-
   private hintFor(p: Plot | undefined): string {
-    if (!p) return this.nextStepHint();
+    if (!p) return nextStep(this.game, this.session.speed);
     if (penDefinition(this.game.catalog, p)) return p.residents ? t('hint.pen') : t('hint.penLocked');
     if (p.crop) {
       const name = this.game.farm(p.crop)?.name ?? '';
@@ -707,7 +725,7 @@ export class GameApp extends Component implements AppFacade {
     if (!this.initialized) return;
     this.hud.refresh(this.session);
     const hovered = this.game.state.plots.find(p => p.id === this.map.hovered);
-    const busy = this.map.movement.active || this.panels.view || this.selected !== null || this.toastView.visible;
+    const busy = this.map.movement.active || this.panels.view || this.footer.occupied || this.toastView.visible;
     this.hud.setHint(busy ? '' : this.hintFor(hovered));
     this.placeToast();
     // The server can refuse the action behind a level-up; the farm is then back below it.

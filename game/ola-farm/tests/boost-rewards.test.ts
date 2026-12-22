@@ -326,10 +326,10 @@ test('construction pays its configured one-time XP; restocking a sold animal pay
     machine = g.buyMachine(feedmill.id, 'feed-1');
   ok(machine);
   assert.equal(g.state.xp, build.machine);
-  assert.equal(machine.message, 'Đã mua máy thức ăn · −200 xu · +20 EXP');
+  assert.equal(machine.message, 'Đã mua máy thức ăn · −200 xu · +20 XP');
   const pen = g.buyPen(12);
   ok(pen);
-  assert.equal(pen.message, 'Đã xây chuồng kèm 1 con · −220 xu · +15 EXP');
+  assert.equal(pen.message, 'Đã xây chuồng kèm 1 con · −220 xu · +15 XP');
   g.state.coins = 100000;
   g.state.xp = xpForLevel(g, 20);
   let xp = g.state.xp;

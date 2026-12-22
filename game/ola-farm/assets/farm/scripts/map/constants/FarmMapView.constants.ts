@@ -13,3 +13,5 @@ export const FOCUS_WIDTH_SHARE = 0.62;
 
 /** The line around what is selected, in screen units. */
 export const OUTLINE_WIDTH = 6;
+/** The opening view moves sideways off the button column in these steps, keeping a margin; design units. */
+export const HOME_SHIFT = { step: 12, margin: 20 } as const;

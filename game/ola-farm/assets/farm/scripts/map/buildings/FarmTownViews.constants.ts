@@ -1,3 +1,12 @@
+import { Color } from 'cc';
+
+/** What a tag says at a glance: something to take, something to do, or nothing yet. */
+export const TAG_COLORS = {
+  ready: new Color(48, 118, 24),
+  wants: new Color(190, 58, 22),
+  idle: new Color(113, 69, 40),
+} as const;
+
 export const YARD_PREFABS: Record<string, string> = {
   layer: 'yard-coop',
   'dairy-cow': 'yard-cowshed',

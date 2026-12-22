@@ -77,10 +77,11 @@ export class AuthoredUiView extends Component {
     u: number,
     callback: () => void,
     enabled: boolean,
-    key: string
+    key: string,
+    answers = false
   ): Node {
     this.place(node, x, y, w, h, u);
-    this.bind(ui, node, id, callback, enabled);
+    this.bind(ui, node, id, callback, enabled, answers);
     const face = this.element(node, 'ButtonFace');
     const sprite = face.getComponent(Sprite)!;
     this.stateFrame(sprite, art.frame('island-ui/' + key));
@@ -194,9 +195,9 @@ export class AuthoredUiView extends Component {
     this.place(sprite.node, x, y, frame.width * fit, frame.height * fit, unit);
   }
 
-  bind(ui: Ui, node: Node, id: string, action: () => void, enabled = true): Node {
+  bind(ui: Ui, node: Node, id: string, action: () => void, enabled = true, answers = false): Node {
     node.off(Button.EventType.CLICK);
     node.name = id;
-    return ui.bindButton(node, id, action, enabled);
+    return ui.bindButton(node, id, action, enabled, answers);
   }
 }

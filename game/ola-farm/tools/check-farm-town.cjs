@@ -30,7 +30,7 @@ for(const i of iconDefs)if(i.image.startsWith('farm-town/'))assert.ok(manifest.i
 for(const name of ['farm-town-industries','farm-town-agriculture'])assert.ok(!fs.existsSync(path.join(root,'assets/farm/bundles',name)));
 const expected=read(path.join(root,'tests/fixtures/farm-town-husbandry-scope.json'));
 const cropBaseline=read(path.join(root,'tests/fixtures/simple-farm-catalog-v1.json'));
-const identity=({price,sellPrice,duration,requiredLevel,harvestXP,yields,...crop})=>crop;
+const identity=({name,price,sellPrice,duration,requiredLevel,harvestXP,yields,...crop})=>crop;
 assert.deepEqual(catalog.farm.map(identity),cropBaseline.farm.map(identity),'Keep the accepted eight crop IDs and art; economy is balanced separately');
 assert.deepEqual(catalog.items.map(i=>i.key).sort(),expected.items.map(i=>i.key).sort());
 assert.deepEqual(catalog.products.map(r=>r.id).sort((a,b)=>a-b),expected.recipes.map(r=>r.id).sort((a,b)=>a-b));

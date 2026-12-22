@@ -67,8 +67,12 @@ export class PlotBubbles {
                 viewport.right - GROWING_BUBBLE.right / scale
               )
             : p.x;
-      view.root.setPosition(x, p.y + p.h / 2);
       const fit = kind === 'ready' ? readyFit(p.w * scale) : 1;
+      // A ripe bubble stays on its own bed: one hanging above it would take the taps meant for the bed behind.
+      view.root.setPosition(
+        x,
+        kind === 'ready' ? p.y + p.h * READY_BUBBLE.lift - (READY_BUBBLE.middle * fit) / scale : p.y + p.h / 2
+      );
       view.root.setScale(fit / scale, fit / scale, 1);
       if (kind === 'ready') view.authored.setCompact(fit < READY_BUBBLE.amountFrom);
       if (view.time) view.time.string = countdown(remainingSeconds(plot.ready, game.state.time, speed));

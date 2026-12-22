@@ -15,11 +15,11 @@ Tất cả 14 ItemID đã nối tới `EntityFarmViewAnim.Animators`, controller
 | Lúa Mì | `wheat` | 0 xu | 30 giây | 1 |
 | Ngô | `corn` | 1 xu | 1.5 phút | 2 |
 | Bắp Cải | `cabbage` | 2 xu | 5 phút | 5 |
-| Củ Cải Đường | `beet` | 2 xu | 10 phút | 7 |
+| Củ cải đường | `beet` | 2 xu | 10 phút | 7 |
 | Cà Rốt | `carrot` | 3 xu | 30 phút | 8 |
 | Gạo | `rice` | 6 xu | 30 phút | 9 |
-| Khoai Tây | `potato` | 4 xu | 40 phút | 10 |
-| Bí Ngô | `pumpkin` | 4 xu | 50 phút | 11 |
+| Khoai tây | `potato` | 4 xu | 40 phút | 10 |
+| Bí ngô | `pumpkin` | 4 xu | 50 phút | 11 |
 | Bông | `cotton` | 5 xu | 60 phút | 13 |
 | Cây Lanh | `flax` | 6 xu | 75 phút | 14 |
 | Mía | `cane` | 5 xu | 60 phút | 17 |
@@ -94,25 +94,25 @@ Mỗi cơ sở dưới đây được xác minh qua `EntityBusiness`, prefab Gam
 | Bàn Đan Len | `loom` | 2 | Mũ Len, Áo Len |
 | Đồ Ăn Mexico | `mexico` | 6 | Bánh Taco, Bánh Burrito, Bánh Enchiladas |
 | Nhà Sản Xuất Sữa | `milk_factory` | 7 | Cocktail Hình Con Mắt, Kem, Bơ |
-| Lò Nướng | `oven` | 7 | Táo Caramen, Bánh Burger, Khoai Tây Chiên |
+| Lò Nướng | `oven` | 7 | Táo Caramen, Bánh Burger, Khoai tây chiên |
 | Nhà Máy Sơn | `paint_factory` | 3 | Sơn Đỏ, Sơn Trắng, Sơn Hồng |
 | Nhà Máy Giấy | `paper_factory` | 4 | Giấy Vàng, Giấy Trắng, Giấy Đỏ |
-| Tiệm Bánh Pie | `pie_bakery` | 7 | Bánh Táo, Bánh Bắp Cải, Bánh Thịt Nghiền (Shepherd's Pie) |
-| Lò Ngô | `popcorn_factory` | 5 | Bỏng Ngô, Ngũ Cốc Ngô, Khoai Mandrake Chiên |
+| Tiệm bánh pie | `pie_bakery` | 7 | Bánh Táo, Bánh bắp cải, Bánh Thịt Nghiền (Shepherd's Pie) |
+| Lò ngô | `popcorn_factory` | 5 | Bỏng ngô, Ngũ cốc ngô, Khoai Mandrake Chiên |
 | Bàn May | `sewing` | 3 | Áo Thun, Áo Sơ Mi, Quần |
 | Lò Luyện Kim | `smelter` | 3 | Thỏi Bạc, Thỏi Vàng, Thỏi Bạch Kim |
 | Máy Xay Sinh Tố | `blender` | 4 | Cocktail Mâm Xôi, Sữa Lắc Sôcôla, Sinh Tố Anh Đào |
 | Máy Pha Cà Phê | `coffee_machine` | 4 | Cà Phê Đen, Latte, Cappuccino |
 | Máy Ép Nước | `drinks` | 4 | Nước Táo, Nước Cam, Nước Cà Chua |
 | Nhà Máy Hoa | `flower_factory` | 7 | Bó Hoa Đồng Cỏ, Bó Hoa Tử Đinh Hương, Hoa Cưới |
-| Máy Chế Biến Đường | `sugar_processor` | 3 | Kẹo Dẻo Hình Giun, Đường Trắng, Đường Nâu |
-| Phụ Kiện | `accessories` | 7 | Quạt Công, Đèn Bí Ngô Jack O’Lantern, Quạt Lông Đà Điểu |
+| Máy chế biến đường | `sugar_processor` | 3 | Kẹo Dẻo Hình Giun, Đường trắng, Đường Nâu |
+| Phụ Kiện | `accessories` | 7 | Quạt Công, Đèn Bí ngô Jack O’Lantern, Quạt Lông Đà Điểu |
 | Mũ | `hats_prod` | 9 | Mũ Hoa Dại, Điện Capitolium, Mũ Biển |
 | Cửa hàng Sushi | `sushi_bar` | 5 | Mì Sợi, Sushi, Cuộn Sushi |
 | Chảo Wok | `noodle_factory` | 3 | Mì Cá, Mì Heo, Mì Chay |
 | Lò Pizza | `pizza_bakery` | 4 | Pizza Pepperoni, Pizza Margherita, Pizza Hải Sản |
 | Xưởng Mộc | `carpentry` | 3 | Ghế, Bàn, Tủ Ngăn Kéo |
-| Sản Xuất Súp | `soup_manufacture` | 2 | Súp Cà Chua, Súp Bí Ngô |
+| Sản Xuất Súp | `soup_manufacture` | 2 | Súp Cà Chua, Súp Bí ngô |
 
 27 cơ sở ghi queue ban đầu 2, tối đa 7. Xưởng mộc và xưởng súp ghi 0/0 nhưng vẫn có prefab, behavior và công thức; không suy ra hai cơ sở này không tồn tại, cũng không tự áp queue 0 vào Farm.
 
@@ -124,7 +124,7 @@ Mỗi cơ sở dưới đây được xác minh qua `EntityBusiness`, prefab Gam
 | `feed_cow` | 2 Ngô + 2 Bắp Cải | 3 Thức Ăn Bò | 15 phút |
 | `bee_eat` | 1 Cúc La Mã + 1 Hoa Anh Túc | 3 Thức Ăn Cho Ong | 4 phút |
 | `feed_pig` | 2 Bắp Cải + 2 Cà Rốt | 3 Thức Ăn Heo | 30 phút |
-| `feed_goat` | 2 Khoai Tây + 1 Bí Ngô | 3 Thức Ăn Cừu | 45 phút |
+| `feed_goat` | 2 Khoai tây + 1 Bí ngô | 3 Thức Ăn Cừu | 45 phút |
 
 **Phạm vi chưa thể coi là nội dung chơi được**
 

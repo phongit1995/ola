@@ -60,7 +60,9 @@ export function queueGrid(split: boolean, width: number, height: number, slots: 
     ),
     tops = rows.map((_, row) => rows.slice(0, row).reduce((sum, rowHeight) => sum + rowHeight + gap, 0)),
     contentHeight = rows.reduce((sum, rowHeight) => sum + rowHeight + gap, -gap),
-    gridWidth = columns * (slotWidth + gap);
+    gridWidth = columns * (slotWidth + gap),
+    // A window too low for every row stops at the edge of a row, never across one.
+    shown = rows.reduce((sum, rowHeight, row) => (tops[row] + rowHeight <= available ? tops[row] + rowHeight : sum), 0);
   return {
     columns,
     slot,
@@ -71,6 +73,6 @@ export function queueGrid(split: boolean, width: number, height: number, slots: 
     contentHeight,
     width: split ? gridWidth : width,
     left: split ? 0 : (width - gridWidth) / 2,
-    height: Math.min(contentHeight, Math.max(slot + boostRoom, available)),
+    height: Math.max(rows[0] ?? 0, shown),
   };
 }

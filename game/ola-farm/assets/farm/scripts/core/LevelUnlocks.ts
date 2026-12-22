@@ -43,3 +43,21 @@ export function levelUnlocks(game: FarmGame, from: number, to: number): string[]
   }
   return names;
 }
+
+/** Every building and recipe that is open now, by a stable id; compared around an action to find what it opened. */
+export function gatedUnlocks(game: FarmGame): Map<string, string> {
+  const open = new Map<string, string>();
+  for (const type of game.machineTypes)
+    if (game.machineConstructionOffer(type.id).unlocked) open.set(`machine:${type.id}`, type.name);
+  for (const species of new Set((game.catalog.residentPens ?? []).map(site => site.species))) {
+    const offer = game.penConstructionOffer(species);
+    if (offer.unlocked && offer.plotId !== undefined) open.set(`pen:${species}`, game.penName(offer.plotId));
+  }
+  for (const recipe of game.catalog.products)
+    if (
+      game.recipeUnlockStatus(recipe.id).unlocked &&
+      game.state.machines.some(machine => machine.type === recipe.machine)
+    )
+      open.set(`recipe:${recipe.id}`, recipe.name);
+  return open;
+}

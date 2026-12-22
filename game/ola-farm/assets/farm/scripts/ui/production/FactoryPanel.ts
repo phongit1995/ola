@@ -6,7 +6,8 @@ import { recipeInputs, recipeOutputs } from '../../core/FarmCatalog';
 import type { Machine } from '../../core/types/ProductionTypes';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { rememberProductionTarget, returnToProduction } from './ProductionNavigation';
-import { PANEL_BROWN as brown, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
+import { Ui } from '../../render/Ui';
+import { PANEL_BROWN as brown, PANEL_ERROR, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
 import { factoryLayout, queueGrid } from './FactoryLayout';
 import { FACTORY_LAYOUT, QUEUE_GRID, QUEUE_ROW_TOP } from './FactoryLayout.constants';
 import { RECIPE_HINT_HEIGHT, RECIPE_LIST } from './FactoryPanel.constants';
@@ -105,6 +106,8 @@ export const factoryPanel: PanelDefinition = {
     if (!r) return;
     state.selectedRecipeId = r.id;
     const inputs = recipeInputs(r),
+      // Nothing runs until the finished batches are taken out.
+      stopped = !selected.job && !game.trayHasRoomForQueued(selected),
       enough = game.has(inputs),
       unlock = game.recipeUnlockStatus(r.id);
     // The queue opens the panel. Finished batches come first (tap to collect them all), then the running job,
@@ -123,13 +126,10 @@ export const factoryPanel: PanelDefinition = {
       slotCount = ready + queueLimit;
     const slots = v.queueSlotNodes(slotCount);
     const jobs = [...(selected.job ? [selected.job] : []), ...selected.waiting],
-      grid = queueGrid(
-        split,
-        w,
-        h,
-        slotCount,
-        jobs.flatMap((job, i) => (game.machineBoostPrice(selected.id, job.id) ? [ready + i] : []))
-      ),
+      grid = queueGrid(split, w, h, slotCount, [
+        ...(ready ? [0] : []),
+        ...jobs.flatMap((job, i) => (game.machineBoostPrice(selected.id, job.id) ? [ready + i] : [])),
+      ]),
       { slotWidth } = grid;
     const workspaceWidth = split ? w - grid.width - FACTORY_LAYOUT.columnGap : w,
       workspaceX = (w - workspaceWidth) / 2;
@@ -159,6 +159,7 @@ export const factoryPanel: PanelDefinition = {
             image: product(selected.tray[0].product).image,
             label: batches > 1 ? t('factory.collectCount', { count: batches }) : t('factory.collect'),
             tone: 'ready',
+            collect: grid.boost,
           },
           false,
           false,
@@ -189,7 +190,7 @@ export const factoryPanel: PanelDefinition = {
         job
           ? {
               image: product(job.product).image,
-              label: countdown(running ? remainingSeconds(job.ready, s.time, ctx.speed) : job.duration / ctx.speed),
+              label: running ? countdown(remainingSeconds(job.ready, s.time, ctx.speed)) : t('factory.waiting'),
               tone: running ? 'running' : 'queued',
               ...(boostPrice && {
                 boost: {
@@ -212,7 +213,8 @@ export const factoryPanel: PanelDefinition = {
         locked,
         next,
         price,
-        access.unlocked ? undefined : access.requiredLevel
+        access.unlocked ? undefined : access.requiredLevel,
+        locked
       );
       if (running && job) {
         const current = job;
@@ -280,9 +282,15 @@ export const factoryPanel: PanelDefinition = {
       );
       recipes.forEach((recipe, i) => {
         const available = game.recipeUnlockStatus(recipe.id),
+          level = recipe.requiredLevel ?? 1,
+          lockedNote = available.unlocked
+            ? ''
+            : game.progress.level < level
+              ? ` · Lv ${level}`
+              : t('recipe.lockedSuffix'),
           x = cellWidth * ((i % cols) + 0.5),
           y = -pickerHead - recipeRow / 2 - Math.floor(i / cols) * recipeRow;
-        cards.choices[i].render(ctx, recipe, recipe.id === r.id, available.unlocked, x, y, cellWidth - 8, u, () => {
+        cards.choices[i].render(ctx, recipe, recipe.id === r.id, lockedNote, x, y, cellWidth - 8, u, () => {
           state.selectedRecipeId = recipe.id;
           state.factoryRecipesExpanded = false;
           viewport.scroll.scrollToTop(0);
@@ -294,6 +302,7 @@ export const factoryPanel: PanelDefinition = {
       const quantity = recipeOutputs(r).reduce((n, output) => n + output.quantity, 0);
       skin(content, 'shopQuantity', 44, -heroHeight / 2 - 20, 28, 16, 'RecipeQuantityBackground');
       text(content, 'RecipeQuantity', `×${quantity}`, 44, -heroHeight / 2 - 20, 24, 15, 11, Color.WHITE);
+      Ui.countOutline(v.element(content, 'RecipeQuantity').getComponent(Label)!);
       const titleWidth = workspaceWidth - 134,
         titleX = 65 + titleWidth / 2;
       text(
@@ -311,13 +320,13 @@ export const factoryPanel: PanelDefinition = {
       text(
         content,
         'RecipeMeta',
-        `${wait(r.duration)} · +${r.xp ?? 10} XP`,
+        stopped ? t('factory.trayFull') : `${wait(r.duration)} · +${r.xp ?? 10} XP`,
         titleX,
         -heroHeight / 2 - 14,
         titleWidth,
         20,
         11,
-        muted,
+        stopped ? PANEL_ERROR : muted,
         Label.HorizontalAlign.LEFT
       );
       const pinned = state.pinnedRecipeId === r.id;

@@ -267,8 +267,8 @@ export const quickSalePanel: PanelDefinition = {
         buttonW = flat ? QUICK_SALE.button : (cw - (single ? 44 : 48)) / 2,
         pairX = flat ? cw / 2 - 4 - QUICK_SALE.gap - buttonW - 5 : 0;
       for (const [id, title, side, quantity, primary] of [
-        [`sell-${suffix}`, t('sell.one'), -1, 1, false],
-        [`sell-all-${suffix}`, t('sell.all'), 1, count, true],
+        [`sell-${suffix}`, t('sell.one'), -1, 1, true],
+        [`sell-all-${suffix}`, t('sell.allFor', { coins: format(item.sellPrice * count) }), 1, count, false],
       ] as const)
         softButton(
           ctx,
@@ -280,7 +280,7 @@ export const quickSalePanel: PanelDefinition = {
           buttonW,
           44,
           () => app.act({ type: 'sellItem', item: item.key, quantity }, 'Sao tien bay'),
-          { enabled: ctx.canAct && count > 0, primary }
+          { enabled: ctx.canAct && count > 0, primary, size: 13 }
         );
     });
     // Same place as the warehouse summary, above the tabs.

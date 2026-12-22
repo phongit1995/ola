@@ -157,7 +157,7 @@ export const gemsPanel: PanelDefinition = {
     // Why no transfer can start at all; the button then says so instead of looking ready.
     const online = app.session.online,
       closed = !online
-        ? { button: t('gems.openInOlaButton'), note: t('gems.openInOla') }
+        ? { button: t('gems.openInOlaButton'), note: '' }
         : !online.exchangeOpen
           ? { button: t('gems.closedButton'), note: t('gems.closed') }
           : null;

@@ -1,5 +1,13 @@
 import type { Theme, ButtonOptions, Alignment } from './types/Ui.types';
-import { cream, disabledInk, GREEN_OUTLINE, GREY_OUTLINE, ink, islandInk } from './constants/Ui.constants';
+import {
+  COUNT_OUTLINE,
+  cream,
+  disabledInk,
+  GREEN_OUTLINE,
+  GREY_OUTLINE,
+  ink,
+  islandInk,
+} from './constants/Ui.constants';
 import { runtimeConfig } from '../core/FarmRuntime';
 import {
   Node,
@@ -246,6 +254,13 @@ export class Ui {
     label.outlineWidth = 2;
   }
 
+  /** A deep blue edge for the small white counts on the light blue pills. */
+  static countOutline(label: Label): void {
+    label.enableOutline = true;
+    label.outlineColor = COUNT_OUTLINE;
+    label.outlineWidth = 2;
+  }
+
   /** Make a panel typeable: `text` and `placeholder` are its labels, placed by the field with a margin of a few units. */
   textField(node: Node, text: Label, placeholder: Label): EditBox {
     // Attach EditBox while the node is inactive so it adopts these labels instead of creating its own defaults.
@@ -270,11 +285,13 @@ export class Ui {
   }
 
   /** Register either an authored control or a newly created button without replacing its artwork. */
-  bindButton(n: Node, id: string, action: () => void, enabled = true): Node {
+  /** `answers`: while it is not enabled a tap still runs the action, so the player hears why it cannot be done. */
+  bindButton(n: Node, id: string, action: () => void, enabled = true, answers = false): Node {
     const button = n.getComponent(FarmButton) ?? n.addComponent(FarmButton);
     button.dragSlop = runtimeConfig(this.art.data?.data).input.buttonDragSlop;
     button.transition = Button.Transition.NONE;
-    button.interactable = enabled;
+    button.interactable = enabled || answers;
+    button.waiting = !enabled;
     n.on(Button.EventType.CLICK, () => action());
     this.controls.set(id, n);
     return n;
@@ -292,7 +309,7 @@ export class Ui {
       button.dragSlop = runtimeConfig(this.art.data?.data).input.buttonDragSlop;
       button.transition = Button.Transition.NONE;
       area.on(Button.EventType.CLICK, () => {
-        if (Ui.isEnabled(control)) control.emit(Button.EventType.CLICK);
+        if (control.getComponent(Button)?.interactable ?? true) control.emit(Button.EventType.CLICK);
       });
     }
     area.setPosition(x, y);
@@ -321,7 +338,8 @@ export class Ui {
   }
 
   static isEnabled(control: Node): boolean {
-    return control.getComponent(Button)?.interactable ?? true;
+    const button = control.getComponent(Button);
+    return !button || (button.interactable && !(button as FarmButton).waiting);
   }
 
   clear(node: Node): void {

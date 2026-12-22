@@ -14,6 +14,7 @@ import {
   GRASS_TEXTURE,
   MAX_MARGIN_TREES,
   MAX_MARGIN_ROCKS,
+  HOME_SHIFT,
   OUTLINE_WIDTH,
 } from './constants/FarmMapView.constants';
 import { runtimeConfig } from '../core/FarmRuntime';
@@ -98,6 +99,8 @@ export class FarmMapView extends Component {
   private liveRoot!: Node;
   private selection!: Node;
   private itemRenderer!: FarmItems;
+  /** Sideways shift of the opening view that the scenery was last planted for. */
+  private homeOffsetX = 0;
   /** Golden Island's plot bubbles; they live above every crop and animal in the same world node. */
   bubbles!: PlotBubbles;
   /** Farm Town buildings, yards and resident animals; exposed for diagnostics and tests. */
@@ -557,7 +560,9 @@ export class FarmMapView extends Component {
     camera.width = width;
     camera.height = height;
     camera.scale = Math.min(width / (b.right - b.left), height / (b.top - b.bottom));
-    camera.minZoom = this.homeFit().zoom;
+    const home = this.homeFit();
+    camera.minZoom = home.zoom;
+    this.homeOffsetX = home.offsetX;
     camera.reach = { ...b };
     // Fitting above the footer may need extra pan even when the full-map zoom already fits.
     // Reserve that reach on every aspect ratio and continue the forest over any exposed edge.
@@ -614,11 +619,42 @@ export class FarmMapView extends Component {
       },
       whole = fitIn(inset.bottom, 0),
       lowest = this.height / 2 + whole.offsetY - ((b.top - b.bottom) / 2) * whole.zoom * this.camera.scale;
-    if (lowest >= inset.buttonsTop) return whole;
+    if (lowest >= inset.buttonsTop) return this.clearOfButtons(whole);
     // Beds under the button column could not be tapped: use the space above it or beside it, whichever is larger.
     const above = fitIn(inset.buttonsTop, 0),
       beside = fitIn(inset.bottom, inset.buttonsWidth);
-    return above.zoom > beside.zoom ? above : beside;
+    return this.clearOfButtons(above.zoom > beside.zoom ? above : beside);
+  }
+
+  /** Move the opening view left, within its spare room, until the button column covers as little of a building as it can. */
+  private clearOfButtons(fit: HomeFit): HomeFit {
+    const scale = fit.zoom * this.camera.scale,
+      { bounds: b, offsetX, offsetY } = fit,
+      { inset, width, height } = this,
+      spare = width / 2 + offsetX - ((b.right - b.left) / 2) * scale - HOME_SHIFT.margin;
+    if (spare < HOME_SHIFT.step) return fit;
+    const column = { left: width - inset.buttonsWidth, top: inset.buttonsTop },
+      cx = (b.left + b.right) / 2,
+      cy = (b.bottom + b.top) / 2,
+      boxes = this.buildingTargets().map(target => ({
+        left: width / 2 + offsetX + (target.x - target.w / 2 - cx) * scale,
+        right: width / 2 + offsetX + (target.x + target.w / 2 - cx) * scale,
+        bottom: height / 2 + offsetY + (target.y - target.h / 2 - cy) * scale,
+        top: height / 2 + offsetY + (target.y + target.h / 2 - cy) * scale,
+      })),
+      covered = (shift: number): number =>
+        boxes.reduce((sum, box) => {
+          const across = Math.min(width, box.right - shift) - Math.max(column.left, box.left - shift),
+            up = Math.min(column.top, box.top) - Math.max(0, box.bottom);
+          return sum + Math.max(0, across) * Math.max(0, up);
+        }, 0);
+    let best = 0,
+      least = covered(0);
+    for (let shift = HOME_SHIFT.step; shift <= spare && least > 0; shift += HOME_SHIFT.step) {
+      const area = covered(shift);
+      if (area < least) [best, least] = [shift, area];
+    }
+    return best ? { ...fit, offsetX: offsetX - best } : fit;
   }
 
   /** Opening view of the central fields and yards, centered in the free area. */
@@ -626,8 +662,8 @@ export class FarmMapView extends Component {
     this.selectedMachine = null;
     // A saved pen/facility may have moved since the previous fit. Refresh its limit and reach
     // only when returning home, never while the player's held building is being dragged.
-    if (Math.abs(this.homeFit().zoom - this.camera.minZoom) > 1e-8) this.buildScenery();
     const { zoom, bounds: b, offsetX, offsetY } = this.homeFit();
+    if (Math.abs(zoom - this.camera.minZoom) > 1e-8 || offsetX !== this.homeOffsetX) this.buildScenery();
     this.camera.lookAt(
       (b.left + b.right) / 2,
       (b.top + b.bottom) / 2,

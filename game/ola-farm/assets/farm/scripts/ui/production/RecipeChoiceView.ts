@@ -4,7 +4,6 @@ import type { Recipe } from '../../core/types/ProductionTypes';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { INDUSTRY_LOCKED as RECIPE_LOCKED } from './ProductionBrowser.constants';
-import { t } from '../../core/i18n/I18n';
 
 const { ccclass, property } = _decorator;
 
@@ -20,7 +19,8 @@ export class RecipeChoiceView extends AuthoredUiView {
     ctx: PanelContext,
     recipe: Recipe,
     selected: boolean,
-    unlocked: boolean,
+    /** Written after the name of a recipe that is not open yet; empty for an open one. */
+    lockedNote: string,
     x: number,
     y: number,
     width: number,
@@ -28,6 +28,7 @@ export class RecipeChoiceView extends AuthoredUiView {
     choose: () => void
   ): void {
     this.begin(ctx.ui);
+    const unlocked = !lockedNote;
     this.place(this.node, x, y, width, 98, unit);
     this.bind(ctx.ui, this.node, 'select-recipe-' + recipe.id, choose);
     this.place(this.face, 0, 10, 72, (72 * 184) / 195, unit);
@@ -37,7 +38,7 @@ export class RecipeChoiceView extends AuthoredUiView {
     this.product.color = unlocked ? Color.WHITE : RECIPE_LOCKED;
     this.text(
       this.recipeName,
-      recipe.name + (unlocked ? '' : t('recipe.lockedSuffix')),
+      recipe.name + lockedNote,
       0,
       -34,
       width - 4,

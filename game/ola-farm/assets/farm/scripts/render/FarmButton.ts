@@ -7,6 +7,8 @@ const { ccclass } = _decorator;
 @ccclass('FarmButton')
 export class FarmButton extends Button {
   dragSlop = 10;
+  /** Drawn grey, yet a tap still asks the game, which answers with what is missing. */
+  waiting = false;
   private pressPoint = new Vec2();
   private tracking = false;
 

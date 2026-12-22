@@ -115,7 +115,7 @@
     {
       "id": 1128,
       "key": "potato",
-      "name": "Khoai Tây",
+      "name": "Khoai tây",
       "image": "farm-town/agriculture-item-potato",
       "itemKey": "town:potato",
       "group": "crop",
@@ -124,7 +124,7 @@
     {
       "id": 1129,
       "key": "pumpkin",
-      "name": "Bí Ngô",
+      "name": "Bí ngô",
       "image": "farm-town/agriculture-item-pumpkin",
       "itemKey": "town:pumpkin",
       "group": "crop",
@@ -133,7 +133,7 @@
     {
       "id": 1010,
       "key": "beet",
-      "name": "Củ Cải Đường",
+      "name": "Củ cải đường",
       "image": "farm-town/agriculture-item-beet",
       "itemKey": "town:beet",
       "group": "crop",
@@ -178,7 +178,7 @@
     },
     {
       "key": "town:potato",
-      "name": "Khoai Tây",
+      "name": "Khoai tây",
       "image": "farm-town/industry-item-potato",
       "tab": "raw",
       "sourceId": 128,
@@ -187,7 +187,7 @@
     },
     {
       "key": "town:pumpkin",
-      "name": "Bí Ngô",
+      "name": "Bí ngô",
       "image": "farm-town/industry-item-pumpkin",
       "tab": "raw",
       "sourceId": 129,
@@ -196,7 +196,7 @@
     },
     {
       "key": "town:beet",
-      "name": "Củ Cải Đường",
+      "name": "Củ cải đường",
       "image": "farm-town/industry-item-beet",
       "tab": "raw",
       "sourceId": 10,
@@ -260,7 +260,7 @@
     },
     {
       "key": "town:waffle",
-      "name": "Bánh Quế (Waffle)",
+      "name": "Bánh quế (waffle)",
       "image": "farm-town/industry-item-waffle",
       "tab": "goods",
       "sourceId": 192,
@@ -292,7 +292,7 @@
     },
     {
       "key": "town:yogurt",
-      "name": "Sữa Chua Dâu Tây",
+      "name": "Sữa chua dâu tây",
       "image": "farm-town/industry-item-yogurt",
       "tab": "goods",
       "sourceId": 155,
@@ -301,7 +301,7 @@
     },
     {
       "key": "town:fries",
-      "name": "Khoai Tây Chiên",
+      "name": "Khoai tây chiên",
       "image": "farm-town/industry-item-fries",
       "tab": "goods",
       "sourceId": 72,
@@ -310,7 +310,7 @@
     },
     {
       "key": "town:toast",
-      "name": "Bánh Mì Nướng",
+      "name": "Bánh mì nướng",
       "image": "farm-town/industry-item-toast",
       "tab": "goods",
       "sourceId": 180,
@@ -319,7 +319,7 @@
     },
     {
       "key": "town:sugar",
-      "name": "Đường Trắng",
+      "name": "Đường trắng",
       "image": "farm-town/industry-item-sugar",
       "tab": "goods",
       "sourceId": 145,
@@ -328,7 +328,7 @@
     },
     {
       "key": "town:popcorn",
-      "name": "Bỏng Ngô",
+      "name": "Bỏng ngô",
       "image": "farm-town/industry-item-popcorn",
       "tab": "goods",
       "sourceId": 125,
@@ -337,7 +337,7 @@
     },
     {
       "key": "town:flakes",
-      "name": "Ngũ Cốc Ngô",
+      "name": "Ngũ cốc ngô",
       "image": "farm-town/industry-item-flakes",
       "tab": "goods",
       "sourceId": 68,
@@ -346,7 +346,7 @@
     },
     {
       "key": "town:pie_cabbage",
-      "name": "Bánh Bắp Cải",
+      "name": "Bánh bắp cải",
       "image": "farm-town/industry-item-pie_cabbage",
       "tab": "goods",
       "sourceId": 117,
@@ -355,7 +355,7 @@
     },
     {
       "key": "town:pie_pumpkin",
-      "name": "Bánh Bí Ngô",
+      "name": "Bánh bí ngô",
       "image": "farm-town/industry-item-pie_pumpkin",
       "tab": "goods",
       "sourceId": 119,
@@ -556,7 +556,7 @@
     {
       "id": 100207,
       "key": "recipe:town:bakery:7",
-      "name": "Bánh Quế (Waffle)",
+      "name": "Bánh quế (waffle)",
       "image": "farm-town/industry-item-waffle",
       "machine": 1,
       "ingredients": [
@@ -630,7 +630,7 @@
     {
       "id": 101503,
       "key": "recipe:town:milk_factory:3",
-      "name": "Sữa Chua Dâu Tây",
+      "name": "Sữa chua dâu tây",
       "image": "farm-town/industry-item-yogurt",
       "machine": 4,
       "ingredients": [
@@ -653,7 +653,7 @@
     {
       "id": 101602,
       "key": "recipe:town:oven:2",
-      "name": "Khoai Tây Chiên",
+      "name": "Khoai tây chiên",
       "image": "farm-town/industry-item-fries",
       "machine": 2,
       "ingredients": [
@@ -676,7 +676,7 @@
     {
       "id": 101603,
       "key": "recipe:town:oven:3",
-      "name": "Bánh Mì Nướng",
+      "name": "Bánh mì nướng",
       "image": "farm-town/industry-item-toast",
       "machine": 2,
       "ingredients": [
@@ -699,7 +699,7 @@
     {
       "id": 107101,
       "key": "recipe:town:sugar_processor:1",
-      "name": "Đường Trắng",
+      "name": "Đường trắng",
       "image": "farm-town/industry-item-sugar",
       "machine": 1071,
       "ingredients": [
@@ -718,7 +718,7 @@
     {
       "id": 102000,
       "key": "recipe:town:popcorn_factory:0",
-      "name": "Bỏng Ngô",
+      "name": "Bỏng ngô",
       "image": "farm-town/industry-item-popcorn",
       "machine": 1020,
       "ingredients": [
@@ -741,7 +741,7 @@
     {
       "id": 102001,
       "key": "recipe:town:popcorn_factory:1",
-      "name": "Ngũ Cốc Ngô",
+      "name": "Ngũ cốc ngô",
       "image": "farm-town/industry-item-flakes",
       "machine": 1020,
       "ingredients": [
@@ -768,7 +768,7 @@
     {
       "id": 101901,
       "key": "recipe:town:pie_bakery:1",
-      "name": "Bánh Bắp Cải",
+      "name": "Bánh bắp cải",
       "image": "farm-town/industry-item-pie_cabbage",
       "machine": 1019,
       "ingredients": [
@@ -795,7 +795,7 @@
     {
       "id": 101904,
       "key": "recipe:town:pie_bakery:4",
-      "name": "Bánh Bí Ngô",
+      "name": "Bánh bí ngô",
       "image": "farm-town/industry-item-pie_pumpkin",
       "machine": 1019,
       "ingredients": [
@@ -1024,7 +1024,7 @@
     {
       "id": 1071,
       "key": "sugar_processor",
-      "name": "Máy Chế Biến Đường",
+      "name": "Máy chế biến đường",
       "prefab": "industry-sugar_processor",
       "image": "farm-town/industry-factory-sugar_processor",
       "buildSites": [
@@ -1043,7 +1043,7 @@
     {
       "id": 1020,
       "key": "popcorn_factory",
-      "name": "Lò Ngô",
+      "name": "Lò ngô",
       "prefab": "industry-popcorn_factory",
       "image": "farm-town/industry-factory-popcorn_factory",
       "buildSites": [
@@ -1062,7 +1062,7 @@
     {
       "id": 1019,
       "key": "pie_bakery",
-      "name": "Tiệm Bánh Pie",
+      "name": "Tiệm bánh pie",
       "prefab": "industry-pie_bakery",
       "image": "farm-town/industry-factory-pie_bakery",
       "buildSites": [

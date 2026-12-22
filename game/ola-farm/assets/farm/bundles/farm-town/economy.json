@@ -112,7 +112,7 @@
       ]
     },
     "potato": {
-      "name": "Khoai Tây",
+      "name": "Khoai tây",
       "seedPrice": 90,
       "requiredLevel": 10,
       "harvestXP": 12,
@@ -124,7 +124,7 @@
       ]
     },
     "pumpkin": {
-      "name": "Bí Ngô",
+      "name": "Bí ngô",
       "seedPrice": 160,
       "requiredLevel": 18,
       "harvestXP": 20,
@@ -136,7 +136,7 @@
       ]
     },
     "beet": {
-      "name": "Củ Cải Đường",
+      "name": "Củ cải đường",
       "seedPrice": 65,
       "requiredLevel": 7,
       "harvestXP": 8,
@@ -170,15 +170,15 @@
       "sellPrice": 150
     },
     "town:potato": {
-      "name": "Khoai Tây",
+      "name": "Khoai tây",
       "sellPrice": 52
     },
     "town:pumpkin": {
-      "name": "Bí Ngô",
+      "name": "Bí ngô",
       "sellPrice": 104
     },
     "town:beet": {
-      "name": "Củ Cải Đường",
+      "name": "Củ cải đường",
       "sellPrice": 35
     },
     "farm40:egg": {
@@ -214,7 +214,7 @@
       "sellPrice": 135
     },
     "town:waffle": {
-      "name": "Bánh Quế (Waffle)",
+      "name": "Bánh quế (waffle)",
       "sellPrice": 250
     },
     "goods:20": {
@@ -230,35 +230,35 @@
       "sellPrice": 106
     },
     "town:yogurt": {
-      "name": "Sữa Chua Dâu Tây",
+      "name": "Sữa chua dâu tây",
       "sellPrice": 335
     },
     "town:fries": {
-      "name": "Khoai Tây Chiên",
+      "name": "Khoai tây chiên",
       "sellPrice": 525
     },
     "town:toast": {
-      "name": "Bánh Mì Nướng",
+      "name": "Bánh mì nướng",
       "sellPrice": 330
     },
     "town:sugar": {
-      "name": "Đường Trắng",
+      "name": "Đường trắng",
       "sellPrice": 55
     },
     "town:popcorn": {
-      "name": "Bỏng Ngô",
+      "name": "Bỏng ngô",
       "sellPrice": 355
     },
     "town:flakes": {
-      "name": "Ngũ Cốc Ngô",
+      "name": "Ngũ cốc ngô",
       "sellPrice": 220
     },
     "town:pie_cabbage": {
-      "name": "Bánh Bắp Cải",
+      "name": "Bánh bắp cải",
       "sellPrice": 180
     },
     "town:pie_pumpkin": {
-      "name": "Bánh Bí Ngô",
+      "name": "Bánh bí ngô",
       "sellPrice": 490
     },
     "town:feed_pig": {
@@ -322,7 +322,7 @@
       "xp": 10
     },
     "100207": {
-      "name": "Bánh Quế (Waffle)",
+      "name": "Bánh quế (waffle)",
       "requiredLevel": 20,
       "xp": 26
     },
@@ -342,42 +342,42 @@
       "xp": 6
     },
     "101503": {
-      "name": "Sữa Chua Dâu Tây",
+      "name": "Sữa chua dâu tây",
       "requiredLevel": 14,
       "xp": 22
     },
     "101602": {
-      "name": "Khoai Tây Chiên",
+      "name": "Khoai tây chiên",
       "requiredLevel": 15,
       "xp": 22
     },
     "101603": {
-      "name": "Bánh Mì Nướng",
+      "name": "Bánh mì nướng",
       "requiredLevel": 15,
       "xp": 14
     },
     "107101": {
-      "name": "Đường Trắng",
+      "name": "Đường trắng",
       "requiredLevel": 20,
       "xp": 8
     },
     "102000": {
-      "name": "Bỏng Ngô",
+      "name": "Bỏng ngô",
       "requiredLevel": 25,
       "xp": 20
     },
     "102001": {
-      "name": "Ngũ Cốc Ngô",
+      "name": "Ngũ cốc ngô",
       "requiredLevel": 25,
       "xp": 16
     },
     "101901": {
-      "name": "Bánh Bắp Cải",
+      "name": "Bánh bắp cải",
       "requiredLevel": 30,
       "xp": 18
     },
     "101904": {
-      "name": "Bánh Bí Ngô",
+      "name": "Bánh bí ngô",
       "requiredLevel": 30,
       "xp": 28
     },
@@ -631,7 +631,7 @@
       ]
     },
     "sugar_processor": {
-      "name": "Máy Chế Biến Đường",
+      "name": "Máy chế biến đường",
       "sites": [
         {
           "price": 6000,
@@ -662,7 +662,7 @@
       ]
     },
     "popcorn_factory": {
-      "name": "Lò Ngô",
+      "name": "Lò ngô",
       "sites": [
         {
           "price": 9000,
@@ -693,7 +693,7 @@
       ]
     },
     "pie_bakery": {
-      "name": "Tiệm Bánh Pie",
+      "name": "Tiệm bánh pie",
       "sites": [
         {
           "price": 14000,

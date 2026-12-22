@@ -1,6 +1,6 @@
 import { MOVE_TOOLBAR } from './BuildingMoveToolbar.constants';
-import { PANEL_BROWN, PANEL_ERROR, PANEL_MUTED } from './PanelPalette.constants';
-import { BlockInputEvents, Label, Node } from 'cc';
+import { PANEL_BROWN, PANEL_DISABLED, PANEL_ERROR, PANEL_MUTED } from './PanelPalette.constants';
+import { BlockInputEvents, Button, Label, Node, Sprite } from 'cc';
 import { BuildingMoveController } from '../../map/buildings/BuildingMoveController';
 import { Ui } from '../../render/Ui';
 import { t } from '../../core/i18n/I18n';
@@ -9,6 +9,7 @@ export class BuildingMoveToolbar {
   readonly node: Node;
   private title: Label;
   private message: Label;
+  private deselect: Node | null = null;
   constructor(
     parent: Node,
     ui: Ui,
@@ -49,7 +50,17 @@ export class BuildingMoveToolbar {
         ...quiet,
         fontSize: 40,
       });
-      ui.button(this.node, 'move-cancel', t('move.deselect'), -answerX, answerY, cw, touch, actions.cancel, quiet);
+      this.deselect = ui.button(
+        this.node,
+        'move-cancel',
+        t('move.deselect'),
+        -answerX,
+        answerY,
+        cw,
+        touch,
+        actions.cancel,
+        quiet
+      );
       ui.button(this.node, 'move-finish', t('move.done'), answerX, answerY, cw, touch, actions.finish);
     }
     ui.theme = theme;
@@ -59,5 +70,10 @@ export class BuildingMoveToolbar {
     this.title.string = this.controller.title;
     this.message.string = this.controller.message;
     this.message.color = this.controller.error ? PANEL_ERROR : PANEL_MUTED;
+    if (!this.deselect) return;
+    const chosen = !!this.controller.selected;
+    this.deselect.getComponent(Button)!.interactable = chosen;
+    for (const face of this.deselect.getComponentsInChildren(Sprite)) face.grayscale = !chosen;
+    this.deselect.getComponentInChildren(Label)!.color = chosen ? PANEL_BROWN : PANEL_DISABLED;
   }
 }

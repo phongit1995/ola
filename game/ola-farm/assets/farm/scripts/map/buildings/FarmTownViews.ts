@@ -1,5 +1,5 @@
 import type { BuildingView, YardView, AnimalView, Site, HerdBadge, MachineBadge } from './FarmTownViews.types';
-import { YARD_PREFABS, HERD_STYLE, HERD_TAG, TAG_SCALE, TAG_TEXT_X } from './FarmTownViews.constants';
+import { TAG_COLORS, YARD_PREFABS, HERD_STYLE, HERD_TAG, TAG_SCALE, TAG_TEXT_X } from './FarmTownViews.constants';
 import { PEN_CAPACITY_LIMIT } from '../../core/constants/HusbandryDefaults';
 import { penDefinition, machineSites } from '../../core/FarmCatalog';
 import { Node, instantiate, Color, UIOpacity, UITransform } from 'cc';
@@ -103,18 +103,24 @@ export class FarmTownViews {
       view.opacity.opacity = 255;
       // A machine can run a new batch while finished batches remain in its tray.
       if (inView) view.motion.sample(m.job ? 'working' : 'idle', presentationTime, motion);
-      const status = m.tray.length
-        ? t('map.machineTray', { count: m.tray.length, state: t(m.job ? 'map.trayWorking' : 'map.trayReady') })
-        : m.job
-          ? t('map.machineWorking')
-          : t('map.machineTapOpen');
+      const full = !m.job && !game.trayHasRoomForQueued(m);
+      const status = full
+        ? t('map.trayFull')
+        : m.tray.length
+          ? t('map.machineTray', { count: m.tray.length, state: t(m.job ? 'map.trayWorking' : 'map.trayReady') })
+          : m.job
+            ? t('map.machineWorking')
+            : t('map.machineTapOpen');
       view.label.string = expanded
         ? `${contentName(site.name)}\n${status}`
         : m.tray.length
-          ? `✓ ${m.tray.length}`
+          ? full
+            ? t('map.fullBadge', { count: m.tray.length })
+            : `✓ ${m.tray.length}`
           : m.job
             ? '…'
             : t('map.machineOpen');
+      view.label.color = full ? TAG_COLORS.wants : m.tray.length ? TAG_COLORS.ready : TAG_COLORS.idle;
       const badge = this.machineBadgeMetrics(this.machineArtBounds(site.prefab, p), displayScale, expanded);
       view.badge.getComponent(UITransform)!.setContentSize(badge.w, badge.h);
       view.label.node.getComponent(UITransform)!.setContentSize(badge.w - 14, badge.h - 12);
@@ -254,6 +260,7 @@ export class FarmTownViews {
             : busy
               ? t('map.busyBadge', { count: busy })
               : '+';
+      yard.label.color = ready ? TAG_COLORS.ready : hungry ? TAG_COLORS.wants : TAG_COLORS.idle;
       const { scale, w, h: badgeH, y: badgeY } = this.badgeMetrics(yard.bounds, size, expanded, displayScale),
         badgeW = expanded ? w : Math.max(w, yard.label.string.length * HERD_TAG.letter + HERD_TAG.margin);
       yard.badge.getComponent(UITransform)!.setContentSize(badgeW, badgeH);

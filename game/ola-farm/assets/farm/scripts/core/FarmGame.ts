@@ -922,7 +922,7 @@ export class FarmGame {
   private gainBuildXP(kind: keyof BuildXP): string {
     const xp = this.catalog.economy?.experience.buildXP[kind] ?? 0;
     this.gainXP(xp);
-    return xp > 0 ? ` · +${xp} EXP` : '';
+    return xp > 0 ? ` · +${xp} XP` : '';
   }
   tick(seconds: number): void {
     if (!Number.isFinite(seconds) || seconds <= 0 || !Number.isFinite(this.state.time + seconds)) return;

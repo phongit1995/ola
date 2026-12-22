@@ -4,6 +4,7 @@ import { format } from '../../core/Format';
 import { CANCEL_BADGE_SIZE, CANCEL_CLEAR, SLOT_FACE_SCALE, CANCEL_TOUCH_SIZE } from './FactoryQueueSlotView.constants';
 import { QUEUE_BOOST, QUEUE_SLOT_GAP } from './FactoryLayout.constants';
 import { layFinishNow } from '../shared/FinishNow';
+import { Ui } from '../../render/Ui';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import type { QueueSlotJob, QueueSlotSize } from './FactoryQueueSlotView.types';
@@ -25,6 +26,7 @@ export class FactoryQueueSlotView extends AuthoredUiView {
   private clock: Node | null = null;
   private cancel: Node | null = null;
   private boost: Node | null = null;
+  private collect: Node | null = null;
 
   /** Built once: a fully rounded island `info` face (drawn large, scaled down) and a bold red cross. */
   private cancelBadge(ctx: PanelContext): Node {
@@ -48,12 +50,30 @@ export class FactoryQueueSlotView extends AuthoredUiView {
   }
 
   /** Built once: the pens' green button. */
-  private boostButton(ctx: PanelContext): Node {
-    const button = ctx.ui.node(this.node, 'Boost', 0, 0, 1, 1);
+  private boostButton(ctx: PanelContext, name = 'Boost'): Node {
+    const button = ctx.ui.node(this.node, name, 0, 0, 1, 1);
     ctx.art.island(button, 'green', 0, 0, 1, 1, 'Face');
     ctx.ui.text(button, 'Price', '', 0, 0, 1, 1, 12, Color.WHITE);
     ctx.art.plot(button, 'gemOutline', 0, 0, 1, 1, 'Gem');
     return button;
+  }
+
+  /** Lay a button along the foot of the card; returns its width in design units. */
+  private layFoot(
+    button: Node,
+    width: number,
+    height: number,
+    look: { readonly height: number; readonly inset: number },
+    unit: number
+  ): number {
+    const w = (width - QUEUE_BOOST.side * 2) * unit,
+      h = look.height * unit,
+      face = button.getChildByName('Face')!;
+    button.setPosition(0, (-height / 2 + look.inset + look.height / 2) * unit);
+    button.getComponent(UITransform)!.setContentSize(w, h);
+    face.getComponent(UITransform)!.setContentSize(w / (SLOT_FACE_SCALE * unit), h / (SLOT_FACE_SCALE * unit));
+    face.setScale(SLOT_FACE_SCALE * unit, SLOT_FACE_SCALE * unit, 1);
+    return w;
   }
 
   render(
@@ -67,28 +87,39 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     locked: boolean,
     next: boolean,
     price: number,
-    requiredLevel?: number
+    requiredLevel?: number,
+    answers = false
   ): void {
     this.begin(ctx.ui);
     // Authored at 52 px; every part scales with the slot so larger slots stay proportional.
     const k = size / 52,
       // A job's picture and time move up to make room for its button.
-      top = job?.boost ? (height - size) / 2 : 0;
+      foot = job?.collect,
+      top = job?.boost || foot ? (height - size) / 2 : 0;
     this.node.getComponent(UITransform)!.setContentSize(width * unit, height * unit);
-    this.bind(ctx.ui, this.node, id, action, enabled);
+    this.bind(ctx.ui, this.node, id, action, enabled, answers);
     this.skin(this.face, 0, 0, width, height, unit);
-    this.product.node.active = this.stateLabel.node.active = !!job;
+    this.product.node.active = !!job;
+    this.stateLabel.node.active = !!job && !foot;
     this.add.node.active = locked && (next || !!requiredLevel);
     this.lock.active = locked && !next && !requiredLevel;
     this.price.node.active = this.coin.active = locked;
     this.empty.node.active = !locked && !job;
-    // Jobs show their time behind a clock, like crops and animals; a ready batch just says "Nhận".
-    const timed = !!job && job.tone !== 'ready';
+    // Only the running job shows a time behind a clock; the others wait for it.
+    const timed = job?.tone === 'running';
     this.clock ??= ctx.art.plot(this.node, 'clock', 0, 0, 1, 1, 'Clock');
     this.clock.active = timed;
     if (job) {
       // The product fills most of the slot; the time sits on a band along its bottom edge.
-      this.icon(this.product, ctx.art, `assets/sprites/${job.image}.png`, 0, top + 7.5 * k, 34 * k, unit);
+      this.icon(
+        this.product,
+        ctx.art,
+        `assets/sprites/${job.image}.png`,
+        0,
+        top + (foot ? 0 : 7.5 * k),
+        (foot ? 40 : 34) * k,
+        unit
+      );
       if (timed) this.place(this.clock, -size / 2 + 12 * k, top - 16 * k, 11 * k, (11 * k * 63) / 74, unit);
       this.text(
         this.stateLabel,
@@ -102,6 +133,22 @@ export class FactoryQueueSlotView extends AuthoredUiView {
         job.tone === 'queued' ? brown : green
       );
       this.stateLabel.overflow = Label.Overflow.SHRINK;
+    }
+    this.collect ??= this.boostButton(ctx, 'Collect');
+    this.collect.active = !!foot;
+    if (job && foot) {
+      const label = this.collect.getChildByName('Price')!.getComponent(Label)!,
+        w = this.layFoot(this.collect, width, height, foot, unit);
+      this.collect.getChildByName('Gem')!.active = false;
+      this.collect.getChildByName('Face')!.getComponent(Sprite)!.grayscale = !enabled;
+      label.string = job.label;
+      label.fontSize = 13 * unit;
+      label.lineHeight = 16 * unit;
+      label.enableWrapText = false;
+      label.overflow = Label.Overflow.SHRINK;
+      label.node.setPosition(0, unit);
+      label.node.getComponent(UITransform)!.setContentSize(w - 8 * unit, 18 * unit);
+      Ui.outline(label, enabled);
     }
     // A queued job's round cream badge with a red "×" on the top-right corner, unlike the dialog's close button.
     // Tapping the slot itself never cancels.
@@ -130,15 +177,9 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     this.boost.active = !!job?.boost;
     if (job?.boost) {
       const { id, price, look, action, enabled } = job.boost,
-        w = (width - QUEUE_BOOST.side * 2) * unit,
-        h = look.height * unit,
-        face = this.boost.getChildByName('Face')!;
-      this.boost.setPosition(0, (-height / 2 + look.inset + look.height / 2) * unit);
-      this.boost.getComponent(UITransform)!.setContentSize(w, h);
-      face.getComponent(UITransform)!.setContentSize(w / (SLOT_FACE_SCALE * unit), h / (SLOT_FACE_SCALE * unit));
-      face.setScale(SLOT_FACE_SCALE * unit, SLOT_FACE_SCALE * unit, 1);
-      face.getComponent(Sprite)!.grayscale = !enabled;
-      this.bind(ctx.ui, this.boost, id, action, enabled);
+        w = this.layFoot(this.boost, width, height, look, unit);
+      this.boost.getChildByName('Face')!.getComponent(Sprite)!.grayscale = !enabled;
+      this.bind(ctx.ui, this.boost, id, action, enabled, true);
       // The card itself does nothing when a job is tapped, so the button borrows the part of it just above.
       ctx.ui.touchArea(this.boost, w, QUEUE_BOOST.touch * unit, 0, ((QUEUE_BOOST.touch - look.height) / 2) * unit);
       layFinishNow(

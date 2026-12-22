@@ -1,9 +1,11 @@
 /** What one queue slot shows: a batch waiting in the tray, the running job, a queued job, or nothing. */
 export interface QueueSlotJob {
   image: string;
-  /** Countdown, duration or "Nhận". */
+  /** Countdown, "Chờ" or "Nhận". */
   label: string;
   tone: 'ready' | 'running' | 'queued';
+  /** The green "Nhận" drawn at the foot of the finished batches; the whole card is what gets tapped. */
+  collect?: { readonly height: number; readonly inset: number };
   /** Finish-now button at the foot of the card. */
   boost?: {
     id: string;

@@ -1461,7 +1461,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
     },
     {
       "id": "industry-pie_bakery",
-      "name": "Tiệm Bánh Pie",
+      "name": "Tiệm bánh pie",
       "kind": "machine",
       "node": "industry-pie_bakery",
       "position": {
@@ -1576,7 +1576,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
     },
     {
       "id": "industry-popcorn_factory",
-      "name": "Lò Ngô",
+      "name": "Lò ngô",
       "kind": "machine",
       "node": "industry-popcorn_factory",
       "position": {
@@ -1687,7 +1687,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
     },
     {
       "id": "industry-sugar_processor",
-      "name": "Máy Chế Biến Đường",
+      "name": "Máy chế biến đường",
       "kind": "machine",
       "node": "industry-sugar_processor",
       "position": {
@@ -2321,7 +2321,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
     },
     {
       "id": "industry-sugar_processor-2",
-      "name": "Máy Chế Biến Đường",
+      "name": "Máy chế biến đường",
       "kind": "machine",
       "node": "industry-sugar_processor-2",
       "position": {
@@ -2440,7 +2440,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
     },
     {
       "id": "industry-popcorn_factory-2",
-      "name": "Lò Ngô",
+      "name": "Lò ngô",
       "kind": "machine",
       "node": "industry-popcorn_factory-2",
       "position": {
@@ -2551,7 +2551,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
     },
     {
       "id": "industry-pie_bakery-2",
-      "name": "Tiệm Bánh Pie",
+      "name": "Tiệm bánh pie",
       "kind": "machine",
       "node": "industry-pie_bakery-2",
       "position": {

@@ -5,6 +5,10 @@ export const READY_BUBBLE = {
   /** Share of the bed's width it may take before it meets the bubble of the next bed. */
   plotShare: 0.55,
   minScale: 0.2,
+  /** From the tip of the bubble to its middle, as authored. */
+  middle: 57,
+  /** Its middle over the middle of the bed, as a share of the bed's height. */
+  lift: 0.12,
   /** Below this scale the "x3" is too small to read, so the crop fills the bubble instead. */
   amountFrom: 0.8,
   compactIconScale: 1.35,

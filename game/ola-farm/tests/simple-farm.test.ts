@@ -25,7 +25,9 @@ const xpFor = (level: number) =>
     (a, b) => a + b,
     0
   );
-const identity = ({ price, sellPrice, duration, xp, harvestXP, requiredLevel, yields, quantity, ...rest }: any) => rest;
+// Display names may be reworded; ids, art and chains may not.
+const identity = ({ name, price, sellPrice, duration, xp, harvestXP, requiredLevel, yields, quantity, ...rest }: any) =>
+  rest;
 const fixture = () => {
   const g = establishFarm(new FarmGame(catalog));
   g.state.coins = 200000000;
@@ -71,8 +73,8 @@ test('Farm Town has four species, eight machines and a closed 23-recipe chain wh
   assert.deepEqual(catalog.items!.map(identity), scope.items.map(identity));
   assert.deepEqual(catalog.products.map(identity), scope.recipes.map(identity));
   assert.deepEqual(
-    catalog.machineTypes!.map(({ buildSites, buildingIds, purchasePrices, ...type }) => type),
-    scope.machines.map(({ buildingIds, purchasePrices, ...type }: any) => type)
+    catalog.machineTypes!.map(({ name, buildSites, buildingIds, purchasePrices, ...type }) => type),
+    scope.machines.map(({ name, buildingIds, purchasePrices, ...type }: any) => type)
   );
   assert.deepEqual(catalog.livestock!.map(identity), scope.livestock.map(identity));
   for (const crop of baseline.farm) {

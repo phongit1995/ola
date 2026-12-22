@@ -90,10 +90,10 @@ Với nhà máy: Lò bánh đang làm bánh mì và còn 1 bánh mì nữa trong
 | Lúa mì | 5 phút | 5 |
 | Ngô | 15 phút | 15 |
 | Bắp cải | 45 phút | 45 |
-| Củ Cải Đường | 2 giờ | 120 |
-| Khoai Tây | 4 giờ | 240 |
+| Củ cải đường | 2 giờ | 120 |
+| Khoai tây | 4 giờ | 240 |
 | Dâu tây | 6 giờ | 360 |
-| Bí Ngô | 8 giờ | 480 |
+| Bí ngô | 8 giờ | 480 |
 | Nho | 12 giờ | 720 |
 | Gà đẻ trứng (1 con) | 30 phút | 30 |
 | Bò sữa (1 con) | 2 giờ | 120 |
@@ -106,21 +106,21 @@ Với nhà máy: Lò bánh đang làm bánh mì và còn 1 bánh mì nữa trong
 | Bánh mì (1 mẻ) | 10 phút | 10 |
 | Bánh mì ngô (1 mẻ) | 45 phút | 45 |
 | Bánh dâu (1 mẻ) | 1 giờ 30 phút | 90 |
-| Bánh Quế (Waffle) (1 mẻ) | 3 giờ | 180 |
+| Bánh quế (waffle) (1 mẻ) | 3 giờ | 180 |
 | Bánh nho (1 mẻ) | 2 giờ | 120 |
 | Bơ (1 mẻ) | 30 phút | 30 |
 | Phô mai (1 mẻ) | 1 giờ | 60 |
 | Kem sữa (1 mẻ) | 20 phút | 20 |
-| Sữa Chua Dâu Tây (1 mẻ) | 2 giờ | 120 |
-| Khoai Tây Chiên (1 mẻ) | 1 giờ 30 phút | 90 |
-| Bánh Mì Nướng (1 mẻ) | 1 giờ | 60 |
+| Sữa chua dâu tây (1 mẻ) | 2 giờ | 120 |
+| Khoai tây chiên (1 mẻ) | 1 giờ 30 phút | 90 |
+| Bánh mì nướng (1 mẻ) | 1 giờ | 60 |
 | Burger (1 mẻ) | 3 giờ | 180 |
-| Đường Trắng (1 mẻ) | 30 phút | 30 |
-| Bỏng Ngô (1 mẻ) | 2 giờ | 120 |
-| Ngũ Cốc Ngô (1 mẻ) | 1 giờ 30 phút | 90 |
-| Bánh Bắp Cải (1 mẻ) | 2 giờ | 120 |
+| Đường trắng (1 mẻ) | 30 phút | 30 |
+| Bỏng ngô (1 mẻ) | 2 giờ | 120 |
+| Ngũ cốc ngô (1 mẻ) | 1 giờ 30 phút | 90 |
+| Bánh bắp cải (1 mẻ) | 2 giờ | 120 |
 | Pie khoai thịt (1 mẻ) | 4 giờ | 240 |
-| Bánh Bí Ngô (1 mẻ) | 3 giờ | 180 |
+| Bánh bí ngô (1 mẻ) | 3 giờ | 180 |
 | Áo len (1 mẻ) | 6 giờ | 360 |
 
 ### Chỉnh giá

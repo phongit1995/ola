@@ -37,6 +37,10 @@ export class LandPurchaseView extends Component {
   @property({ tooltip: 'Space kept between the card and screen edge, in screen pixels.' }) screenMargin = 16;
 
   private authored = new Map<Node, LandPart>();
+  private text = new Map<
+    Label,
+    { fontSize: number; lineHeight: number; outlineWidth: number; width: number; height: number }
+  >();
   /** The screen is too low for the picture. */
   private bare = false;
   private offerWidth = 0;
@@ -150,10 +154,38 @@ export class LandPurchaseView extends Component {
     return Math.min(1, maxHeight / height);
   }
 
+  /** Undo `sharpenText`, so the layout works with the sizes authored in the prefab. */
+  private restoreText(): void {
+    for (const [label, { fontSize, lineHeight, outlineWidth, width, height }] of this.text) {
+      label.node.setScale(1, 1, 1);
+      label.node.getComponent(UITransform)!.setContentSize(width, height);
+      Object.assign(label, { fontSize, lineHeight, outlineWidth });
+    }
+  }
+
+  /**
+   * The card is authored in CSS pixels and scaled up, which would stretch letters drawn at 13 px. Draw them `times`
+   * larger and scale each label back down.
+   */
+  private sharpenText(times: number): void {
+    for (const label of this.card.getComponentsInChildren(Label)) {
+      const { fontSize, lineHeight, outlineWidth } = label,
+        area = label.node.getComponent(UITransform)!;
+      const { width, height } = area;
+      this.text.set(label, { fontSize, lineHeight, outlineWidth, width, height });
+      label.fontSize = fontSize * times;
+      label.lineHeight = lineHeight * times;
+      label.outlineWidth = outlineWidth * times;
+      label.node.setScale(1 / times, 1 / times, 1);
+      area.setContentSize(width * times, height * times);
+    }
+  }
+
   present(app: AppFacade, id: number, screenWidth: number, screenHeight: number): void {
     const unit = app.width / Math.max(1, screenWidth);
     this.node.getComponent(UITransform)!.setContentSize(app.width, app.height);
     this.paintShield();
+    this.restoreText();
 
     const game = app.game,
       fields = orderedCrops(game.state.plots),
@@ -224,5 +256,6 @@ export class LandPurchaseView extends Component {
     bind(this.buyButton, 'confirm', () => app.act({ type: 'improve', plot: id }, 'Click 1', () => app.close()), canBuy);
     bind(this.closeButton, 'close-panel', () => app.close());
     bind(this.laterButton, 'cancel-confirm', () => app.close());
+    this.sharpenText(Math.ceil(unit * fit));
   }
 }

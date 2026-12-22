@@ -21,6 +21,21 @@ import type { LevelUp } from './LevelUpBanner.types';
 
 const { ccclass } = _decorator;
 
+/** Width of `value` on one line in the label's own font; the label is left as it was. */
+function lineWidth(label: Label, value: string): number {
+  const box = label.node.getComponent(UITransform)!,
+    { string, overflow } = label,
+    { width, height } = box.contentSize;
+  label.overflow = Label.Overflow.NONE;
+  label.string = value;
+  label.updateRenderData(true);
+  const measured = box.width;
+  label.overflow = overflow;
+  label.string = string;
+  box.setContentSize(width, height);
+  return measured;
+}
+
 /** Drops in under the header when a level is reached: the new level, its diamonds and what it opened. Never blocks taps. */
 @ccclass('LevelUpBanner')
 export class LevelUpBanner extends Component {
@@ -77,13 +92,24 @@ export class LevelUpBanner extends Component {
       line('Gems', t('levelUp.gems', { count: gems }), textX + 18, top - 38, textWidth - 36, 25, PANEL_BROWN);
     }
     if (unlocks.length) {
-      const named = unlocks.slice(0, LEVEL_UP.names).join(', '),
+      const names = unlocks.slice(0, LEVEL_UP.names),
         rest = unlocks.length - LEVEL_UP.names,
-        list = named + (rest > 0 ? t('levelUp.more', { count: rest }) : '');
+        last = names.pop()! + (rest > 0 ? t('levelUp.more', { count: rest }) : ''),
+        // Everything but the last name; an empty start means the only name follows the caption itself.
+        start = names.length ? names.join(', ') + ',' : '',
+        say = (gap: string): string => t('levelUp.unlocked', { list: start ? start + gap + last : last });
       // Two lines, so a long list never shrinks out of reading size.
-      const unlocked = line('Unlocks', t('levelUp.unlocked', { list }), textX, top - 85, textWidth, 23, PANEL_MUTED);
+      const unlocked = line('Unlocks', say(' '), textX, top - 85, textWidth, 23, PANEL_MUTED);
       unlocked.lineHeight = 26;
       unlocked.node.getComponent(UITransform)!.height = 58;
+      this.node.active = true;
+      // The last name moves down whole, so its number is never left alone on the second line.
+      if (
+        start &&
+        lineWidth(unlocked, say(' ')) > textWidth - LEVEL_UP.wrapSlack &&
+        lineWidth(unlocked, t('levelUp.unlocked', { list: start })) <= textWidth - LEVEL_UP.wrapSlack
+      )
+        unlocked.string = say('\n');
     }
     this.level = level;
     this.node.active = true;
