@@ -1,4 +1,5 @@
 import type { PanelView } from './PanelView.types';
+import { TOUCH_TARGET } from './ProductionTouch.constants';
 
 export const AUTHORED_BODIES: ReadonlySet<PanelView> = new Set<PanelView>(['factory', 'livestock', 'inventory']);
 
@@ -12,4 +13,4 @@ export const FOOTER_GAP = 16;
 export const LIST_TOP = 110;
 /** What a window needs around its list: the title band and the rim, and the footer buttons where it has them. */
 export const LIST_CHROME = LIST_TOP + FOOTER_BOTTOM,
-  FOOTER_ROOM = 88 + FOOTER_GAP;
+  FOOTER_ROOM = TOUCH_TARGET.designMinimum + FOOTER_GAP;

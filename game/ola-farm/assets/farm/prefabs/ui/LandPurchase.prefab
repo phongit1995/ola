@@ -575,7 +575,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": 157,
+      "y": 152,
       "z": 0
     },
     "_lscale": {
@@ -887,7 +887,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": 137,
+      "y": 133,
       "z": 0
     },
     "_lscale": {
@@ -3655,7 +3655,7 @@
     "laterButton": {
       "__id__": 125
     },
-    "screenMargin": 16
+    "screenMargin": 12
   },
   {
     "__type__": "cc.CompPrefabInfo",

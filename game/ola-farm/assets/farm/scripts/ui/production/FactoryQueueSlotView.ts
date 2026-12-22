@@ -2,9 +2,10 @@ import { PANEL_BROWN as brown, PANEL_ERROR as red, PANEL_GREEN as green } from '
 import { _decorator, Color, Label, Layers, Node, Sprite, UITransform } from 'cc';
 import { format } from '../../core/Format';
 import { CANCEL_BADGE_SIZE, CANCEL_CLEAR, SLOT_FACE_SCALE, CANCEL_TOUCH_SIZE } from './FactoryQueueSlotView.constants';
-import { QUEUE_BOOST, QUEUE_SLOT_GAP } from './FactoryLayout.constants';
+import { QUEUE_BOOST, QUEUE_BUY, QUEUE_SLOT_GAP } from './FactoryLayout.constants';
 import { layFinishNow } from '../shared/FinishNow';
 import { Ui } from '../../render/Ui';
+import { FRAME_CORNER } from '../../render/constants/Art.constants';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import type { QueueSlotJob, QueueSlotSize } from './FactoryQueueSlotView.types';
@@ -27,6 +28,7 @@ export class FactoryQueueSlotView extends AuthoredUiView {
   private cancel: Node | null = null;
   private boost: Node | null = null;
   private collect: Node | null = null;
+  private buy: Node | null = null;
 
   /** Built once: a fully rounded island `info` face (drawn large, scaled down) and a bold red cross. */
   private cancelBadge(ctx: PanelContext): Node {
@@ -71,8 +73,9 @@ export class FactoryQueueSlotView extends AuthoredUiView {
       face = button.getChildByName('Face')!;
     button.setPosition(0, (-height / 2 + look.inset + look.height / 2) * unit);
     button.getComponent(UITransform)!.setContentSize(w, h);
-    face.getComponent(UITransform)!.setContentSize(w / (SLOT_FACE_SCALE * unit), h / (SLOT_FACE_SCALE * unit));
-    face.setScale(SLOT_FACE_SCALE * unit, SLOT_FACE_SCALE * unit, 1);
+    const scale = SLOT_FACE_SCALE * FRAME_CORNER.green * unit;
+    face.getComponent(UITransform)!.setContentSize(w / scale, h / scale);
+    face.setScale(scale, scale, 1);
     return w;
   }
 
@@ -103,7 +106,9 @@ export class FactoryQueueSlotView extends AuthoredUiView {
     this.stateLabel.node.active = !!job && !foot;
     this.add.node.active = locked && (next || !!requiredLevel);
     this.lock.active = locked && !next && !requiredLevel;
-    this.price.node.active = this.coin.active = locked;
+    // The one slot that can be bought next has a green button for its price, like the slots of a pen.
+    const buying = locked && next && !requiredLevel;
+    this.price.node.active = this.coin.active = locked && !buying;
     this.empty.node.active = !locked && !job;
     // Only the running job shows a time behind a clock; the others wait for it.
     const timed = job?.tone === 'running';
@@ -192,11 +197,26 @@ export class FactoryQueueSlotView extends AuthoredUiView {
         unit
       );
     }
+    this.buy ??= this.boostButton(ctx, 'Buy');
+    this.buy.active = buying;
+    if (buying) {
+      const w = this.layFoot(this.buy, width, height, QUEUE_BUY, unit),
+        label = this.buy.getChildByName('Price')!.getComponent(Label)!,
+        coin = this.buy.getChildByName('Gem')!;
+      this.buy.getChildByName('Face')!.getComponent(Sprite)!.grayscale = !enabled;
+      coin.getComponent(Sprite)!.spriteFrame = ctx.art.frame(ctx.art.data.ui.widgets.dollar.texture);
+      coin.getComponent(UITransform)!.setContentSize(QUEUE_BUY.coin * unit, QUEUE_BUY.coin * unit);
+      label.string = format(price);
+      label.fontSize = QUEUE_BUY.size * unit;
+      label.lineHeight = (QUEUE_BUY.size + 3) * unit;
+      Ui.outline(label, enabled);
+      ctx.ui.centerPair(label, coin, 0, unit, 3 * unit, false, w - 10 * unit);
+    }
     this.text(
       this.add,
       requiredLevel ? `Lv ${requiredLevel}` : '+',
       0,
-      10 * k,
+      buying ? (QUEUE_BUY.height + QUEUE_BUY.inset) / 2 : 10 * k,
       size - 4,
       24 * k,
       (requiredLevel ? 10 : 22) * k,

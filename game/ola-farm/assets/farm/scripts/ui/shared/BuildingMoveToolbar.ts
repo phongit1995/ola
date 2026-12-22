@@ -3,6 +3,7 @@ import { PANEL_BROWN, PANEL_DISABLED, PANEL_ERROR, PANEL_MUTED } from './PanelPa
 import { BlockInputEvents, Button, Label, Node, Sprite } from 'cc';
 import { BuildingMoveController } from '../../map/buildings/BuildingMoveController';
 import { Ui } from '../../render/Ui';
+import { stripScale } from '../../render/Metrics';
 import { t } from '../../core/i18n/I18n';
 
 export class BuildingMoveToolbar {
@@ -21,7 +22,8 @@ export class BuildingMoveToolbar {
     const theme = ui.theme;
     ui.theme = 'island';
     const { touch, gap, pad, wideWidth, answerWidth } = MOVE_TOOLBAR,
-      w = Math.min(MOVE_TOOLBAR.maxWidth, width - 16),
+      scale = stripScale(width),
+      w = Math.min(MOVE_TOOLBAR.maxWidth, (width - 16) / scale),
       // A wide screen has little height to spare, so everything goes in one row there.
       wide = w >= wideWidth,
       h = direct ? 86 : wide ? touch + pad * 2 : touch * 2 + gap + pad * 2,
@@ -31,9 +33,10 @@ export class BuildingMoveToolbar {
       textWidth = direct ? w - 24 : w - (pad + sides) * 2,
       textY = direct ? 0 : topY;
     this.node = ui.art.framed(parent, 'material', 0, 0, w, h, 'BuildingMoveToolbar');
+    this.node.setScale(scale, scale, 1);
     ui.align(this.node, { bottom: 8, centerX: 0 });
-    this.title = ui.text(this.node, 'MoveTitle', '', 0, textY + 20, textWidth, 34, 27, PANEL_BROWN);
-    this.message = ui.text(this.node, 'MoveMessage', '', 0, textY - 19, textWidth, 46, 22, PANEL_MUTED);
+    this.title = ui.text(this.node, 'MoveTitle', '', 0, textY + 24, textWidth, 34, 27, PANEL_BROWN);
+    this.message = ui.text(this.node, 'MoveMessage', '', 0, textY - 18, textWidth, 52, 22, PANEL_MUTED);
     this.message.lineHeight = 24;
     // The direct-drag hint must not intercept the pointer when the building crosses it.
     if (!direct) {

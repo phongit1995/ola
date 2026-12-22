@@ -17,7 +17,7 @@ export class DialogShellView extends Component {
   @property(Node) inset: Node = null!;
   @property(Label) title: Label = null!;
   @property(Node) closeButton: Node = null!;
-  @property marginX = 56;
+  @property marginX = 42.5;
   @property marginY = 64;
 
   private authored = new Map<Node, AuthoredPose>();

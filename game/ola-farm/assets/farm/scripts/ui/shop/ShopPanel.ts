@@ -27,7 +27,8 @@ function construction(
         : price !== null && ctx.farm.coins < price
           ? t('shop.needMoreCoins', { coins: price - ctx.farm.coins })
           : detail,
-    detail: true,
+    // A finished building says so once, in place of its price; its picture takes the room of the description.
+    detail: !full,
     label: full ? t(complete, { limit: offer.limit }) : price === null ? t('shop.cannotBuild') : format(price),
     coinPrice: !full && price !== null ? price : undefined,
     locked: !full && !offer.unlocked,

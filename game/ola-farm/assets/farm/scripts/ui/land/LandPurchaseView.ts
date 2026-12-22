@@ -3,12 +3,18 @@ import { orderedCrops } from '../../core/FarmGame';
 import type { AppFacade } from '../shared/AppFacade.types';
 import { t } from '../../core/i18n/I18n';
 import { Ui } from '../../render/Ui';
+import { FRAME_CORNER } from '../../render/constants/Art.constants';
+import { FACE_SCALE } from '../inventory/SoftUi.constants';
 import { PANEL_ERROR, PANEL_MUTED } from '../shared/PanelPalette.constants';
 import {
   LAND_BARE_HEIGHT,
   LAND_BUTTON_GAP,
+  LAND_BUTTON_HEIGHT,
   LAND_BUTTON_INSET,
+  LAND_BUY_PAD,
   LAND_COIN_GAP,
+  LAND_MAX_WIDTH,
+  LAND_NARROW,
   LAND_PICTURE,
   LAND_TEXT_INSET,
   LAND_WIDE,
@@ -34,7 +40,7 @@ export class LandPurchaseView extends Component {
   @property(Label) buyTitle: Label = null!;
   @property(Node) closeButton: Node = null!;
   @property(Node) laterButton: Node = null!;
-  @property({ tooltip: 'Space kept between the card and screen edge, in screen pixels.' }) screenMargin = 16;
+  @property({ tooltip: 'Space kept between the card and screen edge, in screen pixels.' }) screenMargin = 12;
 
   private authored = new Map<Node, LandPart>();
   private text = new Map<
@@ -82,7 +88,7 @@ export class LandPurchaseView extends Component {
   private arrange(maxWidth: number, maxHeight: number): number {
     const card = this.capture(this.card),
       wide = maxHeight < card.height && maxWidth >= LAND_WIDE.minWidth,
-      width = Math.min(wide ? LAND_WIDE.width : card.width, maxWidth),
+      width = Math.min(wide ? LAND_WIDE.width : LAND_MAX_WIDTH, maxWidth),
       bare = (this.bare = !wide && maxHeight < card.height),
       height = wide ? LAND_WIDE.height : bare ? LAND_BARE_HEIGHT : card.height,
       // Without the picture the text above it moves down and the offer moves up.
@@ -140,17 +146,19 @@ export class LandPurchaseView extends Component {
     const buy = this.capture(this.buyButton),
       later = this.capture(this.laterButton),
       row = width - (wide ? LAND_WIDE.buttonInset : LAND_BUTTON_INSET),
-      laterWidth = wide ? LAND_WIDE.laterWidth : later.width,
+      laterWidth = wide ? LAND_WIDE.laterWidth : width < LAND_NARROW.below ? LAND_NARROW.laterWidth : later.width,
       buyWidth = row - laterWidth - LAND_BUTTON_GAP,
       buttonsY = wide ? LAND_WIDE.buttonsY : buy.y + closer;
     this.buyButton.setPosition((row - buyWidth) / 2, buttonsY);
     this.laterButton.setPosition((laterWidth - row) / 2, buttonsY);
-    this.resize(this.buyButton, buyWidth, buy.height);
-    this.resize(this.buyFace.node, buyWidth, buy.height);
-    this.resize(this.laterButton, laterWidth, later.height);
-    this.resize(this.laterButton.getChildByName('ButtonFace')!, laterWidth, later.height);
+    const corner = FACE_SCALE * FRAME_CORNER.green;
+    this.buyFace.node.setScale(corner, corner, 1);
+    this.resize(this.buyButton, buyWidth, LAND_BUTTON_HEIGHT);
+    this.resize(this.buyFace.node, buyWidth, LAND_BUTTON_HEIGHT);
+    this.resize(this.laterButton, laterWidth, LAND_BUTTON_HEIGHT);
+    this.resize(this.laterButton.getChildByName('ButtonFace')!, laterWidth, LAND_BUTTON_HEIGHT);
     const buyTitle = this.capture(this.buyTitle.node);
-    this.buyTitle.node.getComponent(UITransform)!.setContentSize(buyWidth - 24, buyTitle.height);
+    this.buyTitle.node.getComponent(UITransform)!.setContentSize(buyWidth - LAND_BUY_PAD, buyTitle.height);
     return Math.min(1, maxHeight / height);
   }
 
@@ -249,11 +257,17 @@ export class LandPurchaseView extends Component {
           : t('land.buy');
     this.buyFace.grayscale = !canBuy;
     Ui.outline(this.buyTitle, canBuy);
-    const bind = (node: Node, key: string, callback: () => void, enabled = true): void => {
+    const bind = (node: Node, key: string, callback: () => void, enabled = true, answers = false): void => {
       node.off(Button.EventType.CLICK);
-      app.ui.bindButton(node, key, callback, enabled);
+      app.ui.bindButton(node, key, callback, enabled, answers);
     };
-    bind(this.buyButton, 'confirm', () => app.act({ type: 'improve', plot: id }, 'Click 1', () => app.close()), canBuy);
+    bind(
+      this.buyButton,
+      'confirm',
+      () => app.act({ type: 'improve', plot: id }, 'Click 1', () => app.close()),
+      canBuy,
+      true
+    );
     bind(this.closeButton, 'close-panel', () => app.close());
     bind(this.laterButton, 'cancel-confirm', () => app.close());
     this.sharpenText(Math.ceil(unit * fit));

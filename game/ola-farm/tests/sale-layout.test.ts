@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inventoryLayout, shortSaleRow, shortSaleRows } from '../assets/farm/scripts/ui/inventory/InventoryLayout';
-import { SALE_ROW, SHORT_SALE } from '../assets/farm/scripts/ui/inventory/InventoryLayout.constants';
+import {
+  formHeight,
+  inventoryLayout,
+  quickSaleList,
+  shortSaleRow,
+  shortSaleRows,
+} from '../assets/farm/scripts/ui/inventory/InventoryLayout';
+import { QUICK_SALE, SALE_ROW, SHORT_SALE } from '../assets/farm/scripts/ui/inventory/InventoryLayout.constants';
 
 test('a short sale card shows the whole amount row and keeps what is paid clear of the button', () => {
   for (let width = 320; width <= 1280; width += 5)
@@ -37,5 +43,21 @@ test('the warehouse shows whole rows, tall enough for a card, on every window', 
       rows = gridHeight / rowHeight;
     assert.ok(Math.abs(rows - Math.round(rows)) < 1e-6, `${width}x${height} cuts a row`);
     assert.ok(rowHeight >= 74, `${width}x${height} has rows of ${rowHeight}`);
+  }
+});
+
+test('the quick-sale window ends under a whole row', () => {
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+    [667, 375],
+    [844, 390],
+    [1280, 720],
+  ]) {
+    const form = inventoryLayout(width, width, height, formHeight('inventory-sales', width, height)),
+      { row, top } = quickSaleList(form.contentWidth, form.short),
+      rows = (form.height - top - QUICK_SALE.bottom) / row;
+    assert.ok(rows >= 1 && Math.abs(rows - Math.round(rows)) < 1e-6, `${width}x${height} shows ${rows} rows`);
   }
 });

@@ -1,6 +1,7 @@
 /** Minimum control/label sizes in design units and in CSS pixels. */
 export const TOUCH_TARGET = {
-  designMinimum: 88,
+  /** 44 CSS pixels in the design units of a dialog. */
+  designMinimum: 78,
   cssMinimum: 44,
   designFontMinimum: 26,
   cssFontMinimum: 13,

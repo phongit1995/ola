@@ -18,10 +18,14 @@ import { ink } from '../../render/constants/Ui.constants';
 import type { QuestionAnswer } from './MenuPanels.types';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { PANEL_BROWN, PANEL_ERROR } from '../shared/PanelPalette.constants';
-import { FOOTER_ROOM, LIST_CHROME } from '../shared/PanelHost.constants';
-import { rowsHeight, rowText } from '../shared/PanelRows';
+import { FOOTER_BOTTOM, FOOTER_ROOM, LIST_CHROME } from '../shared/PanelHost.constants';
+import { rowColumns, rowsHeight, rowText } from '../shared/PanelRows';
 import { PANEL_ROW } from '../shared/PanelRows.constants';
+import { TOUCH_TARGET } from '../shared/ProductionTouch.constants';
 import { t } from '../../core/i18n/I18n';
+
+/** Height of every button in these windows, in design units. */
+const BUTTON = TOUCH_TARGET.designMinimum;
 
 function offlineGuide(ctx: PanelContext): string {
   const offline = ctx.app.session.runtime.session;
@@ -109,7 +113,7 @@ export const welcomePanel: PanelDefinition = {
         cx,
         bottom - 64,
         w - 140,
-        88,
+        BUTTON,
         () => app.exportSave('legacy'),
         { variant: 'blue' }
       );
@@ -131,19 +135,26 @@ function listedPlots({ game, farm }: PanelContext) {
 
 export const plotsPanel: PanelDefinition = {
   title: () => t('plots.title'),
-  fitHeight: ctx => rowsHeight(ctx.height, 0, listedPlots(ctx).length, false),
+  fitHeight: ctx => rowsHeight(ctx.height, 0, Math.ceil(listedPlots(ctx).length / rowColumns(ctx.width)), false),
   render(ctx: PanelContext): void {
     const { app, game, farm: s, ui, width: w } = ctx;
     const plots = listedPlots(ctx),
-      content = ctx.list(plots.length * PANEL_ROW.pitch);
+      cols = rowColumns(w),
+      cw = (w - 80) / cols,
+      cardWidth = cw - PANEL_ROW.gap,
+      content = ctx.list(Math.ceil(plots.length / cols) * PANEL_ROW.pitch);
     const canSelect = !app.session.storageFailed && (!app.session.paused || app.session.pauseBeforeMenu === false);
     plots.forEach((p, i) => {
-      const y = -(i + 0.5) * PANEL_ROW.pitch;
-      ui.box(content, 'PlotRow', (w - 80) / 2, y, w - 110, PANEL_ROW.height, MENU_ROW_COLOR);
-      // Against the row's right edge, at w - 95, with the same margin as above and below.
-      const buttonX = w - 95 - 87,
-        textLeft = 40;
-      const text = rowText(ui, content, 'PlotText', '', '', textLeft, y, buttonX - 75 - 12 - textLeft);
+      const x = cw * ((i % cols) + 0.5),
+        y = -(Math.floor(i / cols) + 0.5) * PANEL_ROW.pitch;
+      ui.box(content, 'PlotRow', x, y, cardWidth, PANEL_ROW.height, MENU_ROW_COLOR);
+      // Against the row's right edge, with the same margin as above and below.
+      const buttonX = x + cardWidth / 2 - PANEL_ROW.edge - 75,
+        textLeft = x - cardWidth / 2 + 24;
+      const number =
+          p.group === 'crop' ? orderedCrops(s.plots).findIndex(plot => plot.id === p.id) + 1 : (p.cell ?? p.id) + 1,
+        title = `${t(GROUP_NAMES[p.group])} #${number}${p.cell === null ? t('plots.extension') : ''}`;
+      const text = rowText(ui, content, 'PlotText', title, '', textLeft, y, buttonX - 75 - 12 - textLeft);
       ctx.timer(() => {
         if (!text.title.isValid) return;
         const field = game.simple && p.group === 'crop' && !p.unlocked ? game.fieldUnlockOffer(p.id) : null;
@@ -158,9 +169,6 @@ export const plotsPanel: PanelDefinition = {
               : p.residents
                 ? (game.catalog.livestock?.find(t => t.key === p.residents?.species)?.name ?? t('plots.pen'))
                 : t('plots.empty');
-        const number =
-          p.group === 'crop' ? orderedCrops(s.plots).findIndex(plot => plot.id === p.id) + 1 : (p.cell ?? p.id) + 1;
-        text.title.string = `${t(GROUP_NAMES[p.group])} #${number}${p.cell === null ? t('plots.extension') : ''}`;
         text.note.string = status;
       });
       ui.button(
@@ -176,7 +184,7 @@ export const plotsPanel: PanelDefinition = {
         buttonX,
         y,
         150,
-        58,
+        BUTTON,
         () => {
           app.close();
           app.tapPlot(p.id);
@@ -266,12 +274,12 @@ export const pausePanel: PanelDefinition = {
 
 /** Text centred over one or two equal buttons, sized by QUESTION_SIZE; the main answer is green and on the right. */
 function question({ ui, card, width: w, height: h }: PanelContext, body: string, answers: QuestionAnswer[]): void {
-  const buttonY = -h / 2 + 114,
+  const buttonY = -h / 2 + FOOTER_BOTTOM + BUTTON / 2,
     gap = 24,
     buttonWidth = answers.length > 1 ? (w - 120 - gap) / 2 : Math.min(360, w - 120);
   const top = h / 2 - 105,
-    bottom = buttonY + 50;
-  ui.text(card, 'Question', body, 0, (top + bottom) / 2, w - 130, top - bottom, 30, ink);
+    bottom = buttonY + BUTTON / 2 + 25;
+  ui.text(card, 'Question', body, 0, (top + bottom) / 2, w - 130, top - bottom, 28, ink);
   answers.forEach((answer, i) => {
     const button = ui.button(
       card,
@@ -280,7 +288,7 @@ function question({ ui, card, width: w, height: h }: PanelContext, body: string,
       (i - (answers.length - 1) / 2) * (buttonWidth + gap),
       buttonY,
       buttonWidth,
-      84,
+      BUTTON,
       answer.action,
       {
         enabled: answer.enabled,
@@ -360,7 +368,7 @@ function onlineHelp(ctx: PanelContext): void {
     cx,
     bottom - 72,
     w - 160,
-    88,
+    BUTTON,
     () => {
       app.close();
       app.act({ type: 'rescue' });
@@ -405,7 +413,7 @@ export const helpPanel: PanelDefinition = {
       content = ctx.list(0);
     let bottom = urgent ? -210 : -6;
     const recoveryButton = (id: string, title: string, y: number, action: () => void): void => {
-      ui.button(content, id, title, cx, y, w - 160, 88, action, {
+      ui.button(content, id, title, cx, y, w - 160, BUTTON, action, {
         variant: id.startsWith('export') ? 'blue' : 'green',
       });
     };
@@ -422,10 +430,10 @@ export const helpPanel: PanelDefinition = {
       cx,
       w - 135
     );
-    ui.button(content, 'export', t('save.exportJson'), cx, bottom - 72, w - 160, 88, () => app.exportSave(), {
+    ui.button(content, 'export', t('save.exportJson'), cx, bottom - 72, w - 160, BUTTON, () => app.exportSave(), {
       variant: 'blue',
     });
-    ui.button(content, 'import', t('save.importJson'), cx, bottom - 172, w - 160, 88, () => app.importSave(), {
+    ui.button(content, 'import', t('save.importJson'), cx, bottom - 172, w - 160, BUTTON, () => app.importSave(), {
       variant: 'blue',
     });
     ui.button(
@@ -435,7 +443,7 @@ export const helpPanel: PanelDefinition = {
       cx,
       bottom - 272,
       w - 160,
-      88,
+      BUTTON,
       () => {
         ctx.state.saveText = '';
         app.open('save-text');
@@ -449,7 +457,7 @@ export const helpPanel: PanelDefinition = {
       cx,
       bottom - 372,
       w - 160,
-      88,
+      BUTTON,
       () => {
         app.close();
         app.act({ type: 'rescue' });
@@ -516,34 +524,39 @@ export const coinsPanel: PanelDefinition = {
     packs.forEach((pack, i) => {
       const y = -COINS_HEAD - (i + 0.5) * PANEL_ROW.pitch,
         affordable = s.diamonds >= pack.diamonds,
-        buttonWidth = 200,
-        textWidth = w - 95 - 16 - buttonWidth - 12 - 108;
-      ui.box(content, 'PackRow', (w - 80) / 2, y, w - 110, PANEL_ROW.height, MENU_ROW_COLOR);
-      art.image(content, art.data.ui.widgets.dollar.texture, 70, y, 56, 56, 'PackCoin');
-      ui.text(
+        buttonWidth = 160,
+        left = PANEL_ROW.gap / 2,
+        right = w - 80 - left,
+        textLeft = left + 90,
+        textWidth = right - PANEL_ROW.edge - buttonWidth - 12 - textLeft;
+      ui.box(content, 'PackRow', (w - 80) / 2, y, right - left, PANEL_ROW.height, MENU_ROW_COLOR);
+      art.image(content, art.data.ui.widgets.dollar.texture, left + 50, y, 56, 56, 'PackCoin');
+      const amount = ui.text(
         content,
         'PackText',
         t('common.coins', { coins: pack.coins }),
-        108 + textWidth / 2,
+        textLeft + textWidth / 2,
         y,
         textWidth,
-        90,
+        40,
         28,
         ink
-      ).horizontalAlign = Label.HorizontalAlign.LEFT;
+      );
+      amount.horizontalAlign = Label.HorizontalAlign.LEFT;
+      amount.enableWrapText = false;
       const button = ui.button(
           content,
           `coin-pack-${i}`,
           affordable ? format(pack.diamonds) : t('coins.missing', { count: pack.diamonds - s.diamonds }),
-          w - 95 - 16 - buttonWidth / 2,
+          right - PANEL_ROW.edge - buttonWidth / 2,
           y,
           buttonWidth,
-          88,
+          BUTTON,
           () => app.act({ type: 'buyCoins', pack: i }, 'Click 1', () => ctx.render()),
-          { enabled: affordable, fontSize: 26 }
+          { enabled: affordable, answers: true, fontSize: 26 }
         ),
         gem = art.plot(button, 'gemOutline', 0, 0, 38, 38, 'PackGem');
-      ui.centerPair(button.getChildByName('Title')!.getComponent(Label)!, gem, 0, 4, 8, false);
+      ui.centerPair(button.getChildByName('Title')!.getComponent(Label)!, gem, 0, 4, 8, false, buttonWidth - 28);
     });
     if (closing) ctx.footer('coins-close', t('common.close'), () => app.close(), { quiet: true });
   },

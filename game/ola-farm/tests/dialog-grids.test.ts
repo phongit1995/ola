@@ -54,6 +54,15 @@ test('the production queue wraps inside its column and always leaves the recipe 
   }
 });
 
+test('a wrapped queue fills its rows evenly', () => {
+  for (const [w, h] of WINDOWS) {
+    const layout = factoryLayout(w, w, h),
+      { columns } = queueGrid(layout.split, layout.width - layout.padding * 2, layout.height, 6, []),
+      rows = Math.ceil(6 / columns);
+    assert.equal(columns, Math.ceil(6 / rows), `${w}x${h}: ${columns} columns for ${rows} rows`);
+  }
+});
+
 test('queue slots keep their size while jobs come and go', () => {
   for (const [w, h] of WINDOWS) {
     const layout = factoryLayout(w, w, h),

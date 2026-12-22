@@ -18,11 +18,11 @@ import { format } from '../../core/Format';
 import { Ui } from '../../render/Ui';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
-import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
+import { PANEL_BROWN } from '../shared/PanelPalette.constants';
 import { inventoryLayout } from './InventoryLayout';
-import { INVENTORY_LAYOUT } from './InventoryLayout.constants';
+import { INVENTORY_LAYOUT, STOCK_TAB } from './InventoryLayout.constants';
 import { softFace } from './SoftUi';
-import { GRID_FRAME } from './SoftUi.constants';
+import { GRID_FRAME, STOCK_TAB_IDLE } from './SoftUi.constants';
 import { StockCardView } from './StockCardView';
 import { t } from '../../core/i18n/I18n';
 
@@ -75,6 +75,28 @@ export class InventoryBodyView extends AuthoredUiView {
   private cells = new Map<string, StockCardView>();
   private gridFrame: SpriteFrame | null = null;
 
+  /** A tab's picture on a child of its own, drawn smaller than the tab so that its corners are not stretched. */
+  private tabFace(tab: Node, width: number, height: number, u: number): void {
+    const source = tab.getComponent(Sprite)!,
+      { scale, corner } = STOCK_TAB;
+    let face = tab.getChildByName('Face');
+    if (!face) {
+      face = new Node('Face');
+      face.layer = tab.layer;
+      tab.insertChild(face, 0);
+      face.addComponent(UITransform);
+      const sprite = face.addComponent(Sprite);
+      sprite.type = Sprite.Type.SLICED;
+      sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+      source.enabled = false;
+    }
+    const frame = source.spriteFrame!;
+    frame.insetTop = corner;
+    face.getComponent(Sprite)!.spriteFrame = frame;
+    face.getComponent(UITransform)!.setContentSize(width / scale, height / scale);
+    face.setScale(scale * u, scale * u, 1);
+  }
+
   render(ctx: PanelContext): void {
     this.begin(ctx.ui);
     const { state, game } = ctx,
@@ -94,6 +116,7 @@ export class InventoryBodyView extends AuthoredUiView {
         units = game.stock(id).reduce((sum, item) => sum + game.quantity(item.key), 0);
       this.place(node, (i - 0.5) * (tabWidth + 8), layout.tabsY, tabWidth, layout.tabHeight, u);
       this.stateFrame(node.getComponent(Sprite)!, id === tab ? this.activeTab : this.inactiveTab);
+      this.tabFace(node, tabWidth, layout.tabHeight, u);
       // Narrow phones shrink the title rather than letting it run past the tab.
       this.tabTitles[i].enableWrapText = false;
       this.tabTitles[i].overflow = Label.Overflow.SHRINK;
@@ -106,7 +129,7 @@ export class InventoryBodyView extends AuthoredUiView {
         layout.tabHeight - 6,
         15,
         u,
-        id === tab ? PANEL_BROWN : PANEL_MUTED
+        id === tab ? PANEL_BROWN : STOCK_TAB_IDLE
       );
       this.bind(ctx.ui, node, 'tab-' + id, () => {
         state.inventoryTab = id;

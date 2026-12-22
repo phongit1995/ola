@@ -1,5 +1,6 @@
 import type { Theme, ButtonOptions, Alignment } from './types/Ui.types';
 import {
+  buttonInk,
   COUNT_OUTLINE,
   cream,
   disabledInk,
@@ -167,7 +168,8 @@ export class Ui {
         action,
         enabled,
         options.variant === 'blue' ? 'card' : 'green',
-        options.fontSize
+        options.fontSize,
+        options.answers
       );
     }
     const n = options.icon
@@ -226,7 +228,8 @@ export class Ui {
     action: () => void,
     enabled = true,
     skin = 'green',
-    fontSize = 25
+    fontSize = 25,
+    answers = false
   ): Node {
     // Every second choice is white with a border, on every panel.
     const n = skin === 'card' ? this.art.card(parent, x, y, w, h, id) : this.art.framed(parent, skin, x, y, w, h, id);
@@ -241,10 +244,10 @@ export class Ui {
       w - 24,
       h - 12,
       fontSize,
-      primary ? Color.WHITE : enabled ? ink : disabledInk
+      primary ? Color.WHITE : enabled ? buttonInk : disabledInk
     );
     if (primary) Ui.outline(label, enabled);
-    return this.bindButton(n, id, action, enabled);
+    return this.bindButton(n, id, action, enabled, answers);
   }
 
   /** The dark edge that keeps white letters readable on a green button, and on the grey one it turns into. */
@@ -252,6 +255,21 @@ export class Ui {
     label.enableOutline = true;
     label.outlineColor = enabled ? GREEN_OUTLINE : GREY_OUTLINE;
     label.outlineWidth = 2;
+  }
+
+  /** Width of `value` on one line in the label's own font; the label is left as it was. */
+  static lineWidth(label: Label, value: string): number {
+    const box = label.node.getComponent(UITransform)!,
+      { string, overflow } = label,
+      { width, height } = box.contentSize;
+    label.overflow = Label.Overflow.NONE;
+    label.string = value;
+    label.updateRenderData(true);
+    const measured = box.width;
+    label.overflow = overflow;
+    label.string = string;
+    box.setContentSize(width, height);
+    return measured;
   }
 
   /** A deep blue edge for the small white counts on the light blue pills. */

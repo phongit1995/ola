@@ -1,6 +1,15 @@
 import { _decorator, Component, Label, UITransform, Widget } from 'cc';
 import { Ui } from '../../render/Ui';
-import { BOTTOM_MARGIN, TOAST_HEIGHT, MAX_WIDTH, SIDE_MARGIN, TEXT_MARGIN } from './ToastView.constants';
+import { stripScale } from '../../render/Metrics';
+import {
+  BOTTOM_MARGIN,
+  LINE_FILL,
+  LINE_SLACK,
+  TOAST_HEIGHT,
+  MAX_WIDTH,
+  SIDE_MARGIN,
+  TEXT_MARGIN,
+} from './ToastView.constants';
 import { PANEL_BROWN } from './PanelPalette.constants';
 
 const { ccclass } = _decorator;
@@ -16,10 +25,12 @@ export class ToastView extends Component {
   private canvasWidth = 0;
   private reservedRight = 0;
   private height = TOAST_HEIGHT;
+  private scale = 1;
 
   setup(ui: Ui, seconds = 4): void {
     this.seconds = seconds;
     this.label = ui.text(this.node, 'Text', '', 0, 0, MAX_WIDTH - TEXT_MARGIN, 38, 23, PANEL_BROWN);
+    this.label.lineHeight = 28;
     this.widget = ui.align(this.node, { bottom: 0, centerX: 0 });
     this.node.active = false;
   }
@@ -41,17 +52,23 @@ export class ToastView extends Component {
 
   /** A message too long for one line takes a second one instead of shrinking out of reading size. */
   private layout(): void {
-    const { label, canvasWidth, reservedRight } = this;
-    label.fontSize = canvasWidth < 900 ? 21 : 23;
-    label.lineHeight = label.fontSize + 5;
-    const natural = TEXT_MARGIN + 8 + this.message.length * label.fontSize * 0.56,
-      maxWidth = Math.min(canvasWidth - SIDE_MARGIN - reservedRight, MAX_WIDTH),
-      width = Math.round(Math.min(maxWidth, natural));
-    this.height = TOAST_HEIGHT + (natural > maxWidth ? label.lineHeight : 0);
+    const { label, canvasWidth, reservedRight } = this,
+      scale = (this.scale = stripScale(canvasWidth));
+    this.node.setScale(scale, scale, 1);
+    const text = Ui.lineWidth(label, this.message),
+      maxWidth = Math.min((canvasWidth - SIDE_MARGIN - reservedRight) / scale, MAX_WIDTH),
+      room = maxWidth - TEXT_MARGIN,
+      // Words do not fill a line to its end, so a full one counts a little early.
+      lines = text <= room ? 1 : Math.ceil(text / (room * LINE_FILL)),
+      // Lines of about the same length, so the last one is not a single word.
+      width = Math.round(
+        lines > 1 ? Math.min(room, (text / lines) * LINE_SLACK) + TEXT_MARGIN : text + TEXT_MARGIN + 2
+      );
+    this.height = TOAST_HEIGHT + (lines - 1) * label.lineHeight;
     label.string = this.message;
     label.node.getComponent(UITransform)!.setContentSize(width - TEXT_MARGIN, this.height - 14);
     this.node.getComponent(UITransform)!.setContentSize(width, this.height);
-    this.widget.horizontalCenter = Math.min(0, canvasWidth / 2 - reservedRight - width / 2);
+    this.widget.horizontalCenter = Math.min(0, canvasWidth / 2 - reservedRight - (width * scale) / 2);
   }
 
   hide(): void {
@@ -67,7 +84,7 @@ export class ToastView extends Component {
       this.canvasWidth = canvasWidth;
       if (this.node.active) this.layout();
     }
-    this.widget.bottom = Math.max(BOTTOM_MARGIN, centerFromBottom - this.height / 2);
+    this.widget.bottom = Math.max(BOTTOM_MARGIN, centerFromBottom - (this.height * this.scale) / 2);
     this.widget.updateAlignment();
   }
 

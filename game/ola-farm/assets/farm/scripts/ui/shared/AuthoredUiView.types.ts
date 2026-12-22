@@ -7,5 +7,7 @@ export interface Pose {
   font: number;
   lineRatio: number;
   color: Color | null;
+  overflow: number | null;
+  wrap: boolean;
   frame: SpriteFrame | null;
 }

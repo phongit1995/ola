@@ -8,6 +8,7 @@ import type { FarmItem, Plot } from '../../core/types/PlotTypes';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { seedIcon } from '../../render/Icons';
 import { Ui } from '../../render/Ui';
+import { stripScale } from '../../render/Metrics';
 import type { FooterActions, SeedHoldState } from './PlotFooter.types';
 import { SEED_TRAY } from './SeedTileView.constants';
 import { PLOT_FOOTER_TOP, FOOTER_BOTTOM, FOOTER_MAX_WIDTH } from './PlotFooter.constants';
@@ -48,16 +49,18 @@ export class PlotFooter {
     const seeds = game.catalog.farm
       .filter(f => f.group === plot.group)
       .sort((a, b) => (a.requiredLevel ?? 1) - (b.requiredLevel ?? 1));
-    const tray = SEED_TRAY.padding * 2,
+    const scale = stripScale(canvasWidth),
+      tray = SEED_TRAY.padding * 2,
       // The tray is no wider than its seeds.
       w = Math.min(
         FOOTER_MAX_WIDTH,
-        canvasWidth - 16,
+        (canvasWidth - 16) / scale,
         Math.max(SEED_TRAY.minWidth, seeds.length * SEED_TRAY.tile + tray)
       ),
       h = PLOT_FOOTER_TOP - FOOTER_BOTTOM;
     art.framed(this.node, 'material', 0, 0, w, h, 'Tray').setSiblingIndex(0);
-    this.view.resize(w, h, seeds.length, canvasWidth / Math.max(1, view.getFrameSize().width));
+    this.view.resize(w, h, seeds.length, canvasWidth / Math.max(1, view.getFrameSize().width) / scale);
+    this.node.setScale(scale, scale, 1);
     this.node.once(Node.EventType.NODE_DESTROYED, () => this.release());
     ui.align(this.node, { bottom: FOOTER_BOTTOM, centerX: 0 });
     this.buildCard();

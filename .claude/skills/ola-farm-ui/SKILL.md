@@ -19,11 +19,12 @@ Chỉ áp dụng cho `game/ola-farm`. Không sửa mini-game khác khi đang là
 1. **Không đủ chỗ ngang thì xuống dòng.** Trong form không cắt ngang thẻ, không để lộ nửa thẻ, nửa số giá, nửa nút.
 2. **Chỉ cuộn dọc**, và chỉ khi cửa sổ quá thấp. Danh sách cuộn phải có thanh báo (`ScrollCue.attach`). Lưới ô phải
    dừng ở mép một hàng, không cắt ngang một hàng ô.
-3. **Không để một ô lẻ loi khi tránh được:** 5 cột cho 6 ô thì lùi về 4; nếu bớt một cột mà số hàng không tăng thì bớt.
+3. **Chia đều các hàng, không để một ô lẻ loi khi tránh được:** bớt một cột mà số hàng không tăng thì bớt (6 ô: 3 + 3, không phải 5 + 1 hay 4 + 2).
 4. **Cỡ ô tính theo lúc đầy nhất**, để ô không phình ra co vào khi có thêm hay bớt mẻ.
 5. Form được cao thêm để chứa hàng thứ hai, nhưng luôn chừa lề màn hình 24 px.
 6. Màn ngang thấp: chia hai cột (danh sách bên trái, chi tiết bên phải), đừng xếp chồng.
-7. Ngoại lệ: **Shop** và **thanh chọn hạt** là dải kéo ngang ở đáy màn hình. Muốn đổi hai chỗ này thì hỏi user trước.
+7. Danh sách dòng (ô ruộng, công trình, công thức) xếp hai cột khi form đủ rộng: `rowColumns` trong `ui/shared/PanelRows.ts`.
+8. Ngoại lệ: **Shop** và **thanh chọn hạt** là dải kéo ngang ở đáy màn hình. Muốn đổi hai chỗ này thì hỏi user trước.
 
 Hàm xếp ô viết thuần (không import `cc`) để test bằng node:
 
@@ -31,12 +32,13 @@ Hàm xếp ô viết thuần (không import `cc`) để test bằng node:
 |---|---|---|
 | `queueGrid` | `ui/production/FactoryLayout.ts` | Hàng chờ nhà máy |
 | `livestockLayout` | `ui/livestock/LivestockLayout.ts` | Ô con vật trong chuồng |
-| `inventoryLayout` | `ui/inventory/InventoryLayout.ts` | Kho, Bán nhanh |
+| `inventoryLayout`, `quickSaleList`, `formHeight` | `ui/inventory/InventoryLayout.ts` | Kho, Bán nhanh |
 
 Form theo đơn vị thiết kế có danh sách dòng: chiều cao lấy từ `rowsHeight`, chữ mỗi dòng (tên đậm, ghi chú nhạt) lấy từ
 `rowText` (`ui/shared/PanelRows.ts`). Form ít nội dung phải khai `fitHeight` để khung không trống bên dưới.
 
-Đổi cách xếp thì thêm cỡ màn hình hoặc điều kiện vào `tests/dialog-grids.test.ts`.
+Đổi cách xếp thì thêm cỡ màn hình hoặc điều kiện vào `tests/dialog-grids.test.ts` hoặc
+`tests/sale-layout.test.ts`.
 
 ## 2. Kích thước (CSS px)
 
@@ -44,9 +46,11 @@ Form theo đơn vị thiết kế có danh sách dòng: chiều cao lấy từ `
 |---|---|
 | Chữ nhỏ nhất | 11 |
 | Vùng chạm | ít nhất 44 cao; nút được **vẽ** nhỏ hơn rồi nới bằng `ui.touchArea(...)` |
-| Nút chính ở đáy form | cao 44 |
+| Nút chính ở đáy form | cao 44 (78 đơn vị thiết kế) |
+| Góc bo thẻ, nút, tab | 12–13; cửa sổ 34 |
+| Bề ngang form trên máy 390 | 366, chừa 12 mỗi bên |
 | Nút trong thẻ con vật, ô nhà máy | vẽ cao 36, chạm 44; cửa sổ quá thấp thì cao 26, chỉ ghi giá |
-| Ô hàng chờ | rộng 54–72 khi xuống dòng, tối đa 88 khi đủ một hàng |
+| Ô hàng chờ | rộng 54–84 khi xuống dòng, tối đa 88 khi đủ một hàng |
 | Thẻ con vật | dọc từ 72×150; thấp từ 108×88 (ảnh bên trái, chữ bên phải) |
 | Khoảng cách giữa hai ô | 8–10 |
 | Khoảng cách giữa hai nhóm | 14; dòng gợi ý không được dính vào ô phía trên |
@@ -60,7 +64,8 @@ Form theo đơn vị thiết kế có danh sách dòng: chiều cao lấy từ `
 - Mọi form dùng chung khung, tiêu đề và nút X của `DialogShell.prefab`. Không tự vẽ khung khác.
 - Thẻ, nút phụ, ô nhập: `art.card(...)` / `art.framed(...)` ở form theo đơn vị thiết kế; `v.skin(...)`,
   `v.action(...)`, `softFace(...)` ở form theo CSS px. Đừng gọi thẳng `art.island(...)` cho thẻ hay nút vì góc bo sẽ to
-  hơn các chỗ khác.
+  hơn các chỗ khác. Ảnh nào vẽ góc khác `info` thì khai hệ số trong `FRAME_CORNER` (`Art.constants.ts`), không chỉnh ở từng màn.
+- Thứ nổi trên bản đồ (thông báo, thanh sắp xếp, dải hạt) nhân `stripScale(...)` để máy hẹp hơn 390 vẫn đọc được.
 - **Nút của ô nào nằm trong ô đó**, ở đáy, không để rời bên dưới. Cùng một việc thì mọi màn dùng cùng một nút: "Xong ngay"
   luôn vẽ bằng `layFinishNow` (`ui/shared/FinishNow.ts`), nền xanh, chữ trên, giá kèm kim cương ở dưới.
 - Kim cương trên nền xanh dùng `gemOutline` (viền trắng); trên nền sáng dùng `gem`. Chữ không được chạm hai đầu bo tròn.

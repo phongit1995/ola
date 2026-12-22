@@ -1,5 +1,12 @@
 import type { ArtFonts, ArtLoadProgress } from './types/Art.types';
-import { TOWN_UI_PREFIX, PLOT_UI_PREFIX, ISLAND_UI_PREFIX, TEXT_FONT, FRAME_SCALE } from './constants/Art.constants';
+import {
+  TOWN_UI_PREFIX,
+  PLOT_UI_PREFIX,
+  ISLAND_UI_PREFIX,
+  TEXT_FONT,
+  FRAME_SCALE,
+  FRAME_CORNER,
+} from './constants/Art.constants';
 import {
   resources,
   assetManager,
@@ -266,10 +273,10 @@ export class Art {
     node.setPosition(x, y);
     const area = node.addComponent(UITransform);
     area.setContentSize(width, height);
-    const face = this.island(node, key, 0, 0, width, height, 'Face');
-    face.setScale(FRAME_SCALE, FRAME_SCALE, 1);
-    const fit = (): void =>
-      face.getComponent(UITransform)!.setContentSize(area.width / FRAME_SCALE, area.height / FRAME_SCALE);
+    const face = this.island(node, key, 0, 0, width, height, 'Face'),
+      scale = FRAME_SCALE * (FRAME_CORNER[key] ?? 1);
+    face.setScale(scale, scale, 1);
+    const fit = (): void => face.getComponent(UITransform)!.setContentSize(area.width / scale, area.height / scale);
     node.on(Node.EventType.SIZE_CHANGED, fit);
     fit();
     return node;

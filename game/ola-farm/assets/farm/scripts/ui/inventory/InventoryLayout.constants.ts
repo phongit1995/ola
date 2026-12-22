@@ -12,7 +12,7 @@ export const INVENTORY_LAYOUT = {
   summaryTop: 62,
   tabsTop: 95,
   /** Under the title band, where the summary line is on a taller window. */
-  shortTabsTop: 76,
+  shortTabsTop: 80,
   tabHeight: 44,
   gridTop: 121,
   footerHeight: 122,
@@ -46,7 +46,20 @@ export const QUICK_SALE = {
   text: 62,
   button: 92,
   gap: 8,
+  /** From the top of the window to its summary line and the middle of the tabs, and what is kept under the list. */
+  summaryTop: 69,
+  tabsTop: 106,
+  shortTabsTop: 84,
+  listGap: 6,
+  /** Narrower tabs all take smaller letters, rather than only the longest title shrinking. */
+  tabRoomy: 96,
+  bottom: 36,
+  /** Room for three cards on a phone. */
+  height: 536,
 } as const;
+
+/** The tab artwork drawn smaller: its corners are then as tight as a card's, and it stretches under them. */
+export const STOCK_TAB = { scale: 0.25, corner: 52 } as const;
 
 /** The name under an item, in CSS pixels: room for two lines, never shrunk below what a phone can show. */
 export const STOCK_NAME = { size: 11.5, line: 1.12, height: 28, icon: 52 } as const;

@@ -34,19 +34,32 @@ export function factoryLayout(designWidth: number, frameWidth: number, frameHeig
  * taller only while it holds a job, which has a finish-now button at the foot of its card.
  */
 export function queueGrid(split: boolean, width: number, height: number, slots: number, jobSlots: number[]): QueueGrid {
-  const { minSlot, maxSlot, wrappedMaxSlot, cardMaxWidth, gap, maxSlots, recipeHeight, sectionGap, footerGap } =
-      QUEUE_GRID,
+  const {
+      minSlot,
+      maxSlot,
+      wrappedMaxSlot,
+      cardMaxWidth,
+      splitCardMaxWidth,
+      gap,
+      maxSlots,
+      recipeHeight,
+      sectionGap,
+      footerGap,
+    } = QUEUE_GRID,
     footerTop = FACTORY_LAYOUT.footerBottom + 44,
     room = split ? width - FACTORY_LAYOUT.columnGap - FACTORY_LAYOUT.recipeWidth : width,
     fit = Math.max(1, Math.min(split ? FACTORY_LAYOUT.splitColumns : maxSlots, Math.floor(room / (minSlot + gap)))),
-    // Five in a row would leave the sixth alone.
-    columns = fit === maxSlots - 1 ? fit - 1 : fit,
-    fullRows = Math.ceil(maxSlots / columns);
+    fullRows = Math.ceil(maxSlots / fit),
+    // As many rows with fewer columns fill better: three and three rather than four and two.
+    columns = Math.ceil(maxSlots / fullRows);
   const available = height - QUEUE_ROW_TOP - footerTop - (split ? footerGap : sectionGap + recipeHeight + footerGap),
     tightest = fullRows * (minSlot + QUEUE_BOOST.full.inset + QUEUE_BOOST.full.height + gap) - gap,
     boost = tightest <= available ? QUEUE_BOOST.full : QUEUE_BOOST.tight,
     boostRoom = boost.inset + boost.height,
-    slotWidth = Math.max(minSlot, Math.floor(Math.min(fullRows > 1 ? cardMaxWidth : maxSlot, room / columns - gap))),
+    slotWidth = Math.max(
+      minSlot,
+      Math.floor(Math.min(split ? splitCardMaxWidth : fullRows > 1 ? cardMaxWidth : maxSlot, room / columns - gap))
+    ),
     slot = Math.max(
       minSlot,
       Math.min(

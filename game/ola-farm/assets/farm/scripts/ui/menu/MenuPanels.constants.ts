@@ -9,7 +9,7 @@ export const GUIDE = { text: 25, heading: 25, headingGap: 4, gap: 26, end: 24 } 
 export const COINS_HEAD = 76;
 export const MENU_ROW_COLOR = new Color(250, 240, 195);
 /** Window of a question dialog, in design units. */
-export const QUESTION_SIZE = { width: 660, height: 456 } as const;
+export const QUESTION_SIZE = { width: 660, height: 470 } as const;
 export const MENU_INPUT_COLOR = new Color(255, 250, 225);
 /** From this dialog width the menu shows its eight choices on two rows. */
 export const WIDE_MENU = 800,

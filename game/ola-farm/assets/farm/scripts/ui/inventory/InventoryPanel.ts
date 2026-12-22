@@ -2,7 +2,7 @@ import { instantiate, Label } from 'cc';
 import { InventoryBodyView } from './InventoryBodyView';
 import { fitLine, goldenIsland, saleLayout, softButton, softFace } from './SoftUi';
 import { QUICK_SALE, SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
-import { shortSaleRow, shortSaleRows } from './InventoryLayout';
+import { quickSaleList, shortSaleRow, shortSaleRows } from './InventoryLayout';
 import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import { PANEL_MUTED } from '../shared/PanelPalette.constants';
@@ -168,7 +168,8 @@ export const quickSalePanel: PanelDefinition = {
   render(ctx: PanelContext): void {
     const { app, state, game, ui, art, card, farm: s } = ctx,
       layout = saleLayout(ctx),
-      { unit: u, height: h, contentWidth } = layout;
+      { unit: u, height: h, contentWidth } = layout,
+      { flat, columns, row: rowH, tabsTop, top: listTop } = quickSaleList(contentWidth, layout.short);
     // Only what can be sold right now; empty goods would only show disabled buttons.
     const items = game.items.filter(
       item => (state.inventoryTab === 'all' || item.tab === state.inventoryTab) && game.quantity(item.key) > 0
@@ -187,28 +188,23 @@ export const quickSalePanel: PanelDefinition = {
         'tab-' + id,
         title,
         (i - (tabs.length - 1) / 2) * (tabWidth + 8),
-        layout.tabsY,
+        h / 2 - tabsTop,
         tabWidth,
         44,
         () => {
           state.inventoryTab = id;
           ctx.render();
         },
-        { primary: state.inventoryTab === id }
+        { primary: state.inventoryTab === id, size: tabWidth < QUICK_SALE.tabRoomy ? 13 : 15 }
       )
     );
-    // A narrow phone gets one wide card per row: icon and name on top, two full-size buttons below. A short window has
-    // them on one line where they fit.
-    const flat = layout.short && contentWidth >= QUICK_SALE.rowMinWidth,
-      columns = flat ? 1 : contentWidth >= 600 ? 3 : contentWidth >= 400 ? 2 : 1,
-      single = columns === 1,
-      rowH = flat ? QUICK_SALE.row : single ? QUICK_SALE.stacked : QUICK_SALE.grid,
-      top = layout.tabsY - 28,
+    const single = columns === 1,
+      top = h / 2 - listTop,
       // Above the coloured rim, like the last row of every other list.
-      bottom = -h / 2 + 36,
+      bottom = -h / 2 + QUICK_SALE.bottom,
       cw = contentWidth / columns,
       // Ends on the edge of a row.
-      listHeight = Math.max(1, Math.floor((top - bottom) / rowH)) * rowH;
+      listHeight = Math.max(1, Math.floor((top - bottom + 0.01) / rowH)) * rowH;
     const list = ui.scroll(card, contentWidth * u, listHeight * u, Math.ceil(items.length / columns) * rowH * u);
     list.scroll.node.setPosition(0, (top - listHeight / 2) * u);
     ctx.adoptScroll(list.scroll);
@@ -233,7 +229,7 @@ export const quickSalePanel: PanelDefinition = {
       const cell = ui.node(content, 'StockItem', x * u, y * u, (cw - 8) * u, (rowH - 8) * u);
       softFace(ctx, cell, 'info', cw - 8, rowH - 8, u);
       const flatWidth = cw - 8 - QUICK_SALE.text - (QUICK_SALE.button + QUICK_SALE.gap) * 2,
-        textX = flat ? 4 - cw / 2 + QUICK_SALE.text + flatWidth / 2 : single ? 26 : 0,
+        textX = flat ? 4 - cw / 2 + QUICK_SALE.text + flatWidth / 2 : single ? 28 : 0,
         textWidth = flat ? flatWidth : single ? cw - 84 : cw - 16,
         iconX = flat ? 4 - cw / 2 + QUICK_SALE.icon : single ? -cw / 2 + 40 : 0,
         iconY = flat ? 0 : rowH / 2 - (single ? 38 : 34);
@@ -262,7 +258,7 @@ export const quickSalePanel: PanelDefinition = {
       );
       fitLine(name);
       fitLine(price);
-      if (flat) name.horizontalAlign = price.horizontalAlign = Label.HorizontalAlign.LEFT;
+      if (single) name.horizontalAlign = price.horizontalAlign = Label.HorizontalAlign.LEFT;
       const buttonY = flat ? 0 : -rowH / 2 + (single ? 30 : 34),
         buttonW = flat ? QUICK_SALE.button : (cw - (single ? 44 : 48)) / 2,
         pairX = flat ? cw / 2 - 4 - QUICK_SALE.gap - buttonW - 5 : 0;
@@ -295,8 +291,9 @@ export const quickSalePanel: PanelDefinition = {
             revenue: format(s.earned),
           }),
           0,
-          layout.summaryY * u,
-          contentWidth * u,
+          (h / 2 - QUICK_SALE.summaryTop) * u,
+          // Clear of the round corners of the paper.
+          (contentWidth - 20) * u,
           20 * u,
           12 * u,
           PANEL_MUTED

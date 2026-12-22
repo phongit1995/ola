@@ -15,6 +15,7 @@ import {
 } from 'cc';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
+import { FRAME_CORNER } from '../../render/constants/Art.constants';
 import type { Pose } from './AuthoredUiView.types';
 
 const { ccclass, property } = _decorator;
@@ -86,7 +87,7 @@ export class AuthoredUiView extends Component {
     const sprite = face.getComponent(Sprite)!;
     this.stateFrame(sprite, art.frame('island-ui/' + key));
     sprite.grayscale = !enabled;
-    this.skin(face, 0, 0, w, h, u);
+    this.skin(face, 0, 0, w, h, u, FRAME_CORNER[key]);
     const label = this.label(
       node,
       'Title',
@@ -129,6 +130,8 @@ export class AuthoredUiView extends Component {
         font: label?.fontSize ?? 0,
         lineRatio: label && label.fontSize > 0 ? label.lineHeight / label.fontSize : 1.15,
         color: label?.color.clone() ?? null,
+        overflow: label?.overflow ?? null,
+        wrap: label?.enableWrapText ?? false,
         frame: node.getComponent(Sprite)?.spriteFrame ?? null,
       };
       this.poses.set(node, pose);
@@ -164,6 +167,11 @@ export class AuthoredUiView extends Component {
   ): Label {
     const original = this.original(label.node),
       i = this.layoutNodes.indexOf(label.node);
+    // `Ui.centerPair` leaves a label as wide as its text; the next render starts from the authored box again.
+    if (label.overflow === Label.Overflow.NONE && original.overflow !== null) {
+      label.overflow = original.overflow;
+      label.enableWrapText = original.wrap;
+    }
     this.place(label.node, x, y, width, height, unit);
     label.string = value;
     label.fontSize = Math.ceil((size + original.font - (this.referenceFonts[i] ?? original.font)) * unit);
@@ -174,18 +182,21 @@ export class AuthoredUiView extends Component {
     return label;
   }
 
-  skin(node: Node, x: number, y: number, width: number, height: number, unit = 1): Node {
+  /** `corner` draws the frame smaller around the same size, which makes its corners tighter. */
+  skin(node: Node, x: number, y: number, width: number, height: number, unit = 1, corner = 1): Node {
     const pose = this.original(node),
       reference = this.referenceScales[this.layoutNodes.indexOf(node)];
-    return this.place(
+    this.place(
       node,
       x,
       y,
-      width / (reference?.x ?? pose.scaleX),
-      height / (reference?.y ?? pose.scaleY),
+      width / ((reference?.x ?? pose.scaleX) * corner),
+      height / ((reference?.y ?? pose.scaleY) * corner),
       unit,
       true
     );
+    if (corner !== 1) node.setScale(node.scale.x * corner, node.scale.y * corner, 1);
+    return node;
   }
 
   icon(sprite: Sprite, art: Art, source: string, x: number, y: number, size: number, unit = 1): void {

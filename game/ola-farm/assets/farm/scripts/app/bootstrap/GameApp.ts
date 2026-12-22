@@ -27,6 +27,7 @@ import {
 import { DEBUG } from 'cc/env';
 import type { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
+import { stripScale } from '../../render/Metrics';
 import { UiPrefabs } from '../../render/UiPrefabs';
 import { AudioService } from '../services/AudioService';
 import { ContextualFooter } from '../layout/ContextualFooter';
@@ -343,7 +344,11 @@ export class GameApp extends Component implements AppFacade {
       }
     }
     this.toastView.placeAt(
-      this.panels?.view ? TOAST_ABOVE_PANEL : this.footer?.occupied ? TOAST_ABOVE_FOOTER : TOAST_ABOVE_NAVIGATION,
+      this.panels?.view
+        ? TOAST_ABOVE_PANEL
+        : this.footer?.occupied
+          ? TOAST_ABOVE_FOOTER * stripScale(this.width)
+          : TOAST_ABOVE_NAVIGATION,
       this.width,
       !this.panels?.view && this.hud.navigationVisible ? NAVIGATION_WIDTH : 0
     );

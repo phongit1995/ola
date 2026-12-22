@@ -1,9 +1,10 @@
-import { _decorator, Component, Label, Node, Sprite, SpriteFrame, UITransform } from 'cc';
+import { _decorator, Component, Graphics, Label, Node, Sprite, SpriteFrame, UITransform, Widget } from 'cc';
 import { GameSession } from '../../core/GameSession';
 import { format } from '../../core/Format';
 import { Ui } from '../../render/Ui';
+import { stripScale } from '../../render/Metrics';
 import type { HudActions } from './HudView.types';
-import { COMPACT_WIDTH, HUD_TOUCH } from './HudView.constants';
+import { HUD_TOUCH, MAP_HINT, NAVIGATION_TITLE, NAVIGATION_WIDTH } from './HudView.constants';
 import { t } from '../../core/i18n/I18n';
 
 const { ccclass, property, executeInEditMode } = _decorator;
@@ -32,6 +33,8 @@ export class HudView extends Component {
   @property(Node) shopButton: Node = null!;
   @property(Node) inventoryButton: Node = null!;
   @property(Node) factoryButton: Node = null!;
+
+  private hintPill: Node | null = null;
 
   setup(ui: Ui, actions: HudActions): void {
     if (
@@ -81,10 +84,58 @@ export class HudView extends Component {
     this.header?.off(Node.EventType.SIZE_CHANGED, this.layout, this);
   }
 
-  /** Only the hint size depends on the header width; the wallets and the level group are Widget-anchored. */
+  /** Letters over the map keep their size on a narrower phone; the wallets and the level group are Widget-anchored. */
   private layout(): void {
     if (!this.header || !this.hint) return;
-    this.hint.fontSize = this.header.getComponent(UITransform)!.width < COMPACT_WIDTH ? 22 : 23;
+    const scale = stripScale(this.header.getComponent(UITransform)!.width);
+    for (const button of [this.shopButton, this.inventoryButton, this.factoryButton]) {
+      const title = button?.getChildByName('Title');
+      if (!title) continue;
+      title.getComponent(Label)!.fontSize = title.getComponent(Label)!.lineHeight = NAVIGATION_TITLE.size * scale;
+      title.getComponent(UITransform)!.height = NAVIGATION_TITLE.height * scale;
+    }
+    this.layoutHint();
+  }
+
+  /** The hint on a dark pill of its own width, clear of the map buttons: over a building bare letters cannot be read. */
+  private layoutHint(): void {
+    const { hint } = this,
+      canvas = this.header.getComponent(UITransform)!.width,
+      scale = stripScale(canvas),
+      widget = hint.getComponent(Widget)!;
+    if (!this.hintPill) {
+      this.hintPill = new Node('HintPill');
+      this.hintPill.layer = hint.node.layer;
+      hint.node.parent!.insertChild(this.hintPill, hint.node.getSiblingIndex());
+      this.hintPill.addComponent(UITransform);
+      this.hintPill.addComponent(Graphics);
+      const under = this.hintPill.addComponent(Widget);
+      under.isAlignBottom = true;
+      under.bottom = widget.bottom;
+      widget.isAlignLeft = widget.isAlignRight = false;
+    }
+    const pill = this.hintPill,
+      graphics = pill.getComponent(Graphics)!,
+      pad = MAP_HINT.pad * scale,
+      height = MAP_HINT.height * scale,
+      side = this.navigationVisible ? NAVIGATION_WIDTH : MAP_HINT.margin;
+    pill.active = !!hint.string;
+    if (!pill.active) return;
+    hint.fontSize = MAP_HINT.size * scale;
+    hint.lineHeight = hint.fontSize + 4;
+    hint.enableWrapText = false;
+    const width = Math.min(Ui.lineWidth(hint, hint.string) + 2, canvas - MAP_HINT.margin - side - pad * 2),
+      x = Math.min(0, canvas / 2 - side - width / 2 - pad);
+    hint.getComponent(UITransform)!.setContentSize(width, height);
+    pill.getComponent(UITransform)!.setContentSize(width + pad * 2, height);
+    for (const node of [hint.node, pill]) {
+      node.setPosition(x, node.position.y);
+      node.getComponent(Widget)!.updateAlignment();
+    }
+    graphics.clear();
+    graphics.fillColor = MAP_HINT.color;
+    graphics.roundRect(-width / 2 - pad, -height / 2, width + pad * 2, height, height / 2);
+    graphics.fill();
   }
 
   refresh(session: GameSession): void {
@@ -109,7 +160,9 @@ export class HudView extends Component {
   }
 
   setHint(text: string): void {
+    if (text === this.hint.string && this.hintPill?.active === !!text) return;
     this.hint.string = text;
+    this.layoutHint();
   }
   get navigationVisible(): boolean {
     return this.navigation.active;

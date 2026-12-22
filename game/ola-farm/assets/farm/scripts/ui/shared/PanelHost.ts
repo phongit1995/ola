@@ -22,8 +22,7 @@ import type { FooterOptions, PanelContext, PanelState } from './PanelContext.typ
 import { PANELS } from '../panels/index';
 import { factoryLayout } from '../production/FactoryLayout';
 import { livestockLayout } from '../livestock/LivestockLayout';
-import { inventoryLayout } from '../inventory/InventoryLayout';
-import { FORM_HEIGHT } from '../inventory/InventoryLayout.constants';
+import { formHeight, inventoryLayout } from '../inventory/InventoryLayout';
 import { ScrollCue } from '../../render/ScrollCue';
 import { fitProductionTargets, productionTargetSize } from './ProductionTouch';
 import { BACK_TITLE_MARGIN, CSS_CHROME_SCALE } from './DialogShellView.constants';
@@ -289,7 +288,7 @@ export class PanelHost extends Component implements PanelState {
     const frame = cocosView.getFrameSize();
     const responsiveLayout = responsive
       ? warehouse
-        ? inventoryLayout(app.width, frame.width, frame.height, FORM_HEIGHT[view])
+        ? inventoryLayout(app.width, frame.width, frame.height, formHeight(view, frame.width, frame.height))
         : (view === 'livestock' ? livestockLayout : factoryLayout)(app.width, frame.width, frame.height)
       : null;
     // Every dialog has the same frame, title and close button on screen. Panels laid out in CSS pixels scale only that

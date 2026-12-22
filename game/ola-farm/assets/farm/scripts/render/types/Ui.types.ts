@@ -7,6 +7,8 @@ export type ButtonVariant = (typeof BUTTON_VARIANTS)[keyof typeof BUTTON_VARIANT
 export interface ButtonOptions {
   icon?: string;
   enabled?: boolean;
+  /** While it is not enabled a tap still runs the action, which says why it cannot be done. */
+  answers?: boolean;
   variant?: ButtonVariant;
   fontSize?: number;
 }

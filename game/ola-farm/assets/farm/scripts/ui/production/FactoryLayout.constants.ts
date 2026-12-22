@@ -30,7 +30,9 @@ export const QUEUE_GRID = {
   /** Largest slot where rows wrap. */
   wrappedMaxSlot: 60,
   /** A card is wider than what it shows, so its button's words stay clear of the round ends. */
-  cardMaxWidth: 72,
+  cardMaxWidth: 84,
+  /** The same beside a recipe, which needs the width more. */
+  splitCardMaxWidth: 72,
   gap: 8,
   /** Five slots and the ready batches. */
   maxSlots: 6,
@@ -41,6 +43,8 @@ export const QUEUE_GRID = {
   footerGap: 8,
   /** The most a recipe moves down from the queue when the window has room to spare. */
   spareGap: 26,
+  /** The line under the queue that says how locked slots open. */
+  noteHeight: 18,
   /** Extra room above and beside the grid inside its mask, for the cancel badges on the slot corners. */
   overhang: 12,
 } as const;
@@ -55,3 +59,5 @@ export const QUEUE_BOOST = {
   side: 3,
   touch: 44,
 } as const;
+/** The price of the next slot, on a button at the foot of its card. */
+export const QUEUE_BUY = { height: 26, inset: 4, size: 13, coin: 15 } as const;

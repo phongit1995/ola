@@ -4,6 +4,8 @@ export const cream = new Color(255, 246, 210),
   ink = new Color(80, 56, 29);
 
 export const islandInk = new Color(162, 66, 49);
+/** The title of a white button; headings keep `islandInk`. */
+export const buttonInk = new Color(113, 69, 40);
 /** The title of a white button that cannot be pressed. */
 export const disabledInk = new Color(150, 141, 131);
 /** Edge of the small white counts on light blue pills. */

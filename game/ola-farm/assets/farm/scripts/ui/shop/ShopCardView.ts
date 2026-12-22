@@ -1,6 +1,9 @@
-import { _decorator, Component, instantiate, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
+import { _decorator, Color, Component, instantiate, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import { format } from '../../core/Format';
 import { Ui } from '../../render/Ui';
+import { FRAME_CORNER } from '../../render/constants/Art.constants';
+import { FACE_SCALE } from '../inventory/SoftUi.constants';
+import { SHOP_CARD_CORNER } from './ShopPanel.constants';
 import type { PanelContext } from '../shared/PanelContext.types';
 import type { ShopEntry } from './ShopView.types';
 
@@ -30,9 +33,11 @@ export class ShopCardView extends Component {
       localHeight = height / scale;
     this.node.setScale(scale, scale, 1);
     root.setContentSize(authoredWidth, localHeight);
-    // Scale the native nine-slice corners with the card instead of stretching the old large corners.
+    // The artwork is drawn smaller than the card, so its corners are as tight as those of every other card.
     for (const background of [this.background, this.lockedBackground]) {
-      const node = background.node;
+      const node = background.node,
+        corner = SHOP_CARD_CORNER * cssUnit;
+      node.setScale(corner, corner, 1);
       node.getComponent(UITransform)!.setContentSize(authoredWidth / node.scale.x, localHeight / node.scale.y);
     }
     this.background.node.active = !entry.locked;
@@ -60,8 +65,14 @@ export class ShopCardView extends Component {
     label(this.quantity, 11);
     // A price that cannot be paid now is grey, like every other button that waits.
     this.priceBackground.grayscale = !entry.enabled;
+    this.priceBackground.spriteFrame = ctx.art.frame('island-ui/green');
     // A finished building has nothing to buy, so its note is plain text rather than a button.
-    this.priceBackground.node.active = entry.coinPrice !== undefined || entry.enabled || entry.locked;
+    const buying = entry.coinPrice !== undefined || entry.enabled || entry.locked;
+    this.priceBackground.node.active = buying;
+    if (buying) {
+      this.priceLabel.color = Color.WHITE;
+      Ui.outline(this.priceLabel, entry.enabled);
+    }
     const titleTransform = this.title.node.getComponent(UITransform)!,
       authoredTitleHeight = titleTransform.height;
     titleTransform.height = Math.max(titleTransform.height, 16 * cssUnit);
@@ -79,10 +90,12 @@ export class ShopCardView extends Component {
       ? -localHeight / 2 + price.height / 2 + 6 * cssUnit
       : this.priceButton.position.y + (authoredHeight - localHeight) / 2 + (price.height - authoredPriceHeight) / 2;
     this.priceButton.setPosition(this.priceButton.position.x, priceY);
-    // The cream strip has its own visual size; its invisible input area remains at least 44 CSS px.
+    // The button has its own visual size; its invisible input area remains at least 44 CSS px.
     const face = this.priceBackground.node,
-      faceTransform = face.getComponent(UITransform)!;
-    const faceHeight = Math.max(faceTransform.height * face.scale.y, 32 * cssUnit);
+      faceTransform = face.getComponent(UITransform)!,
+      faceScale = FACE_SCALE * FRAME_CORNER.green * cssUnit;
+    const faceHeight = Math.max(faceTransform.height * face.scale.y, 36 * cssUnit);
+    face.setScale(faceScale, faceScale, 1);
     faceTransform.setContentSize(price.width / face.scale.x, faceHeight / face.scale.y);
     const priceText = this.priceLabel.node.getComponent(UITransform)!;
     priceText.width = price.width - 12 * cssUnit;

@@ -156,8 +156,8 @@ export const gemsPanel: PanelDefinition = {
     fitLine(note);
     // Why no transfer can start at all; the button then says so instead of looking ready.
     const online = app.session.online,
-      closed = !online
-        ? { button: t('gems.openInOlaButton'), note: '' }
+      closed: { button: string; note?: string } | null = !online
+        ? { button: t('gems.openInOlaButton') }
         : !online.exchangeOpen
           ? { button: t('gems.closedButton'), note: t('gems.closed') }
           : null;
@@ -180,7 +180,7 @@ export const gemsPanel: PanelDefinition = {
           : missing
             ? t('gems.missingKen', { ken: format(cost - ken!) })
             : t('gems.uses', { ken: format(cost), rate: format(rate) }));
-      note.color = missing && !closed ? PANEL_ERROR : PANEL_MUTED;
+      note.color = missing && !closed?.note ? PANEL_ERROR : PANEL_MUTED;
     };
     describe(gems);
     const typedGems = (): number => Math.min(MAX_GEMS, Math.floor(typedKen(edit.string) / rate));

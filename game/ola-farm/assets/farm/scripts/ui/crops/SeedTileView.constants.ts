@@ -18,6 +18,6 @@ export const SEED_TRAY = {
   priceY: -33,
   nameY: -76,
   nameHeight: 28,
-  nameSize: 22,
+  nameSize: 23,
   infoGap: 8,
 } as const;

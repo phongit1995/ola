@@ -1,4 +1,4 @@
-import { INVENTORY_LAYOUT, SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
+import { FORM_HEIGHT, INVENTORY_LAYOUT, QUICK_SALE, SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
 
 /**
  * Warehouse window in CSS pixels, sized like the factory: a wider split window on short landscape screens,
@@ -50,6 +50,35 @@ export function inventoryLayout(
     buttonY,
     buttonHeight: L.buttonHeight,
   };
+}
+
+/**
+ * The quick-sale list: how many cards share a row, how high a row is, and where the list starts. A narrow phone gets
+ * one wide card per row with its buttons below; a short window has them on one line where they fit.
+ */
+export function quickSaleList(contentWidth: number, short: boolean) {
+  const Q = QUICK_SALE,
+    flat = short && contentWidth >= Q.rowMinWidth,
+    columns = flat ? 1 : contentWidth >= 600 ? 3 : contentWidth >= 400 ? 2 : 1,
+    tabsTop = short ? Q.shortTabsTop : Q.tabsTop;
+  return {
+    flat,
+    columns,
+    row: flat ? Q.row : columns === 1 ? Q.stacked : Q.grid,
+    tabsTop,
+    top: tabsTop + INVENTORY_LAYOUT.tabHeight / 2 + Q.listGap,
+  };
+}
+
+/** The most height a warehouse form takes. The quick-sale window ends under the last whole row it has room for. */
+export function formHeight(view: string, frameWidth: number, frameHeight: number): number | undefined {
+  if (view !== 'inventory-sales') return FORM_HEIGHT[view];
+  const { contentWidth, height, short } = inventoryLayout(frameWidth, frameWidth, frameHeight, QUICK_SALE.height),
+    { row, top } = quickSaleList(contentWidth, short),
+    around = top + QUICK_SALE.bottom,
+    fitted = around + Math.max(1, Math.floor((height - around) / row)) * row;
+  // Never so low that it would count as a short window, which is laid out in another way.
+  return short ? Math.min(height, fitted) : Math.max(INVENTORY_LAYOUT.shortHeight, fitted);
 }
 
 /** Distances from the top of a short sale card to its rows; `text` is false when there is no room for the item. */

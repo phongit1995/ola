@@ -1,17 +1,22 @@
 import { Color, Label, Node, Sprite, view } from 'cc';
 import { Ui } from '../../render/Ui';
-import { inventoryLayout } from './InventoryLayout';
-import { FORM_HEIGHT } from './InventoryLayout.constants';
+import { formHeight, inventoryLayout } from './InventoryLayout';
 import { PANEL_BROWN, PANEL_DISABLED } from '../shared/PanelPalette.constants';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { FACE_SCALE } from './SoftUi.constants';
+import { FRAME_CORNER } from '../../render/constants/Art.constants';
 
 /** Small-corner Golden Island buttons and cards for code-built panels in the warehouse frame (sale, diamonds). */
 
 /** The warehouse layout for the current screen, shared by the sale and diamond dialogs. */
 export function saleLayout(ctx: PanelContext) {
   const frame = view.getFrameSize();
-  return inventoryLayout(ctx.app.width, frame.width, frame.height, FORM_HEIGHT[ctx.state.view]);
+  return inventoryLayout(
+    ctx.app.width,
+    frame.width,
+    frame.height,
+    formHeight(ctx.state.view, frame.width, frame.height)
+  );
 }
 
 /** Labels built in code take the Golden Island face used by the warehouse, factory and livestock prefabs. */
@@ -28,8 +33,9 @@ export function fitLine(label: Label): void {
 
 /** Island artwork behind a card or button, scaled like the factory's so its corners stay small. */
 export function softFace(ctx: PanelContext, parent: Node, key: string, width: number, height: number, u: number): Node {
-  const face = ctx.art.island(parent, key, 0, 0, width / FACE_SCALE, height / FACE_SCALE, 'Face');
-  face.setScale(FACE_SCALE * u, FACE_SCALE * u, 1);
+  const scale = FACE_SCALE * (FRAME_CORNER[key] ?? 1),
+    face = ctx.art.island(parent, key, 0, 0, width / scale, height / scale, 'Face');
+  face.setScale(scale * u, scale * u, 1);
   return face;
 }
 

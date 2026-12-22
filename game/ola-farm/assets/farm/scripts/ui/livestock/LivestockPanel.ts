@@ -307,17 +307,10 @@ export const livestockPanel: PanelDefinition = {
         );
         slotView.purchaseIcon.active = access.unlocked;
         if (access.unlocked) {
-          slotView.text(
-            slotView.actionButton.getChildByName('Title')!.getComponent(Label)!,
-            format(price),
-            -13,
-            1,
-            46,
-            26,
-            15,
-            u
-          );
-          slotView.place(slotView.purchaseIcon, 21, 1, 20, 20, u);
+          const cost = slotView.actionButton.getChildByName('Title')!.getComponent(Label)!;
+          slotView.text(cost, format(price), 0, 1, 46, 26, 15, u);
+          slotView.place(slotView.purchaseIcon, 0, 1, 18, 18, u);
+          ui.centerPair(cost, slotView.purchaseIcon, 0, u, 4 * u, false, (actionWidth - 14) * u);
         }
         continue;
       }
@@ -364,22 +357,28 @@ export const livestockPanel: PanelDefinition = {
       }
       const readyLabel = READY_LABELS[type.key] ? t(READY_LABELS[type.key]) : t('livestock.ready');
       const timeLeft = () => countdown(remainingSeconds(animal.job!.ready, s.time, ctx.speed));
-      const boosting = !!animal.job && !isReady;
+      const boosting = !!animal.job && !isReady,
+        clock = small || cellWidth < LIVESTOCK_LAYOUT.clockRoomy ? 14 : 18;
       const status = text(
         cell,
         'SlotStatus',
         !animal.job ? t('livestock.hungry') : isReady ? readyLabel : timeLeft(),
-        titleX + (boosting ? (packed ? 6 : 11) : 0),
+        titleX,
         statusY,
-        boosting ? (packed ? 50 : 56) : statusWidth,
+        statusWidth,
         20,
         12,
         !animal.job ? PANEL_WARNING : isReady ? green : brown
       );
-      if (boosting) {
-        const clock = packed ? 14 : 18;
-        slotView.place(slotView.clockIcon, titleX - 28, statusY, clock, (clock * 37) / 44, u);
-      }
+      // The clock and the time left stay one group in the middle of the card; moved only when the text gets shorter.
+      let paired = 0;
+      const pair = (): void => {
+        if (!boosting || status.string.length === paired) return;
+        paired = status.string.length;
+        ui.centerPair(status, slotView.clockIcon, titleX * u, statusY * u, 4 * u, true, statusWidth * u);
+      };
+      if (boosting) slotView.place(slotView.clockIcon, 0, 0, clock, (clock * 37) / 44, u);
+      pair();
       {
         const collectLabel =
           type.key === 'layer'
@@ -422,7 +421,9 @@ export const livestockPanel: PanelDefinition = {
             u
           );
         ctx.timer(() => {
-          if (status.isValid && animal.job && animal.job.ready > s.time) status.string = timeLeft();
+          if (!status.isValid || !animal.job || animal.job.ready <= s.time) return;
+          status.string = timeLeft();
+          pair();
         });
       }
     }

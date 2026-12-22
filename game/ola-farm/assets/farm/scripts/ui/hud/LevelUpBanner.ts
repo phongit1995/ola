@@ -15,26 +15,12 @@ import {
 import { t } from '../../core/i18n/I18n';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
+import { stripScale } from '../../render/Metrics';
 import { PANEL_BROWN, PANEL_ERROR, PANEL_MUTED } from '../shared/PanelPalette.constants';
 import { LEVEL_UP } from './LevelUpBanner.constants';
 import type { LevelUp } from './LevelUpBanner.types';
 
 const { ccclass } = _decorator;
-
-/** Width of `value` on one line in the label's own font; the label is left as it was. */
-function lineWidth(label: Label, value: string): number {
-  const box = label.node.getComponent(UITransform)!,
-    { string, overflow } = label,
-    { width, height } = box.contentSize;
-  label.overflow = Label.Overflow.NONE;
-  label.string = value;
-  label.updateRenderData(true);
-  const measured = box.width;
-  label.overflow = overflow;
-  label.string = string;
-  box.setContentSize(width, height);
-  return measured;
-}
 
 /** Drops in under the header when a level is reached: the new level, its diamonds and what it opened. Never blocks taps. */
 @ccclass('LevelUpBanner')
@@ -59,7 +45,8 @@ export class LevelUpBanner extends Component {
 
   show({ level, gems, unlocks }: LevelUp, canvasWidth: number, motion: boolean): void {
     const { ui, art } = this,
-      width = Math.min(LEVEL_UP.width, canvasWidth - LEVEL_UP.sideMargin),
+      scale = stripScale(canvasWidth),
+      width = Math.min(LEVEL_UP.width, (canvasWidth - LEVEL_UP.sideMargin) / scale),
       height = unlocks.length ? LEVEL_UP.height : LEVEL_UP.shortHeight,
       starX = -width / 2 + 22 + LEVEL_UP.star / 2,
       textLeft = starX + LEVEL_UP.star / 2 + 16,
@@ -68,6 +55,7 @@ export class LevelUpBanner extends Component {
     ui.clear(this.node);
     // The Widget measures the top edge from this node's own size.
     this.node.getComponent(UITransform)!.setContentSize(width, height);
+    this.node.setScale(scale, scale, 1);
     const card = art.card(this.node, 0, 0, width, height, 'Card');
     const line = (name: string, value: string, x: number, y: number, w: number, size: number, color: Color): Label => {
       const label = ui.text(card, name, value, x, y, w, size + 10, size, color);
@@ -106,8 +94,8 @@ export class LevelUpBanner extends Component {
       // The last name moves down whole, so its number is never left alone on the second line.
       if (
         start &&
-        lineWidth(unlocked, say(' ')) > textWidth - LEVEL_UP.wrapSlack &&
-        lineWidth(unlocked, t('levelUp.unlocked', { list: start })) <= textWidth - LEVEL_UP.wrapSlack
+        Ui.lineWidth(unlocked, say(' ')) > textWidth - LEVEL_UP.wrapSlack &&
+        Ui.lineWidth(unlocked, t('levelUp.unlocked', { list: start })) <= textWidth - LEVEL_UP.wrapSlack
       )
         unlocked.string = say('\n');
     }

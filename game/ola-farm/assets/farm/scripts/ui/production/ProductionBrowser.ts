@@ -4,11 +4,12 @@ import { recipeInputs, recipeOutputs, cropItemKey, penPlotId } from '../../core/
 import { ink } from '../../render/constants/Ui.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { productionReturnLabel, returnToProduction } from './ProductionNavigation';
-import { INDUSTRIES, INDUSTRY_LOCKED, SOURCES, TIGHT_SOURCES, TOUCH } from './ProductionBrowser.constants';
+import { INDUSTRIES, INDUSTRY_LOCKED, SOURCES, SOURCES_SIZE, TIGHT_SOURCES } from './ProductionBrowser.constants';
 import { FOOTER_ROOM, LIST_CHROME } from '../shared/PanelHost.constants';
 import { PANEL_BROWN } from '../shared/PanelPalette.constants';
-import { rowsHeight, rowText } from '../shared/PanelRows';
+import { rowColumns, rowsHeight, rowText } from '../shared/PanelRows';
 import { PANEL_ROW } from '../shared/PanelRows.constants';
+import { TOUCH_TARGET } from '../shared/ProductionTouch.constants';
 import type { SourceRow } from './ProductionBrowser.types';
 import type { Recipe } from '../../core/types/ProductionTypes';
 import { softFace } from '../inventory/SoftUi';
@@ -18,39 +19,47 @@ import { t } from '../../core/i18n/I18n';
 
 const builtMachines = ({ game, farm }: PanelContext) =>
   game.machineTypes.flatMap(type => farm.machines.filter(m => m.type === type.id));
-const buildingColumns = (width: number): number => (width < INDUSTRIES.twoColumns ? 1 : 2);
+
+/** The line over the list gives its room to the last row where that brings every workshop into view. */
+function industriesHead(ctx: PanelContext): number {
+  const list =
+    LIST_CHROME + FOOTER_ROOM + Math.ceil(builtMachines(ctx).length / rowColumns(ctx.width)) * PANEL_ROW.pitch;
+  return ctx.height >= list - 0.5 && ctx.height < list + INDUSTRIES.head - 0.5 ? 0 : INDUSTRIES.head;
+}
 
 /** Production navigation lists existing workshops; the shop owns construction offers. */
 export const industriesPanel: PanelDefinition = {
   title: () => t('buildings.title'),
   fitHeight: ctx =>
-    rowsHeight(ctx.height, INDUSTRIES.head, Math.ceil(builtMachines(ctx).length / buildingColumns(ctx.width)), true),
+    rowsHeight(ctx.height, industriesHead(ctx), Math.ceil(builtMachines(ctx).length / rowColumns(ctx.width)), true),
   render(ctx: PanelContext): void {
     const { app, state, game, ui, art } = ctx,
       w = ctx.width - 80,
       machines = builtMachines(ctx),
-      cols = buildingColumns(ctx.width),
+      cols = rowColumns(ctx.width),
       cw = w / cols,
       cardWidth = cw - PANEL_ROW.gap,
-      content = ctx.list(INDUSTRIES.head + Math.ceil(machines.length / cols) * PANEL_ROW.pitch, true);
-    ui.text(
-      content,
-      'CatalogSummary',
-      t('buildings.summary', { count: machines.length }),
-      w / 2,
-      -INDUSTRIES.head / 2,
-      w - 20,
-      44,
-      23,
-      PANEL_BROWN
-    );
+      head = industriesHead(ctx),
+      content = ctx.list(head + Math.ceil(machines.length / cols) * PANEL_ROW.pitch, true);
+    if (head)
+      ui.text(
+        content,
+        'CatalogSummary',
+        t('buildings.summary', { count: machines.length }),
+        w / 2,
+        -head / 2,
+        w - 20,
+        44,
+        23,
+        PANEL_BROWN
+      );
     machines.forEach((owned, i) => {
       const machineType = game.machineTypes.find(type => type.id === owned.type)!;
       const count = game.catalog.products.filter(r => r.machine === machineType.id).length;
       const card = art.card(
           content,
           cw * ((i % cols) + 0.5),
-          -INDUSTRIES.head - (Math.floor(i / cols) + 0.5) * PANEL_ROW.pitch,
+          -head - (Math.floor(i / cols) + 0.5) * PANEL_ROW.pitch,
           cardWidth,
           PANEL_ROW.height,
           'BuildingCard'
@@ -75,7 +84,7 @@ export const industriesPanel: PanelDefinition = {
         buttonX,
         0,
         INDUSTRIES.button,
-        TOUCH,
+        TOUCH_TARGET.designMinimum,
         () => {
           state.machineTypeId = machineType.id;
           state.machineId = owned.id;
@@ -94,12 +103,15 @@ export const industryPanel: PanelDefinition = {
   back: true,
   title: ctx =>
     ctx.game.machineTypes.find(type => type.id === ctx.state.machineTypeId)?.name ?? t('buildings.fallback'),
-  // The first row is the building itself.
+  // The first row is the building itself, across the whole window.
   fitHeight: ctx =>
     rowsHeight(
       ctx.height,
       0,
-      1 + ctx.game.catalog.products.filter(r => r.machine === ctx.state.machineTypeId).length,
+      1 +
+        Math.ceil(
+          ctx.game.catalog.products.filter(r => r.machine === ctx.state.machineTypeId).length / rowColumns(ctx.width)
+        ),
       true
     ),
   render(ctx: PanelContext): void {
@@ -114,8 +126,11 @@ export const industryPanel: PanelDefinition = {
       recipes = game.catalog.products.filter(r => r.machine === machineType.id);
     const unlock = game.machineConstructionOffer(machineType.id),
       price = unlock.price,
-      content = ctx.list((1 + recipes.length) * PANEL_ROW.pitch, true),
-      rowLeft = -(w - 16) / 2;
+      cols = rowColumns(ctx.width),
+      cw = w / cols,
+      cardWidth = cw - PANEL_ROW.gap,
+      infoWidth = w - PANEL_ROW.gap,
+      content = ctx.list((1 + Math.ceil(recipes.length / cols)) * PANEL_ROW.pitch, true);
     // The back button of the workshop dialog, in this dialog's design units.
     const css = 1 / CSS_CHROME_SCALE,
       back = ui.node(
@@ -127,11 +142,11 @@ export const industryPanel: PanelDefinition = {
         BACK_BUTTON.height * css
       );
     softFace(ctx, back, 'info', BACK_BUTTON.width, BACK_BUTTON.faceHeight, css);
-    ui.text(back, 'Title', t('factory.back'), 0, 0, 90, 50, 24, ink);
+    ui.text(back, 'Title', t('factory.back'), 0, 0, 90, 50, 22, PANEL_BROWN);
     ui.bindButton(back, 'all-buildings', () => app.open('industries'));
     // The window title already names the building.
-    const info = art.card(content, w / 2, -PANEL_ROW.pitch / 2, w - 16, PANEL_ROW.height, 'BuildingInfo');
-    ui.item(info, `assets/sprites/${machineType.image}.png`, rowLeft + PANEL_ROW.icon, 0, 88);
+    const info = art.card(content, w / 2, -PANEL_ROW.pitch / 2, infoWidth, PANEL_ROW.height, 'BuildingInfo');
+    ui.item(info, `assets/sprites/${machineType.image}.png`, -infoWidth / 2 + PANEL_ROW.icon, 0, 84);
     ui.text(
       info,
       'IndustryDescription',
@@ -142,8 +157,8 @@ export const industryPanel: PanelDefinition = {
           : unlock.reason,
       PANEL_ROW.text / 2,
       0,
-      w - 16 - PANEL_ROW.text - 24,
-      96,
+      infoWidth - PANEL_ROW.text - 24,
+      88,
       26,
       ink
     ).horizontalAlign = Label.HorizontalAlign.LEFT;
@@ -177,7 +192,15 @@ export const industryPanel: PanelDefinition = {
     );
     recipes.forEach((r, i) => {
       const recipeUnlock = game.recipeUnlockStatus(r.id);
-      const row = art.card(content, w / 2, -(i + 1.5) * PANEL_ROW.pitch, w - 16, PANEL_ROW.height, 'BuildingRecipe'),
+      const rowLeft = -cardWidth / 2,
+        row = art.card(
+          content,
+          cw * ((i % cols) + 0.5),
+          -(Math.floor(i / cols) + 1.5) * PANEL_ROW.pitch,
+          cardWidth,
+          PANEL_ROW.height,
+          'BuildingRecipe'
+        ),
         picture = ui.item(row, `assets/sprites/${r.image}.png`, rowLeft + PANEL_ROW.icon, 0, PANEL_ROW.iconSize);
       if (!recipeUnlock.unlocked) picture.getComponent(Sprite)!.color = INDUSTRY_LOCKED;
       rowText(
@@ -192,7 +215,7 @@ export const industryPanel: PanelDefinition = {
           : recipeUnlock.reason,
         rowLeft + PANEL_ROW.text,
         0,
-        w - 16 - PANEL_ROW.text - 24
+        cardWidth - PANEL_ROW.text - 24
       );
     });
     ctx.footer(
@@ -280,6 +303,7 @@ function sourceRows(ctx: PanelContext, r: Recipe): SourceRow[] {
 
 export const ingredientsPanel: PanelDefinition = {
   title: () => t('sources.title'),
+  size: SOURCES_SIZE,
   fitHeight: ctx => {
     const r = ctx.game.product(ctx.state.sourceRecipeId);
     return r ? LIST_CHROME + FOOTER_ROOM + SOURCES.head + sourceRows(ctx, r).length * SOURCES.row : Infinity;

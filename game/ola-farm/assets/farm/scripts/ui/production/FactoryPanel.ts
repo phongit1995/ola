@@ -71,7 +71,8 @@ export const factoryPanel: PanelDefinition = {
       height: number,
       action: () => void,
       enabled = true,
-      key = 'info'
+      key = 'info',
+      answers = false
     ) => {
       const node =
         id.startsWith('collect-') || id.startsWith('boost-machine-')
@@ -81,7 +82,7 @@ export const factoryPanel: PanelDefinition = {
             : id === 'pin-recipe' || id === 'factory-production-return'
               ? v.pin
               : v.element(parent, id);
-      return v.action(node, ui, art, id, title, x, y, width, height, u, action, enabled, key);
+      return v.action(node, ui, art, id, title, x, y, width, height, u, action, enabled, key, answers);
     };
     const all = v.place(
       v.element(card, 'all-buildings'),
@@ -247,11 +248,33 @@ export const factoryPanel: PanelDefinition = {
     const contentHeight = state.factoryRecipesExpanded
       ? pickerHead + Math.ceil(recipes.length / cols) * recipeRow
       : recipeHeight + (hint ? RECIPE_HINT_HEIGHT : 0);
-    // A short queue leaves room: part of it goes over the recipe rather than all of it under.
-    const spare =
-        split || state.factoryRecipesExpanded
-          ? 0
-          : Math.max(0, Math.min(QUEUE_GRID.spareGap, (room - contentHeight) / 2)),
+    // Why the slots after the next one cannot be bought yet, where the window has room for it.
+    const free = split || state.factoryRecipesExpanded ? 0 : Math.max(0, room - contentHeight),
+      noteHeight = QUEUE_GRID.noteHeight * (split ? 2 : 1),
+      noted =
+        queueLimit > selected.capacity + 1 &&
+        game.queueSlotUnlockStatus(selected.id, selected.capacity).unlocked &&
+        noteHeight <=
+          (split ? h - QUEUE_ROW_TOP - grid.height - QUEUE_GRID.sectionGap - layout.footerBottom - 44 : free),
+      noteLabel = v.element(card, 'QueueCount');
+    noteLabel.active = noted;
+    if (noted) {
+      const queueEnd = QUEUE_ROW_TOP + grid.height + QUEUE_GRID.sectionGap / 2;
+      text(
+        card,
+        'QueueCount',
+        t('factory.slotsInOrder'),
+        split ? left + grid.width / 2 : 0,
+        h / 2 - queueEnd - noteHeight / 2,
+        split ? grid.width - QUEUE_GRID.gap : w,
+        noteHeight,
+        11,
+        muted
+      ).horizontalAlign = Label.HorizontalAlign.CENTER;
+    }
+    // A short queue leaves room: half of it goes over the recipe rather than all of it under.
+    const taken = noted && !split ? noteHeight : 0,
+      spare = taken + Math.min(QUEUE_GRID.spareGap, (free - taken) / 2),
       bodyTop = queueBottom + spare,
       // The list of recipes ends on the edge of a row.
       scrollHeight = state.factoryRecipesExpanded
@@ -290,12 +313,23 @@ export const factoryPanel: PanelDefinition = {
               : t('recipe.lockedSuffix'),
           x = cellWidth * ((i % cols) + 0.5),
           y = -pickerHead - recipeRow / 2 - Math.floor(i / cols) * recipeRow;
-        cards.choices[i].render(ctx, recipe, recipe.id === r.id, lockedNote, x, y, cellWidth - 8, u, () => {
-          state.selectedRecipeId = recipe.id;
-          state.factoryRecipesExpanded = false;
-          viewport.scroll.scrollToTop(0);
-          ctx.render();
-        });
+        cards.choices[i].render(
+          ctx,
+          recipe,
+          recipe.id === r.id,
+          lockedNote,
+          x,
+          y,
+          cellWidth - 8,
+          Math.min(98, recipeRow - 4),
+          u,
+          () => {
+            state.selectedRecipeId = recipe.id;
+            state.factoryRecipesExpanded = false;
+            viewport.scroll.scrollToTop(0);
+            ctx.render();
+          }
+        );
       });
     } else {
       item(content, r.image, 28, -heroHeight / 2, 54, 'RecipeHero');
@@ -426,14 +460,15 @@ export const factoryPanel: PanelDefinition = {
       produceWidth,
       44,
       () => {
-        if (!enough) {
+        if (!enough && unlock.unlocked) {
           rememberProductionTarget(ctx, selected.id, r.id);
           state.sourceRecipeId = r.id;
           app.open('ingredients');
         } else app.act({ type: 'produce', recipe: r.id, machine: selected.id }, 'Lo vi Song');
       },
       unlock.unlocked && (!enough || (ctx.canAct && game.canQueue(selected))),
-      'green'
+      'green',
+      true
     );
   },
 };

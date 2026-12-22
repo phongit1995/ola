@@ -24,12 +24,13 @@ export class RecipeChoiceView extends AuthoredUiView {
     x: number,
     y: number,
     width: number,
+    height: number,
     unit: number,
     choose: () => void
   ): void {
     this.begin(ctx.ui);
     const unlocked = !lockedNote;
-    this.place(this.node, x, y, width, 98, unit);
+    this.place(this.node, x, y, width, height, unit);
     this.bind(ctx.ui, this.node, 'select-recipe-' + recipe.id, choose);
     this.place(this.face, 0, 10, 72, (72 * 184) / 195, unit);
     this.place(this.selected, 0, 10, 72, (72 * 184) / 195, unit);

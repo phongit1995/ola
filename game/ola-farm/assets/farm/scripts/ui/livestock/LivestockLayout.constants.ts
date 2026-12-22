@@ -28,6 +28,8 @@ export const LIVESTOCK_LAYOUT = {
   sideWidth: 108,
   /** A side card narrower than this packs its clock and countdown closer. */
   sideRoomy: 122,
+  /** A tall card narrower than this has the smaller clock. */
+  clockRoomy: 84,
   /** Kept over the first row when the window has room for it. */
   topRoom: 10,
 } as const;

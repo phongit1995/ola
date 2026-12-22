@@ -16,7 +16,7 @@ export function fitProductionTarget(node: Node, designWidth: number): void {
   if (!transform) return;
   transform.setContentSize(Math.max(transform.width, minimum), Math.max(transform.height, minimum));
   const title = node.getChildByName('Title')?.getComponent(Label);
-  if (title) {
+  if (title && title.overflow !== Label.Overflow.NONE) {
     title.fontSize = Math.max(TOUCH_TARGET.designFontMinimum, Math.ceil(TOUCH_TARGET.cssFontMinimum * ratio));
     title.lineHeight = title.fontSize + TOUCH_TARGET.lineHeightGap;
     title.node
