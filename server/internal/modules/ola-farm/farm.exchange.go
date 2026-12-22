@@ -81,6 +81,9 @@ func (s *Service) Exchange(ctx context.Context, userID, sessionID uuid.UUID, req
 		if row == nil {
 			return ErrFarmNotOpened
 		}
+		if row.BlockedAt != nil {
+			return ErrFarmBlocked
+		}
 		now, err := nowMs(tx)
 		if err != nil {
 			return err

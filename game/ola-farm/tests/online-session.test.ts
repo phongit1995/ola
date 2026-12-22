@@ -369,9 +369,10 @@ test('left-behind actions survive a visit that never reached the server', async 
   same(third.session, server);
 });
 
-test('maintenance, a new build and an ended sign-in stop the game until the player acts', async () => {
+test('maintenance, a blocked account, a new build and an ended sign-in stop the game until the player acts', async () => {
   for (const [code, status, issue] of [
     ['FARM_DISABLED', 403, 'disabled'],
+    ['FARM_BLOCKED', 403, 'blocked'],
     ['FARM_CATALOG_MISMATCH', 409, 'outdated'],
     ['', 401, 'signedOut'],
   ] as const) {

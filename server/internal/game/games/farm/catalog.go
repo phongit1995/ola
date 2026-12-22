@@ -271,6 +271,17 @@ func (c *Catalog) Level(xp int64) int64 {
 	return level
 }
 
+func (c *Catalog) LevelThresholds() []int64 {
+	curve := c.Experience.Curve
+	thresholds := make([]int64, 0, max(0, curve.MaxLevel-1))
+	var total int64
+	for level := int64(1); level < curve.MaxLevel; level++ {
+		total += curve.toNext(level)
+		thresholds = append(thresholds, total)
+	}
+	return thresholds
+}
+
 func (c *Catalog) boostGems(left Seconds) int64 {
 	if left <= 0 {
 		return 0

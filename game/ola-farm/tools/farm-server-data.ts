@@ -5,13 +5,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { catalogVersion, serverCatalog } from '../assets/farm/scripts/core/ServerCatalog';
+import { stockCatalog } from '../assets/farm/scripts/core/FarmCatalog';
+import { penNames } from '../assets/farm/scripts/core/constants/HusbandryDefaults';
 import { loadFarmCatalog } from './load-farm-catalog';
 import { parityFixture } from './farm-parity';
 
 const target = path.join(__dirname, '../../../server/internal/game/games/farm');
 const catalog = loadFarmCatalog();
+const names = <T extends { name: string }>(list: T[] | undefined, id: (entry: T) => string | number) =>
+  Object.fromEntries((list ?? []).map(entry => [String(id(entry)), entry.name]));
 const files: Record<string, string> = {
   'catalog.gen.json': JSON.stringify({ version: catalogVersion(catalog), ...serverCatalog(catalog) }) + '\n',
+  'names.gen.json':
+    JSON.stringify({
+      items: names(stockCatalog(catalog), item => item.key),
+      recipes: names(catalog.products, recipe => recipe.id),
+      machines: names(catalog.machineTypes, machine => machine.id),
+      animals: names(catalog.livestock, animal => animal.key),
+      pens: penNames,
+    }) + '\n',
   'testdata/parity.json': JSON.stringify(parityFixture(catalog)) + '\n',
 };
 /** Players' farms name these ids; the server refuses to open a farm holding one it does not know. */

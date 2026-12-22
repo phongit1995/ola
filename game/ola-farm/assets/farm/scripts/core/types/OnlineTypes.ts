@@ -69,7 +69,7 @@ export interface SettleReply {
 }
 
 /** Why the online farm takes no input: `lost` heals by itself, the others need the player. */
-export type ConnectionIssue = 'lost' | 'outdated' | 'disabled' | 'signedOut';
+export type ConnectionIssue = 'lost' | 'outdated' | 'disabled' | 'blocked' | 'signedOut';
 
 /** `moved`: the farm was played on another device in between. `rejected`: the server refused an action. */
 export type SnapshotCause = 'ok' | 'moved' | 'rejected' | 'restarted';

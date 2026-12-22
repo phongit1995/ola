@@ -49,7 +49,7 @@ export function OlaFarmSettingsTab() {
         key: name,
         label: OLA_FARM_SWITCHES[name].label,
         children: (
-          <Space direction="vertical" size={4}>
+          <Space orientation="vertical" size={4}>
             <Switch
               checked={current[name]}
               loading={putSetting.isPending}

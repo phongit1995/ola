@@ -64,15 +64,18 @@ func createFarm(tx *gorm.DB, row *models.Farm) (bool, error) {
 	return res.RowsAffected == 1, res.Error
 }
 
-func saveFarm(tx *gorm.DB, row *models.Farm) error {
-	return tx.Model(&models.Farm{}).Where("id = ?", row.ID).Updates(map[string]any{
+func saveFarm(tx *gorm.DB, row *models.Farm, played bool) error {
+	values := map[string]any{
 		"state":           row.State,
 		"revision":        row.Revision,
 		"epoch":           row.Epoch,
 		"catalog_version": row.CatalogVersion,
 		"settled_at_ms":   row.SettledAtMs,
-		"updated_at":      time.Now(),
-	}).Error
+	}
+	if played {
+		values["updated_at"] = time.Now()
+	}
+	return tx.Model(&models.Farm{}).Where("id = ?", row.ID).UpdateColumns(values).Error
 }
 
 func pruneOperations(tx *gorm.DB, row *models.Farm) error {

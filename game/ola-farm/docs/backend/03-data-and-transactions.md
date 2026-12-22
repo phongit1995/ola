@@ -4,13 +4,13 @@
 
 | Bảng | Giữ gì |
 | --- | --- |
-| `farms` | Một dòng cho mỗi tài khoản: toàn bộ nông trại (`state` JSONB), `revision`, `epoch`, mã chỉ số và mốc `settled_at_ms`. |
-| `farm_operations` | Biên nhận của mỗi lệnh: mã lệnh, dấu vân tay nội dung, kết quả, chênh lệch và số dư xu/kim cương/XP. |
+| `farms` | Một dòng cho mỗi tài khoản: toàn bộ nông trại (`state` JSONB), `revision`, `epoch`, mã chỉ số, mốc `settled_at_ms` và `blocked_at`/`blocked_reason` khi admin chặn. `updated_at` là lần người chơi lưu gần nhất; thao tác admin không đổi nó. |
+| `farm_operations` | Biên nhận của mỗi lệnh: mã lệnh, dấu vân tay nội dung, kết quả, chênh lệch và số dư xu/kim cương/XP. Thao tác admin (`admin_edit`, `admin_reset`) ghi thêm `admin_id` và `note`. |
 | `farm_ken_exchanges` | Đơn đổi KEN, trỏ tới đúng một dòng `ken_transactions`. |
 
 - `revision` tăng 1 sau mỗi lần lưu. Game gửi kèm `revision` đang thấy; khác nhau nghĩa là máy khác vừa chơi.
 - `epoch` tăng khi chơi lại từ đầu.
-- Biên nhận loại `actions` cũ hơn 30 ngày được dọn mỗi 200 lần lưu. Biên nhận tạo nông trại, chơi lại và đổi KEN giữ mãi.
+- Biên nhận loại `actions` cũ hơn 30 ngày được dọn mỗi 200 lần lưu. Biên nhận tạo nông trại, chơi lại, đổi KEN và thao tác admin giữ mãi.
 
 ## Một lệnh được xử lý thế nào
 

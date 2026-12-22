@@ -16,17 +16,19 @@ Trạng thái (21/12/2026): **đã viết xong, chưa phát hành**. Khi mở t�
 | Luật chơi bản Go | `server/internal/game/games/farm/` |
 | API, giao dịch, đổi KEN | `server/internal/modules/ola-farm/` |
 | Công tắc `ola_farm` | `server/internal/modules/setting/setting.farm.go` |
-| Migration | `server/cmd/migrations/postgres/20261221000001_add_ola_farm.*.sql` |
+| API admin (xem, sửa, chặn, thống kê) | `server/internal/modules/admin/ola-farm/`, thao tác ghi ở `server/internal/modules/ola-farm/farm.admin.go` |
+| Tên tiếng Việt cho admin | `server/internal/game/games/farm/names.gen.json` (do `server:data` xuất) |
+| Migration | `server/cmd/migrations/postgres/20261221000001_add_ola_farm.*.sql`, `20261222000001_add_ola_farm_admin.*.sql` |
 | Đồng bộ phía game | `assets/farm/scripts/core/online/` |
 | Gọi API, token Ola | `assets/farm/scripts/app/services/FarmApi.ts`, `OlaBridge.ts` |
-| Trang admin | `admin/src/pages/games/mini-game/OlaFarmSettingsTab.tsx` |
+| Trang admin | `admin/src/pages/games/ola-farm/` |
 
 ## Đổi luật hoặc chỉ số game
 
 Luật có hai bản: TypeScript trong game và Go trên server. Giá và chỉ số chỉ có một nguồn là các file cấu hình của game; server dùng bản xuất ra `catalog.gen.json`.
 
 1. Sửa cấu hình hoặc luật TypeScript. Nếu đổi **luật** thì sửa cả bản Go tương ứng.
-2. `npm run server:data` trong `game/ola-farm` để xuất lại số liệu và các ván mẫu (`testdata/parity.json`).
+2. `npm run server:data` trong `game/ola-farm` để xuất lại số liệu, tên hiển thị cho admin (`names.gen.json`) và các ván mẫu (`testdata/parity.json`). Đổi tên không làm đổi mã chỉ số.
 3. `go test ./internal/game/games/farm` trong `server` chạy lại các ván mẫu; lệch một bước là báo lỗi.
 4. `pnpm -C game build:farm` rồi commit cả ba phần cùng nhau.
 
@@ -40,10 +42,10 @@ Mỗi bộ chỉ số có một mã (`catalogVersion`). Game và server khác m�
 
 Thứ tự:
 
-1. Chạy migration `20261221000001_add_ola_farm`.
+1. Chạy migration `20261221000001_add_ola_farm` và `20261222000001_add_ola_farm_admin`.
 2. Cập nhật `api`.
 3. Cập nhật `game-web` ngay sau đó (bản build mới và `infra/game/nginx.conf`).
-4. `admin`, `web`, `mobile` lúc nào cũng được: chỉ thêm công tắc và tên giao dịch KEN.
+4. `admin` cập nhật sau `api` (trang Nông trại gọi API admin mới). `web`, `mobile` lúc nào cũng được: chỉ thêm tên giao dịch KEN.
 
 Giữa bước 2 và 3 người đang mở bản cũ vẫn chơi bản lưu trên máy. Các lần sau, nếu mã chỉ số đổi thì `api` và `game-web` phải cập nhật sát nhau; trong khoảng lệch người chơi thấy "Đã có bản mới" và phải tải lại.
 
@@ -51,7 +53,21 @@ Cần đúng ba điều ở nginx của `game-web`: chuyển `/api/v1/ola-farm/`
 
 ## Vận hành
 
-Admin → Mini game → tab **Nông trại**:
+Admin → Trò chơi → **Nông trại**, có ba tab.
+
+**Thống kê** theo khoảng ngày (tính theo giờ Việt Nam): số nông trại, số đang chơi, mới tạo, bị chặn, tổng xu và kim cương đang có, KEN đã đổi, số lần admin sửa số dư, biểu đồ theo ngày và số nông trại theo level. "Đang chơi" đếm nông trại có thao tác chơi, chơi lại hoặc đổi KEN; thao tác chơi chỉ giữ 30 ngày nên khoảng xa hơn sẽ thiếu.
+
+**Người chơi**: tìm theo username, tên hoặc id; lọc bị chặn; sắp theo lần chơi gần nhất, level, xu, kim cương, KEN đã đổi. Bấm **Xem** để mở chi tiết:
+
+- Đất đang trồng, chuồng, máy, kho (tên tiếng Việt), số liệu tính tới lúc mở.
+- Lịch sử thao tác (lọc theo loại, có tên admin và lý do), lịch sử đổi KEN, dữ liệu gốc dạng JSON.
+- **Cộng/trừ xu, kim cương**: bắt buộc ghi lý do, không trừ quá số đang có.
+- **Đặt lại**: nông trại về lúc mới bắt đầu; tuỳ chọn giữ kim cương. Thưởng lên level đã nhận không được nhận lại.
+- **Chặn / Bỏ chặn**: người bị chặn không mở, chơi hay đổi KEN được, game báo "Tài khoản tạm khoá nông trại". Tiến độ giữ nguyên.
+
+Sửa số dư và đặt lại đi qua cùng khoá và cùng bước tính thời gian như lệnh của người chơi, tăng `revision` (đặt lại tăng cả `epoch`). Máy đang mở nông trại sẽ nhận bản mới ở thao tác kế tiếp và thấy câu "Nông trại vừa được chơi trên thiết bị khác". Thao tác admin không đổi "Chơi gần nhất". Mỗi lần sửa có một dòng `farm_operations` loại `admin_edit`/`admin_reset` kèm `admin_id` và `note`, giữ mãi; nhật ký admin chung cũng ghi lại.
+
+Tab **Cài đặt**:
 
 - **Mở nông trại** (mặc định bật): tắt để bảo trì. Người đang chơi thấy thông báo ở thao tác kế tiếp, tiến độ vẫn giữ.
 - **Đổi KEN sang kim cương** (mặc định **tắt**): bật thì người chơi dùng KEN thật. Tỉ giá trong `economy.json` (`kenExchange.kenPerDiamond`).
@@ -81,4 +97,3 @@ WHERE t.type = 'FARM_DIAMONDS' AND e.order_id IS NULL;
 
 - Nhập bản lưu cũ trên máy vào tài khoản: không làm, vì không xác minh được số xu và kim cương trong đó. Bản lưu cũ vẫn nằm trên máy, không bị xoá.
 - Bạn bè, đơn hàng, chợ, bảng xếp hạng.
-- Màn hình admin xem hoặc sửa nông trại của từng người.

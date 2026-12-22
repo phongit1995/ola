@@ -254,6 +254,8 @@ export const STRINGS_VI = {
   'offline.disabled': 'Đóng game sẽ dừng công việc.',
   'offline.unlimited': 'Công việc đã bắt đầu tiếp tục khi đóng game.',
   'online.changed': 'Nông trại đã được cập nhật theo máy chủ. Hãy thử lại thao tác vừa rồi.',
+  'online.blocked': 'Tài khoản tạm khoá nông trại',
+  'online.blockedBody': 'Tài khoản của bạn đang bị tạm khoá chơi nông trại. Hãy liên hệ hỗ trợ nếu cần.',
   'online.disabled': 'Nông trại đang bảo trì',
   'online.disabledBody': 'Nông trại tạm đóng để bảo trì. Tiến độ của bạn vẫn được giữ.',
   'online.lost': 'Mất kết nối',

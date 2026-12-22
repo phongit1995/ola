@@ -31,7 +31,6 @@ import { errorMessage } from '@/lib/apiError'
 import { MiniGameFormModal } from './MiniGameFormModal'
 import { GameMatchesPage } from './GameMatchesPage'
 import { GameLevelsTab } from './GameLevelsTab'
-import { OlaFarmSettingsTab } from './OlaFarmSettingsTab'
 import type { MiniGame } from '@/types'
 import { TAB_KEYS } from './constants'
 type TabKey = (typeof TAB_KEYS)[number]
@@ -227,7 +226,6 @@ export function MiniGamePage() {
           { key: 'list', label: 'Danh sách game', children: <MiniGameListTab /> },
           { key: 'history', label: 'Lịch sử trận PvP', children: <GameMatchesPage /> },
           { key: 'levels', label: 'Level người chơi', children: <GameLevelsTab /> },
-          { key: 'ola-farm', label: 'Nông trại', children: <OlaFarmSettingsTab /> },
         ]}
       />
     </Card>

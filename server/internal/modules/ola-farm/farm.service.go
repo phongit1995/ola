@@ -114,6 +114,10 @@ func operation(row *models.Farm, kind string, commandID uuid.UUID, hash string, 
 }
 
 func (s *Service) store(tx *gorm.DB, row *models.Farm, f *farm.Farm, at int64) (Snapshot, error) {
+	return s.save(tx, row, f, at, true)
+}
+
+func (s *Service) save(tx *gorm.DB, row *models.Farm, f *farm.Farm, at int64, played bool) (Snapshot, error) {
 	if err := f.Check(); err != nil {
 		return Snapshot{}, fmt.Errorf("farm %s: %w", row.ID, err)
 	}
@@ -125,7 +129,7 @@ func (s *Service) store(tx *gorm.DB, row *models.Farm, f *farm.Farm, at int64) (
 		return Snapshot{}, err
 	}
 	row.State = snapshot.State
-	return snapshot, saveFarm(tx, row)
+	return snapshot, saveFarm(tx, row, played)
 }
 
 func (s *Service) Open(ctx context.Context, userID uuid.UUID, catalogVersion string) (*OpenResponse, error) {
@@ -147,6 +151,9 @@ func (s *Service) Open(ctx context.Context, userID uuid.UUID, catalogVersion str
 		if row == nil {
 			return nil, errors.New("farm is missing right after it was created")
 		}
+	}
+	if row.BlockedAt != nil {
+		return nil, ErrFarmBlocked
 	}
 	now, err := s.repo.NowMs(ctx)
 	if err != nil {
@@ -235,6 +242,9 @@ func (s *Service) run(ctx context.Context, userID uuid.UUID, command farmCommand
 		}
 		if row == nil {
 			return ErrFarmNotOpened
+		}
+		if row.BlockedAt != nil {
+			return ErrFarmBlocked
 		}
 		now, err := nowMs(tx)
 		if err != nil {

@@ -42,6 +42,7 @@ import { GameMatchStatsPage } from '@/pages/games/mini-game/GameMatchStatsPage'
 import { KenChestsPage } from '@/pages/games/ken-chest/KenChestsPage'
 import { KenTransfersPage } from '@/pages/ken-transfers/KenTransfersPage'
 import { MiniGamePage } from '@/pages/games/mini-game/MiniGamePage'
+import { OlaFarmPage } from '@/pages/games/ola-farm/OlaFarmPage'
 import { PostsPage } from '@/pages/posts/PostsPage'
 import { ReportsPage } from '@/pages/reports/ReportsPage'
 import { ChatBotSettingsPage } from '@/pages/settings/ChatBotSettingsPage'
@@ -117,6 +118,7 @@ export const router = createBrowserRouter([
       { path: 'games/matches/stats', element: <GameMatchStatsPage /> },
       { path: 'games/ken-treasure', element: <KenChestsPage /> },
       { path: 'games/mini-game', element: <MiniGamePage /> },
+      { path: 'games/ola-farm', element: <OlaFarmPage /> },
       { path: 'users/ken-transfers', element: <KenTransfersPage /> },
       { path: 'users/topups', element: <TopupTransactionsPage /> },
       { path: 'users/username-changes', element: <Navigate to="/users/settings?tab=username-changes" replace /> },

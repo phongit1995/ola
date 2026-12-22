@@ -1,12 +1,10 @@
 import type {
   AdminGameMatch,
   AdminGameMatchPlayer,
-  AppSetting,
   CreateMiniGameRequest,
-  OlaFarmSetting,
   UpdateMiniGameRequest,
 } from '@/types'
-import { DEFAULT_OLA_FARM_SETTING, GAME_ID_LABEL, OLA_FARM_SETTING_KEY } from './constants'
+import { GAME_ID_LABEL } from './constants'
 
 export function toUpdateMiniGameRequest(values: CreateMiniGameRequest): UpdateMiniGameRequest {
   return {
@@ -34,14 +32,4 @@ export function placeLabel(place: number, playerCount: number): string {
   if (place === 2) return 'Nhì'
   if (place === 3) return 'Ba'
   return `Hạng ${place}`
-}
-
-export function olaFarmSetting(settings: AppSetting[] | undefined): OlaFarmSetting {
-  const stored = settings?.find((item) => item.key === OLA_FARM_SETTING_KEY)?.value as
-    | Partial<OlaFarmSetting>
-    | undefined
-  return {
-    enabled: stored?.enabled ?? DEFAULT_OLA_FARM_SETTING.enabled,
-    kenExchangeEnabled: stored?.kenExchangeEnabled ?? DEFAULT_OLA_FARM_SETTING.kenExchangeEnabled,
-  }
 }

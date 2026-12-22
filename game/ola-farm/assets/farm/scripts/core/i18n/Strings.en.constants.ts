@@ -256,6 +256,8 @@ export const STRINGS_EN: Readonly<Record<StringKey, string>> = {
   'offline.disabled': 'Closing the game stops all work.',
   'offline.unlimited': 'Work already started keeps going while the game is closed.',
   'online.changed': 'Your farm was updated from the server. Please try that again.',
+  'online.blocked': 'Farm access paused',
+  'online.blockedBody': 'Your account cannot play the farm right now. Contact support if you need help.',
   'online.disabled': 'The farm is under maintenance',
   'online.disabledBody': 'The farm is closed for maintenance. Your progress is safe.',
   'online.lost': 'Connection lost',

@@ -13,6 +13,8 @@ const (
 	FarmOperationRestart     = "restart"
 	FarmOperationExchange    = "exchange"
 	FarmOperationCancelOrder = "cancel_order"
+	FarmOperationAdminEdit   = "admin_edit"
+	FarmOperationAdminReset  = "admin_reset"
 )
 
 type Farm struct {
@@ -23,6 +25,8 @@ type Farm struct {
 	Epoch          int             `gorm:"not null"`
 	CatalogVersion string          `gorm:"type:varchar(32);not null"`
 	SettledAtMs    int64           `gorm:"not null"`
+	BlockedAt      *time.Time
+	BlockedReason  *string `gorm:"type:varchar(255)"`
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 }
@@ -47,6 +51,8 @@ type FarmOperation struct {
 	XPDelta       int64           `gorm:"column:xp_delta;not null"`
 	CoinsAfter    int64           `gorm:"not null"`
 	DiamondsAfter int64           `gorm:"not null"`
+	AdminID       *uuid.UUID      `gorm:"type:uuid"`
+	Note          *string         `gorm:"type:varchar(255)"`
 	CreatedAt     time.Time
 }
 

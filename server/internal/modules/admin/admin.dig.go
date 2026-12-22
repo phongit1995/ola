@@ -21,6 +21,7 @@ import (
 	adminmegaphone "ola-chat-server/internal/modules/admin/megaphone"
 	adminminigame "ola-chat-server/internal/modules/admin/mini-game"
 	adminmoment "ola-chat-server/internal/modules/admin/moment"
+	adminolafarm "ola-chat-server/internal/modules/admin/ola-farm"
 	adminpen "ola-chat-server/internal/modules/admin/pen"
 	adminpushcampaign "ola-chat-server/internal/modules/admin/push-campaign"
 	adminrelationship "ola-chat-server/internal/modules/admin/relationship"
@@ -66,6 +67,7 @@ func Provider(c *dig.Container) error {
 		adminrelationship.Provider,
 		adminsetting.Provider,
 		adminminigame.Provider,
+		adminolafarm.Provider,
 		adminannouncement.Provider,
 		admintopup.Provider,
 		adminwordchain.Provider,

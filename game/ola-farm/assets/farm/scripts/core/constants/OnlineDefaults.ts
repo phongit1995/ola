@@ -14,6 +14,7 @@ export const ONLINE_KEYS = { Pending: 'ola-farm.online.pending', Settings: 'ola-
 /** Error codes of /api/v1/ola-farm that stop the game until the player does something. */
 export const ISSUE_OF_CODE = {
   FARM_DISABLED: 'disabled',
+  FARM_BLOCKED: 'blocked',
   FARM_CATALOG_MISMATCH: 'outdated',
 } as const;
 
