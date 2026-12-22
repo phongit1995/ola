@@ -16,10 +16,10 @@ Với cấu hình mặc định, mỗi ô cấp 1 thu ba sản phẩm. Giá bán
 | Ngô | 1 | 15 phút | 30 | 14 | 12 | 3 |
 | Bắp cải | 4 | 45 phút | 45 | 23 | 24 | 5 |
 | Củ cải đường | 7 | 2 giờ | 65 | 35 | 40 | 8 |
-| Khoai tây | 10 | 4 giờ | 90 | 52 | 66 | 12 |
+| Khoai tây | 11 | 4 giờ | 90 | 52 | 66 | 12 |
 | Dâu tây | 14 | 6 giờ | 120 | 76 | 108 | 16 |
 | Bí ngô | 18 | 8 giờ | 160 | 104 | 152 | 20 |
-| Nho | 24 | 12 giờ | 220 | 150 | 230 | 26 |
+| Nho | 23 | 12 giờ | 220 | 150 | 230 | 26 |
 
 ## Chăn nuôi và chuồng
 
@@ -29,8 +29,8 @@ Mỗi con ăn một cám, cho một sản phẩm/lượt và XP theo loài khi n
 | --- | --- | ---: | ---: | --- | --- |
 | Gà đẻ trứng | 30 phút | 120 | 32 | Lv 1 · 220 xu | Lv 12 · 4.120 xu |
 | Bò sữa | 2 giờ | 240 | 72 | Lv 10 · 440 xu | Lv 24 · 8.240 xu |
-| Heo | 6 giờ | 360 | 180 | Lv 15 · 4.860 xu | Lv 30 · 14.360 xu |
-| Cừu | 12 giờ | 600 | 320 | Lv 35 · 12.600 xu | Lv 54 · 22.600 xu |
+| Heo | 6 giờ | 360 | 180 | Lv 16 · 4.860 xu | Lv 30 · 14.360 xu |
+| Cừu | 12 giờ | 600 | 320 | Lv 34 · 12.600 xu | Lv 55 · 22.600 xu |
 
 Heo còn cần đã **nhận cám, trứng và sữa**; cừu còn cần đã **nhận burger**. Có sẵn nguyên liệu trong kho của lượt chơi mới không tự hoàn tất mốc. Nhà thứ hai còn cần nhà thứ nhất, đủ tiền và chỗ đặt hợp lệ.
 
@@ -43,22 +43,22 @@ Mỗi chuồng tối đa năm ô/năm con. Mở ô 2–5 tuần tự, trả phí
 | Heo | 405 | 435 | 480 | 540 |
 | Cừu | 645 | 675 | 720 | 780 |
 
-Ô gà 2/3/4/5 yêu cầu level **3/9/15/20**; ô bò giữ level 2/3/4/5. Heo/cừu không có khóa level riêng cho từng ô sau khi đã mua chuồng. Mua lại ở ô đã trả phí chỉ tốn giá con. ID, ô trống và tài sản đã mua trong save cũ được giữ. Bảng chăm hiện không có nút bán con, dù core vẫn hỗ trợ bán con đang đói.
+Ô gà 2/3/4/5 yêu cầu level **3/9/15/20**; ô bò giữ level 2/3/4/5. Ô cừu 4/5 yêu cầu level **51/65**. Heo không có khóa level riêng cho từng ô sau khi đã mua chuồng. Mua lại ở ô đã trả phí chỉ tốn giá con. ID, ô trống và tài sản đã mua trong save cũ được giữ. Bảng chăm hiện không có nút bán con, dù core vẫn hỗ trợ bán con đang đói.
 
 ## Máy và hàng đợi
 
 | Máy | Nhà 1: level · giá | Nhà 2: level · giá |
 | --- | --- | --- |
-| Máy thức ăn | Lv 1 · 200 xu | Lv 12 · 5.000 xu |
-| Lò bánh | Lv 5 · 100 xu | Lv 18 · 7.000 xu |
-| Xưởng sữa | Lv 10 · 400 xu | Lv 24 · 9.000 xu |
-| Bếp nướng | Lv 15 · 1.800 xu | Lv 30 · 12.000 xu |
-| Máy chế biến đường | Lv 20 · 6.000 xu | Lv 36 · 18.000 xu |
-| Lò ngô | Lv 25 · 9.000 xu | Lv 42 · 24.000 xu |
-| Tiệm bánh pie | Lv 30 · 14.000 xu | Lv 48 · 32.000 xu |
-| Bàn đan | Lv 35 · 22.000 xu | Lv 54 · 44.000 xu |
+| Máy thức ăn | Lv 1 · 200 xu | Lv 13 · 5.000 xu |
+| Lò bánh | Lv 5 · 100 xu | Lv 19 · 7.000 xu |
+| Xưởng sữa | Lv 10 · 400 xu | Lv 27 · 9.000 xu |
+| Bếp nướng | Lv 15 · 1.800 xu | Lv 31 · 12.000 xu |
+| Máy chế biến đường | Lv 20 · 6.000 xu | Lv 37 · 18.000 xu |
+| Lò ngô | Lv 25 · 9.000 xu | Lv 43 · 24.000 xu |
+| Tiệm bánh pie | Lv 29 · 14.000 xu | Lv 49 · 32.000 xu |
+| Bàn đan | Lv 35 · 22.000 xu | Lv 57 · 44.000 xu |
 
-Bàn đan còn cần đã nhận burger. Mỗi máy có một ô hàng đợi ban đầu; nâng ô 2/3/4/5 tốn 60/120/200/320 xu. Máy thức ăn yêu cầu level **5/10/15/20** cho bốn ô này; các máy khác giữ level 1. Có thể chỉnh riêng mỗi ô trong economy.json. Mua ô tuần tự theo level người chơi, áp dụng cho cả nhà thứ nhất/thứ hai; lên level không tự mở. Ô đã trả tiền vẫn được giữ trong save cũ. Một máy xử lý từng mẻ tuần tự; hàng đợi tính cả mẻ đang chạy. Khay tối đa năm mẻ; đầy khay thì dừng bắt đầu mẻ tiếp theo.
+Bàn đan còn cần đã nhận burger. Mỗi máy có một ô hàng đợi ban đầu; nâng ô 2/3/4/5 tốn 60/120/200/320 xu. Máy thức ăn yêu cầu level **5/10/15/20** cho bốn ô này; ô 4/5 của máy đường cần level 39/59, lò ngô 41/61, tiệm bánh pie 47/63; ô 3/4/5 của bàn đan cần 45/53/67; các ô còn lại mở cùng nhà. Có thể chỉnh riêng mỗi ô trong economy.json. Mua ô tuần tự theo level người chơi, áp dụng cho cả nhà thứ nhất/thứ hai; lên level không tự mở. Ô đã trả tiền vẫn được giữ trong save cũ. Một máy xử lý từng mẻ tuần tự; hàng đợi tính cả mẻ đang chạy. Khay tối đa năm mẻ; đầy khay thì dừng bắt đầu mẻ tiếp theo.
 
 ## Công thức
 

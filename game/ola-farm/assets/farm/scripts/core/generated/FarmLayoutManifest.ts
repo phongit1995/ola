@@ -585,8 +585,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "pen",
       "node": "Cell50",
       "position": {
-        "x": 648,
-        "y": -144
+        "x": 828,
+        "y": -162
       },
       "footprints": [
         [
@@ -684,8 +684,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "pen",
       "node": "Cell51",
       "position": {
-        "x": -540,
-        "y": 828
+        "x": -576,
+        "y": 936
       },
       "footprints": [
         [
@@ -803,8 +803,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "pen",
       "node": "Cell52",
       "position": {
-        "x": 288,
-        "y": 1224
+        "x": 144,
+        "y": 1260
       },
       "footprints": [
         [
@@ -930,8 +930,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "pen",
       "node": "Cell53",
       "position": {
-        "x": 1008,
-        "y": 936
+        "x": 900,
+        "y": 1026
       },
       "footprints": [
         [
@@ -1921,8 +1921,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "machine",
       "node": "feed-2",
       "position": {
-        "x": 2448,
-        "y": -54
+        "x": 2592,
+        "y": 324
       },
       "footprints": [
         [
@@ -2024,8 +2024,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "machine",
       "node": "bakery-2",
       "position": {
-        "x": 180,
-        "y": -1872
+        "x": 324,
+        "y": -1962
       },
       "footprints": [
         [
@@ -2156,7 +2156,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "node": "dairy-2",
       "position": {
         "x": -1476,
-        "y": 144
+        "y": -1062
       },
       "footprints": [
         [
@@ -2226,8 +2226,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "machine",
       "node": "grill-2",
       "position": {
-        "x": 1332,
-        "y": -594
+        "x": 2088,
+        "y": -1116
       },
       "footprints": [
         [
@@ -2325,8 +2325,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "machine",
       "node": "industry-sugar_processor-2",
       "position": {
-        "x": 2700,
-        "y": -774
+        "x": 3816,
+        "y": -216
       },
       "footprints": [
         [
@@ -2444,8 +2444,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "machine",
       "node": "industry-popcorn_factory-2",
       "position": {
-        "x": -2088,
-        "y": -756
+        "x": -3132,
+        "y": -270
       },
       "footprints": [
         [
@@ -2555,8 +2555,8 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "kind": "machine",
       "node": "industry-pie_bakery-2",
       "position": {
-        "x": 1548,
-        "y": 720
+        "x": 1692,
+        "y": 918
       },
       "footprints": [
         [
@@ -2671,7 +2671,7 @@ export const FARM_LAYOUT: FarmLayoutManifest = {
       "node": "industry-loom-2",
       "position": {
         "x": -1512,
-        "y": -1008
+        "y": 324
       },
       "footprints": [
         [

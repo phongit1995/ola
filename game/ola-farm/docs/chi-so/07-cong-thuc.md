@@ -10,8 +10,8 @@
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
 | Thức ăn gà | 24 | 1 | — | 2 Lúa mì + 1 Ngô | 3 Thức ăn gà | 5 phút | 2 | 12 |
 | Thức ăn bò | 25 | 10 | — | 2 Ngô + 2 Bắp cải | 3 Thức ăn bò | 15 phút | 4 | 30 |
-| Cám heo | 105003 | 15 | mốc Chăn nuôi | 2 Bắp cải + 2 Khoai tây | 3 Cám heo | 30 phút | 6 | 60 |
-| Cám cừu | 105004 | 35 | mốc Thủ công | 2 Khoai tây + 1 Bí ngô | 3 Cám cừu | 1 giờ | 8 | 85 |
+| Cám heo | 105003 | 16 | mốc Chăn nuôi | 2 Bắp cải + 2 Khoai tây | 3 Cám heo | 30 phút | 6 | 60 |
+| Cám cừu | 105004 | 34 | mốc Thủ công | 2 Khoai tây + 1 Bí ngô | 3 Cám cừu | 1 giờ | 8 | 85 |
 
 ### Lò bánh
 
@@ -20,8 +20,8 @@
 | Bánh mì | 7 | 5 | — | 2 Lúa mì | 1 Bánh mì | 10 phút | 3 | 28 |
 | Bánh mì ngô | 26 | 5 | — | 2 Ngô + 2 Trứng gà | 1 Bánh mì ngô | 45 phút | 10 | 135 |
 | Bánh dâu | 10 | 14 | — | 2 Lúa mì + 1 Dâu tây | 1 Bánh dâu | 1 giờ 30 phút | 16 | 132 |
-| Bánh quế (waffle) | 100207 | 20 | — | 3 Lúa mì + 2 Trứng gà + 1 Đường trắng + 1 Ngô | 1 Bánh quế (waffle) | 3 giờ | 26 | 250 |
-| Bánh nho | 9 | 24 | — | 2 Lúa mì + 1 Nho | 1 Bánh nho | 2 giờ | 20 | 225 |
+| Bánh quế (waffle) | 100207 | 21 | — | 3 Lúa mì + 2 Trứng gà + 1 Đường trắng + 1 Ngô | 1 Bánh quế (waffle) | 3 giờ | 26 | 250 |
+| Bánh nho | 9 | 23 | — | 2 Lúa mì + 1 Nho | 1 Bánh nho | 2 giờ | 20 | 225 |
 
 ### Xưởng sữa
 
@@ -38,7 +38,7 @@
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
 | Khoai tây chiên | 101602 | 15 | — | 3 Khoai tây + 1 Bơ | 1 Khoai tây chiên | 1 giờ 30 phút | 22 | 525 |
 | Bánh mì nướng | 101603 | 15 | — | 1 Bánh mì + 1 Bơ | 1 Bánh mì nướng | 1 giờ | 14 | 330 |
-| Burger | 101604 | 15 | mốc Chăn nuôi | 2 Bánh mì + 1 Thịt xông khói + 1 Phô mai | 1 Burger | 3 giờ | 30 | 660 |
+| Burger | 101604 | 17 | mốc Chăn nuôi | 2 Bánh mì + 1 Thịt xông khói + 1 Phô mai | 1 Burger | 3 giờ | 30 | 660 |
 
 ### Máy chế biến đường
 
@@ -51,15 +51,15 @@
 | Công thức | ID | Level | Điều kiện thêm | Nguyên liệu | Thành phẩm | Thời gian | EXP | Giá bán 1 thành phẩm (xu) |
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
 | Bỏng ngô | 102000 | 25 | — | 3 Ngô + 1 Bơ | 1 Bỏng ngô | 2 giờ | 20 | 355 |
-| Ngũ cốc ngô | 102001 | 25 | — | 2 Ngô + 1 Đường trắng + 1 Sữa bò | 1 Ngũ cốc ngô | 1 giờ 30 phút | 16 | 220 |
+| Ngũ cốc ngô | 102001 | 26 | — | 2 Ngô + 1 Đường trắng + 1 Sữa bò | 1 Ngũ cốc ngô | 1 giờ 30 phút | 16 | 220 |
 
 ### Tiệm bánh pie
 
 | Công thức | ID | Level | Điều kiện thêm | Nguyên liệu | Thành phẩm | Thời gian | EXP | Giá bán 1 thành phẩm (xu) |
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
-| Bánh bắp cải | 101901 | 30 | — | 2 Lúa mì + 2 Bắp cải + 2 Trứng gà | 1 Bánh bắp cải | 2 giờ | 18 | 180 |
-| Pie khoai thịt | 101902 | 30 | mốc Chăn nuôi | 2 Lúa mì + 2 Khoai tây + 2 Thịt xông khói | 1 Pie khoai thịt | 4 giờ | 34 | 690 |
-| Bánh bí ngô | 101904 | 30 | — | 2 Lúa mì + 2 Bí ngô + 1 Kem sữa | 1 Bánh bí ngô | 3 giờ | 28 | 490 |
+| Bánh bắp cải | 101901 | 29 | — | 2 Lúa mì + 2 Bắp cải + 2 Trứng gà | 1 Bánh bắp cải | 2 giờ | 18 | 180 |
+| Pie khoai thịt | 101902 | 33 | mốc Chăn nuôi | 2 Lúa mì + 2 Khoai tây + 2 Thịt xông khói | 1 Pie khoai thịt | 4 giờ | 34 | 690 |
+| Bánh bí ngô | 101904 | 29 | — | 2 Lúa mì + 2 Bí ngô + 1 Kem sữa | 1 Bánh bí ngô | 3 giờ | 28 | 490 |
 
 ### Bàn đan
 

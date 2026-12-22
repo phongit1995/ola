@@ -17,7 +17,7 @@
       "field": 10
     },
     "curve": {
-      "maxLevel": 99,
+      "maxLevel": 68,
       "baseXP": 15,
       "linearXP": 12,
       "quadraticAfterLevel": 10,
@@ -102,7 +102,7 @@
     "grapes": {
       "name": "Nho",
       "seedPrice": 220,
-      "requiredLevel": 24,
+      "requiredLevel": 23,
       "harvestXP": 26,
       "yields": [
         3,
@@ -114,7 +114,7 @@
     "potato": {
       "name": "Khoai tây",
       "seedPrice": 90,
-      "requiredLevel": 10,
+      "requiredLevel": 11,
       "harvestXP": 12,
       "yields": [
         3,
@@ -308,7 +308,7 @@
     },
     "9": {
       "name": "Bánh nho",
-      "requiredLevel": 24,
+      "requiredLevel": 23,
       "xp": 20
     },
     "10": {
@@ -323,7 +323,7 @@
     },
     "100207": {
       "name": "Bánh quế (waffle)",
-      "requiredLevel": 20,
+      "requiredLevel": 21,
       "xp": 26
     },
     "20": {
@@ -368,37 +368,37 @@
     },
     "102001": {
       "name": "Ngũ cốc ngô",
-      "requiredLevel": 25,
+      "requiredLevel": 26,
       "xp": 16
     },
     "101901": {
       "name": "Bánh bắp cải",
-      "requiredLevel": 30,
+      "requiredLevel": 29,
       "xp": 18
     },
     "101904": {
       "name": "Bánh bí ngô",
-      "requiredLevel": 30,
+      "requiredLevel": 29,
       "xp": 28
     },
     "105003": {
       "name": "Cám heo",
-      "requiredLevel": 15,
+      "requiredLevel": 16,
       "xp": 6
     },
     "101604": {
       "name": "Burger",
-      "requiredLevel": 15,
+      "requiredLevel": 17,
       "xp": 30
     },
     "101902": {
       "name": "Pie khoai thịt",
-      "requiredLevel": 30,
+      "requiredLevel": 33,
       "xp": 34
     },
     "105004": {
       "name": "Cám cừu",
-      "requiredLevel": 35,
+      "requiredLevel": 34,
       "xp": 8
     },
     "102101": {
@@ -496,11 +496,11 @@
         },
         {
           "price": 120,
-          "requiredLevel": 1
+          "requiredLevel": 51
         },
         {
           "price": 180,
-          "requiredLevel": 1
+          "requiredLevel": 65
         }
       ]
     }
@@ -515,7 +515,7 @@
         },
         {
           "price": 5000,
-          "requiredLevel": 12
+          "requiredLevel": 13
         }
       ],
       "queueSlots": [
@@ -546,7 +546,7 @@
         },
         {
           "price": 7000,
-          "requiredLevel": 18
+          "requiredLevel": 19
         }
       ],
       "queueSlots": [
@@ -577,7 +577,7 @@
         },
         {
           "price": 9000,
-          "requiredLevel": 24
+          "requiredLevel": 27
         }
       ],
       "queueSlots": [
@@ -608,7 +608,7 @@
         },
         {
           "price": 12000,
-          "requiredLevel": 30
+          "requiredLevel": 31
         }
       ],
       "queueSlots": [
@@ -639,7 +639,7 @@
         },
         {
           "price": 18000,
-          "requiredLevel": 36
+          "requiredLevel": 37
         }
       ],
       "queueSlots": [
@@ -653,11 +653,11 @@
         },
         {
           "price": 200,
-          "requiredLevel": 1
+          "requiredLevel": 39
         },
         {
           "price": 320,
-          "requiredLevel": 1
+          "requiredLevel": 59
         }
       ]
     },
@@ -670,7 +670,7 @@
         },
         {
           "price": 24000,
-          "requiredLevel": 42
+          "requiredLevel": 43
         }
       ],
       "queueSlots": [
@@ -684,11 +684,11 @@
         },
         {
           "price": 200,
-          "requiredLevel": 1
+          "requiredLevel": 41
         },
         {
           "price": 320,
-          "requiredLevel": 1
+          "requiredLevel": 61
         }
       ]
     },
@@ -697,11 +697,11 @@
       "sites": [
         {
           "price": 14000,
-          "requiredLevel": 30
+          "requiredLevel": 29
         },
         {
           "price": 32000,
-          "requiredLevel": 48
+          "requiredLevel": 49
         }
       ],
       "queueSlots": [
@@ -715,11 +715,11 @@
         },
         {
           "price": 200,
-          "requiredLevel": 1
+          "requiredLevel": 47
         },
         {
           "price": 320,
-          "requiredLevel": 1
+          "requiredLevel": 63
         }
       ]
     },
@@ -732,7 +732,7 @@
         },
         {
           "price": 44000,
-          "requiredLevel": 54
+          "requiredLevel": 57
         }
       ],
       "queueSlots": [
@@ -742,15 +742,15 @@
         },
         {
           "price": 120,
-          "requiredLevel": 1
+          "requiredLevel": 45
         },
         {
           "price": 200,
-          "requiredLevel": 1
+          "requiredLevel": 53
         },
         {
           "price": 320,
-          "requiredLevel": 1
+          "requiredLevel": 67
         }
       ]
     }
@@ -769,12 +769,12 @@
     "pen:14": {
       "name": "Heo · chuồng 1",
       "sitePrice": 4500,
-      "requiredLevel": 15
+      "requiredLevel": 16
     },
     "pen:15": {
       "name": "Cừu · chuồng 1",
       "sitePrice": 12000,
-      "requiredLevel": 35
+      "requiredLevel": 34
     },
     "pen:50": {
       "name": "Gà đẻ trứng · chuồng 2",
@@ -794,7 +794,7 @@
     "pen:53": {
       "name": "Cừu · chuồng 2",
       "sitePrice": 22000,
-      "requiredLevel": 54
+      "requiredLevel": 55
     }
   },
   "fields": {

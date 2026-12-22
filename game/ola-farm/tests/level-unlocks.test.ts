@@ -55,3 +55,27 @@ test('a queue slot is bought only when it is the one the player saw', () => {
   assert.equal(mill.capacity, 2);
   assert.equal(game.expandQueue(mill.id, 2).error, undefined);
 });
+
+test('every level up to the last one opens something, and the last one is the highest level', () => {
+  const { economy } = catalog,
+    opened = new Map<number, string[]>();
+  const open = (level: number, name: string): void => {
+    opened.set(level, [...(opened.get(level) ?? []), name]);
+  };
+  for (const crop of Object.values(economy!.crops)) open(crop.requiredLevel, crop.name);
+  for (const recipe of Object.values(economy!.recipes)) open(recipe.requiredLevel, recipe.name);
+  for (const field of Object.values(economy!.fields)) open(field.requiredLevel, field.name);
+  for (const pen of Object.values(economy!.pens)) open(pen.requiredLevel, pen.name);
+  for (const machine of Object.values(economy!.machines)) {
+    machine.sites.forEach(site => open(site.requiredLevel, machine.name));
+    // A slot asked for before its first building exists opens together with that building.
+    for (const slot of machine.queueSlots) open(Math.max(slot.requiredLevel, machine.sites[0].requiredLevel), 'slot');
+  }
+  const firstPen = (species: string): number =>
+    Math.min(...catalog.residentPens!.filter(p => p.species === species).map(p => p.requiredLevel ?? 1));
+  for (const [species, animal] of Object.entries(economy!.animals))
+    for (const slot of animal.slots) open(Math.max(slot.requiredLevel, firstPen(species)), 'slot');
+  const { maxLevel } = economy!.experience.curve;
+  assert.equal(Math.max(...opened.keys()), maxLevel);
+  for (let level = 1; level <= maxLevel; level++) assert.ok(opened.has(level), `level ${level} opens nothing`);
+});

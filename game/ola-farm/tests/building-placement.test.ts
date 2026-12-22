@@ -363,6 +363,27 @@ test('buying on occupied former sites finds nearby free ground and preserves exi
   }
 });
 
+test('an update that puts a default site on a chosen place moves only that site; two chosen places still clash', () => {
+  const game = new FarmGame(catalog);
+  game.state.machines.push(
+    { id: 3, type: 1, buildingId: 'bakery-1', capacity: 1, job: null, waiting: [], tray: [] },
+    { id: 4, type: 1, buildingId: 'bakery-2', capacity: 1, job: null, waiting: [], tray: [] }
+  );
+  const barn = buildingPosition('bakery-2'),
+    saved = clone(game.state);
+  saved.buildingLayout = movedLayout(saved.buildingLayout!, 'barn', barn);
+  assert.match(checkLayout(saved.buildingLayout, saved).error!, /vướng/);
+  const before = clone(saved),
+    opened = new FarmGame(catalog, saved).state;
+  assert.deepEqual(saved, before, 'the stored farm is not edited in place');
+  assert.deepEqual(Object.keys(opened.buildingLayout!.positions).sort(), ['bakery-2', 'barn']);
+  assert.deepEqual(opened.buildingLayout!.positions.barn, barn);
+  assert.equal(checkLayout(opened.buildingLayout!, opened).error, null);
+  assert.deepEqual({ ...opened, buildingLayout: null }, { ...saved, buildingLayout: null });
+  saved.buildingLayout.positions['farm-house'] = { ...barn };
+  assert.throws(() => new FarmGame(catalog, saved), /vướng/);
+});
+
 test('placement cache includes ownership and still rejects collisions between constructed buildings', () => {
   const g = new FarmGame(catalog),
     id = 'grill-1',
@@ -373,7 +394,10 @@ test('placement cache includes ownership and still rejects collisions between co
   constructed.buildingLayout = layout;
   constructed.machines.push({ id: 3, type: type.id, buildingId: id, capacity: 1, job: null, waiting: [], tray: [] });
   assert.match(checkLayout(layout, constructed).error!, /vướng/);
-  assert.throws(() => new FarmGame(catalog, constructed), /vướng/);
+  const opened = new FarmGame(catalog, constructed).state;
+  assert.deepEqual(opened.buildingLayout!.positions.barn, buildingPosition(id), 'the place the player chose is kept');
+  assert.notDeepEqual(buildingPosition(id, opened.buildingLayout), buildingPosition(id));
+  assert.equal(checkLayout(opened.buildingLayout!, opened).error, null);
   assert.equal(
     checkLayout(layout, g.state).error,
     null,

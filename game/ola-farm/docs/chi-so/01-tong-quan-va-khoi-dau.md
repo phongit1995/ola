@@ -39,7 +39,7 @@ Level không lưu riêng mà tính lại từ tổng EXP mỗi lần, xem [02](0
 | Con mỗi chuồng | 5 | tối đa 40 con trên cả trang trại |
 | Hàng chờ mỗi nhà máy | 5 | tính cả việc đang làm; khởi đầu 1 |
 | Khay nhận mỗi nhà máy | 5 | khay đầy thì máy dừng |
-| Level | 99 |  |
+| Level | 68 | level cuối mở Ruộng 40 |
 | Kho | không giới hạn | không có nâng cấp kho |
 
 Mỗi nhà máy và chuồng chiếm bề ngang bằng **4 ô ruộng** trên bản đồ; muốn xây phải còn chỗ trống, nếu không phải dời công trình khác trước.

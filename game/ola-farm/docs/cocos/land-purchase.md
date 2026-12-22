@@ -7,7 +7,7 @@ Game bắt đầu với **6 ô được cấp sẵn**, mua thêm tuần tự đ�
 ## Luật hiện hành
 
 - Level 1 được cấp sẵn ô 1–6, đất cấp 1, chưa trồng cây.
-- Các level **2, 4, 6, …, 68** lần lượt cho phép mua ô 7–40. Level lẻ không thêm ô được phép mua.
+- Các level **2, 4, 6, …, 68** lần lượt cho phép mua ô 7–40. Level lẻ không thêm ô được phép mua mà mở nội dung khác.
 - Đạt level chỉ mở quyền mua; vẫn phải trả đủ xu. Ô chưa mua được giữ lại để mua sau, không mất khi lên level.
 - Mỗi giao dịch chỉ mở một ô. Đất đã mua được giữ vĩnh viễn, không thu phí duy trì.
 - Map chỉ hiện những ô đã sở hữu và một ô xanh kế tiếp, dùng prefab `Soil0` hiện có. Chạm ô xanh mở `LandPurchase.prefab`: icon khóa và level yêu cầu khi chưa đủ cấp; icon xu, giá mua và nút mua khi đủ cấp. Thiếu xu thì nút mua bị vô hiệu hóa; mua thành công ô đổi thành đất trồng `Soil1` và hiện ô xanh tiếp theo.

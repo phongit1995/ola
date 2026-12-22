@@ -11,7 +11,7 @@ Cả tám xưởng dùng chung `FactoryPanel`/`FactoryBody`/`FactoryQueueSlot`; 
 | Công trình | Thao tác |
 | --- | --- |
 | Lò bánh, xưởng sữa, máy thức ăn | Phải mua trong Shop; máy thức ăn/lò bánh/xưởng sữa lần đầu mở ở level 1/5/10, rồi chạm máy đã xây để sản xuất |
-| Bếp nướng, máy đường, lò ngô, lò pie, bàn đan | Shop hiện 0/2, 1/2 hoặc 2/2; nhà thứ hai cần level 12–54 tùy loại. Mua xong xuất hiện trên map, chạm để sản xuất đúng nhà |
+| Bếp nướng, máy đường, lò ngô, lò pie, bàn đan | Shop hiện 0/2, 1/2 hoặc 2/2; nhà thứ hai cần level 12–57 tùy loại. Mua xong xuất hiện trên map, chạm để sản xuất đúng nhà |
 | Nhà kho | Mở tab nguyên liệu/thành phẩm; chọn món và số lượng bán |
 | Nhà ở | Menu/cài đặt; lúc mở chặn thao tác trên map nhưng không dừng đồng hồ; đóng trả lại trạng thái trước đó |
 | Chuồng gà/bò/heo/cừu | Chạm chuồng đã xây mở thẳng popup của chuồng đó, có mua ô/con, cho ăn, tăng tốc và nhận sản phẩm |
@@ -66,7 +66,7 @@ Chuồng dùng cùng khung/header này, tiêu đề ghi đúng **Chuồng gà 1/
 
 Giá ghi trên ô khóa đã gồm phí mở ô và một con vật; chỉ ô kế tiếp được mở. Bấm lặp cùng ô không mua sang ô khác. Con vật có `slot` cố định trong bản lưu; bán một con để lại ô trống, mua lại vào ô đó không trả phí mở lần nữa. Bản lưu cũ giữ nguyên các ô đã mua, con vật và timer, gán slot theo thứ tự cũ và giữ bản gốc dự phòng. Chuồng chưa mở hiển thị prefab sân, điều kiện và tổng giá xây kèm con đầu tiên.
 
-Ô khóa của chuồng chưa đủ cấp hiện **Level N ngay trên nút mở ô**, nút bị khóa và ẩn icon xu. Đạt cấp mới hiện **số giá + icon xu**; vẫn phải mở ô theo thứ tự và đủ xu. Ổ khóa 40×45 CSS px ở bố cục thường hoặc 32×36 khi thấp. Mặc định ô 2–5 của gà cần level 5/10/15/20, bò dùng level 2/3/4/5; chưa đủ thì hiện `Level N` và khóa mua. Lợn/cừu chưa khóa level theo ô. Trong xưởng, giá hàng đợi cũng dùng số + xu nhưng ổ khóa nhỏ hơn. Giá/level mọi ô chuồng và máy lấy từ [economy.json](../../assets/farm/bundles/farm-town/economy.json); ô máy thiếu level hiện `Lv N` và không mua được. Các mốc ô này độc lập với level 12–54 tùy loại để xây nhà thứ hai.
+Ô khóa của chuồng chưa đủ cấp hiện **Level N ngay trên nút mở ô**, nút bị khóa và ẩn icon xu. Đạt cấp mới hiện **số giá + icon xu**; vẫn phải mở ô theo thứ tự và đủ xu. Ổ khóa 40×45 CSS px ở bố cục thường hoặc 32×36 khi thấp. Mặc định ô 2–5 của gà cần level 3/9/15/20, bò dùng level 2/3/4/5; chưa đủ thì hiện `Level N` và khóa mua. Ô 4–5 của cừu cần level 51/65; heo không khóa level theo ô. Trong xưởng, giá hàng đợi cũng dùng số + xu nhưng ổ khóa nhỏ hơn. Giá/level mọi ô chuồng và máy lấy từ [economy.json](../../assets/farm/bundles/farm-town/economy.json); ô máy thiếu level hiện `Lv N` và không mua được. Các mốc ô này độc lập với level 12–57 tùy loại để xây nhà thứ hai.
 
 ## Mã nguồn và kiểm tra
 

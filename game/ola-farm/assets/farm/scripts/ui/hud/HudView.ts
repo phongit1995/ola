@@ -140,12 +140,13 @@ export class HudView extends Component {
 
   refresh(session: GameSession): void {
     const s = session.game.state,
-      p = session.game.progress;
+      p = session.game.progress,
+      last = p.level >= (session.game.catalog.economy?.experience.curve.maxLevel ?? Infinity);
     this.coins.string = format(s.coins);
     this.diamonds.string = format(s.diamonds);
     this.level.string = String(p.level);
-    this.xp.string = `${format(p.current)}/${format(p.need)}`;
-    this.fillXp(p.current / p.need);
+    this.xp.string = last ? t('hud.maxLevel') : `${format(p.current)}/${format(p.need)}`;
+    this.fillXp(last ? 1 : p.current / p.need);
     this.stock.string = t('hud.stock', { count: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)) });
   }
 

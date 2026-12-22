@@ -141,6 +141,7 @@ export const STRINGS_VI = {
   'hint.sell': 'Hết xu, vào Kho bán nông sản',
   'hint.trayFull': '{machine} đầy khay, chạm để nhận',
   'hud.factory': 'Nhà máy',
+  'hud.maxLevel': 'Tối đa',
   'hud.shop': 'Shop',
   'hud.stock': 'Kho {count}',
   'industry.build': 'Xây · {coins} xu',

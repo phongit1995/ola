@@ -60,10 +60,10 @@ test('crop unlocks use exact levels in core; failed or repeated attempts cannot 
     [10, 1, 900, 30, 14, 3],
     [11, 4, 2700, 45, 23, 5],
     [1010, 7, 7200, 65, 35, 8],
-    [1128, 10, 14400, 90, 52, 12],
+    [1128, 11, 14400, 90, 52, 12],
     [4, 14, 21600, 120, 76, 16],
     [1129, 18, 28800, 160, 104, 20],
-    [3, 24, 43200, 220, 150, 26],
+    [3, 23, 43200, 220, 150, 26],
   ];
   for (const [id, level, duration, price, sale, xp] of expected) {
     const g = new FarmGame(catalog),

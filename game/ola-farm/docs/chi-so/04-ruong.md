@@ -5,7 +5,7 @@
 ## Luật
 
 - 6 ruộng mở sẵn ở level 1. 34 ruộng còn lại mua lần lượt, **mỗi lần một ô, đúng thứ tự** từ Ruộng 7 đến Ruộng 40.
-- Level 2, 4, 6, …, 68 (các level chẵn) mỗi level mở quyền mua thêm 1 ô. Level lẻ không thêm ô.
+- Level 2, 4, 6, …, 68 (các level chẵn) mỗi level mở quyền mua thêm 1 ô. Level lẻ không thêm ô ruộng mà mở cây, món, công trình hoặc ô mới (xem [02](02-exp-level-mo-khoa.md#lịch-mở-khóa-theo-level)).
 - Đạt level chỉ mở quyền mua; ô chưa mua giữ lại để mua sau.
 - Bản đồ chỉ hiện ruộng đã có và **một ô xanh kế tiếp**; chạm ô xanh để xem level yêu cầu hoặc giá.
 - Đất mua xong giữ vĩnh viễn, không có phí duy trì. Mọi ô ở cấp đất 1.

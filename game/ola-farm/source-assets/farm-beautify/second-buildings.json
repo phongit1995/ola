@@ -5,8 +5,8 @@
       "source": "pen:12",
       "node": "Cell50",
       "position": {
-        "x": 648,
-        "y": -144
+        "x": 828,
+        "y": -162
       }
     },
     {
@@ -14,8 +14,8 @@
       "source": "pen:13",
       "node": "Cell51",
       "position": {
-        "x": -540,
-        "y": 828
+        "x": -576,
+        "y": 936
       }
     },
     {
@@ -23,8 +23,8 @@
       "source": "pen:14",
       "node": "Cell52",
       "position": {
-        "x": 288,
-        "y": 1224
+        "x": 144,
+        "y": 1260
       }
     },
     {
@@ -32,8 +32,8 @@
       "source": "pen:15",
       "node": "Cell53",
       "position": {
-        "x": 1008,
-        "y": 936
+        "x": 900,
+        "y": 1026
       }
     },
     {
@@ -41,8 +41,8 @@
       "source": "feed-1",
       "node": "feed-2",
       "position": {
-        "x": 2448,
-        "y": -54
+        "x": 2592,
+        "y": 324
       }
     },
     {
@@ -50,8 +50,8 @@
       "source": "bakery-1",
       "node": "bakery-2",
       "position": {
-        "x": 180,
-        "y": -1872
+        "x": 324,
+        "y": -1962
       }
     },
     {
@@ -60,7 +60,7 @@
       "node": "dairy-2",
       "position": {
         "x": -1476,
-        "y": 144
+        "y": -1062
       }
     },
     {
@@ -68,8 +68,8 @@
       "source": "grill-1",
       "node": "grill-2",
       "position": {
-        "x": 1332,
-        "y": -594
+        "x": 2088,
+        "y": -1116
       }
     },
     {
@@ -77,8 +77,8 @@
       "source": "industry-sugar_processor",
       "node": "industry-sugar_processor-2",
       "position": {
-        "x": 2700,
-        "y": -774
+        "x": 3816,
+        "y": -216
       }
     },
     {
@@ -86,8 +86,8 @@
       "source": "industry-popcorn_factory",
       "node": "industry-popcorn_factory-2",
       "position": {
-        "x": -2088,
-        "y": -756
+        "x": -3132,
+        "y": -270
       }
     },
     {
@@ -95,8 +95,8 @@
       "source": "industry-pie_bakery",
       "node": "industry-pie_bakery-2",
       "position": {
-        "x": 1548,
-        "y": 720
+        "x": 1692,
+        "y": 918
       }
     },
     {
@@ -105,7 +105,7 @@
       "node": "industry-loom-2",
       "position": {
         "x": -1512,
-        "y": -1008
+        "y": 324
       }
     }
   ]

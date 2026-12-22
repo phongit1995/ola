@@ -45,7 +45,7 @@ function memory(state?: FarmState) {
 function readyToBuild() {
   const game = new FarmGame(catalog);
   game.state.coins = 1000000;
-  game.state.xp = xpFor(54);
+  game.state.xp = xpFor(catalog.economy!.experience.curve.maxLevel);
   game.state.husbandry = {
     version: 1,
     feedReceived: true,
@@ -82,25 +82,25 @@ test('new farms start with no production buildings and use the approved construc
   assert.deepEqual(
     Object.fromEntries(catalog.machineTypes!.map(type => [type.key, type.buildSites!.map(site => site.requiredLevel)])),
     {
-      feedmill: [1, 12],
-      bakery: [5, 18],
-      milk_factory: [10, 24],
-      grill: [15, 30],
-      sugar_processor: [20, 36],
-      popcorn_factory: [25, 42],
-      pie_bakery: [30, 48],
-      loom: [35, 54],
+      feedmill: [1, 13],
+      bakery: [5, 19],
+      milk_factory: [10, 27],
+      grill: [15, 31],
+      sugar_processor: [20, 37],
+      popcorn_factory: [25, 43],
+      pie_bakery: [29, 49],
+      loom: [35, 57],
     }
   );
   assert.deepEqual(Object.fromEntries(catalog.residentPens!.map(site => [penBuildingId(site), site.requiredLevel])), {
     'pen:12': 1,
     'pen:13': 10,
-    'pen:14': 15,
-    'pen:15': 35,
+    'pen:14': 16,
+    'pen:15': 34,
     'pen:50': 12,
     'pen:51': 24,
     'pen:52': 30,
-    'pen:53': 54,
+    'pen:53': 55,
   });
   for (const type of catalog.machineTypes!)
     for (const site of type.buildSites!) {
@@ -369,7 +369,7 @@ test('recipes unlock no earlier than their first building and every source neede
   assert.equal(game.farm(10)!.requiredLevel, 1, 'corn is available for the starter chicken-feed recipe');
   assert.deepEqual(
     [24, 25, 105003, 105004].map(id => game.product(id)!.requiredLevel),
-    [1, 10, 15, 35]
+    [1, 10, 16, 34]
   );
   const sourceLevels = (key: string): number[] => [
     ...catalog.farm.filter(crop => cropItemKey(crop) === key).map(crop => crop.requiredLevel ?? 1),

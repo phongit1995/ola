@@ -42,7 +42,7 @@ function memory(state: FarmState) {
   return { data, saver };
 }
 
-test('only chicken pens and feed-mill queues use the wider starter slot levels', () => {
+test('early houses open their slots with the building; late ones keep some for the last levels', () => {
   assert.deepEqual(
     catalog.economy!.animals.layer.slots.map(slot => slot.requiredLevel),
     chickenLevels
@@ -55,17 +55,24 @@ test('only chicken pens and feed-mill queues use the wider starter slot levels',
     catalog.economy!.animals['dairy-cow'].slots.map(slot => slot.requiredLevel),
     [2, 3, 4, 5]
   );
-  for (const species of ['pig', 'sheep'])
+  for (const [species, expected] of Object.entries({ pig: [1, 1, 1, 1], sheep: [1, 1, 51, 65] }))
     assert.deepEqual(
       catalog.economy!.animals[species].slots.map(slot => slot.requiredLevel),
-      [1, 1, 1, 1]
+      expected
     );
-  for (const type of catalog.machineTypes!.filter(type => type.key !== 'feedmill')) {
+  for (const [machine, expected] of Object.entries({
+    bakery: [1, 1, 1, 1],
+    milk_factory: [1, 1, 1, 1],
+    grill: [1, 1, 1, 1],
+    sugar_processor: [1, 1, 39, 59],
+    popcorn_factory: [1, 1, 41, 61],
+    pie_bakery: [1, 1, 47, 63],
+    loom: [1, 45, 53, 67],
+  }))
     assert.deepEqual(
-      catalog.economy!.machines[type.key].queueSlots.map(slot => slot.requiredLevel),
-      [1, 1, 1, 1]
+      catalog.economy!.machines[machine].queueSlots.map(slot => slot.requiredLevel),
+      expected
     );
-  }
 });
 
 for (const plot of [12, 50]) {

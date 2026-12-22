@@ -7,7 +7,8 @@ import { legacyCatalog } from './legacy/LegacyCatalog';
 import { assertPreviousFarmState } from './legacy/PreviousFarmValidation';
 import { cropItemKey, recipeInputs, recipeKey, recipeOutputs } from './FarmCatalog';
 import { assertFarmState } from './FarmValidation';
-import { migrateBuildingLayout, migrateEnlargedPenLayout } from './BuildingPlacement';
+import { clearDefaultSites, migrateBuildingLayout, migrateEnlargedPenLayout } from './BuildingPlacement';
+import { EMPTY_LAYOUT } from './constants/PlacementDefaults';
 import { additionalPenPlots, freshLegacyFarm, freshSimpleFarm } from './FreshFarm';
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -63,8 +64,15 @@ function upgradeSimpleFarm(source: unknown, catalog: FarmCatalog): FarmState {
         return clone(source);
     }
   }
-  assertFarmState(source, catalog);
-  return clone(source);
+  const current = isRecord(source) && source.version === 7 ? withClearSites(source as FarmState, catalog) : source;
+  assertFarmState(current, catalog);
+  return clone(current);
+}
+
+/** Everything but the layout must already be valid, so only a site moved by an update is ever repaired. */
+function withClearSites(source: FarmState, catalog: FarmCatalog): FarmState {
+  assertFarmState({ ...source, buildingLayout: EMPTY_LAYOUT }, catalog);
+  return { ...source, buildingLayout: clearDefaultSites(source.buildingLayout!, source) };
 }
 
 /** Older saves did not count each animal output. Established feed makers receive equivalent pen access. */

@@ -30,7 +30,7 @@ EXP của trồng trọt, chăn nuôi và nhà máy được cộng khi **nhận
 
 ## Thưởng khi lên level
 
-- Mỗi level mới được **+2 kim cương** (`experience.levelUpDiamonds`). Tới level 68 là 134 kim cương, tới level 99 là 196.
+- Mỗi level mới được **+2 kim cương** (`experience.levelUpDiamonds`). Tới level 68 (tối đa) là 134 kim cương.
 - Mỗi level chỉ thưởng một lần: bản lưu nhớ level cao nhất đã thưởng (`rewardedLevel`). Bản lưu có từ trước đợt 25/09/2026 không được trả bù cho các level đã qua; nếu sau này đổi đường level làm level tụt xuống thì lên lại các level đó không được thưởng lần nữa.
 - Thông báo sau thao tác cho EXP có thêm "Lên level X · +2 kim cương"; một thao tác vượt nhiều level thì cộng đủ cho từng level.
 - Đặt `levelUpDiamonds` bằng 0 để tắt thưởng.
@@ -39,8 +39,10 @@ EXP của trồng trọt, chăn nuôi và nhà máy được cộng khi **nhận
 
 ```text
 EXP để lên từ level L sang L + 1 = 15 + 12 × (L − 1) + 80 × max(0, L − 10)²
-Level tối đa: 99
+Level tối đa: 68
 ```
+
+Tới level tối đa, thanh EXP trên màn hình đầy và ghi "Tối đa".
 
 Đến level 10 mỗi level chỉ cần thêm 12 EXP so với level trước; từ level 11 cộng thêm phần bình phương (80 × (L − 10)²) nên càng về sau càng dốc. Cấu hình ở `experience.curve` trong economy.json.
 
@@ -58,23 +60,23 @@ Level tối đa: 99
 | Level 54 | 2.212.051 |
 | Level 60 | 3.255.417 |
 | Level 68 | 5.096.737 |
-| Level 80 | 8.989.757 |
-| Level 99 | 18.542.026 |
 
 ## Nhịp chơi ước tính
 
 Đường level và giá đất được chọn để người chơi đều tay mua hết trang trại trong khoảng 3–4 năm. Số dưới đây lấy từ mô phỏng chạy đúng code game (`FarmGame`) với cấu hình hiện tại: người chơi giả tự trồng, cho ăn, chế biến, bán và mua dần, không dùng kim cương, không nghỉ ngày nào. Mỗi lần vào 10 phút, riêng lần đầu 30 phút. Người chơi giả chơi hợp lý nhưng không tối ưu: người chơi giỏi sẽ nhanh hơn, người hay bỏ ngày sẽ chậm hơn. Đây là kết quả mô phỏng ngày 25/09/2026, trước khi có EXP xây dựng (thêm ngày 26/09 làm level 10 sớm hơn 0,5–1 ngày, các mốc sau gần như không đổi; xem [12](12-diem-can-chot.md#đã-chốt-đợt-26092026)); công cụ mô phỏng chưa nằm trong repo, nên khi đổi đường level, giá đất, EXP hay thời gian thì các số này phải chạy lại mới đúng.
 
+Đợt chia lại level 22/12/2026 không đổi đường EXP, giá đất hay giá nhà nên bảng này vẫn dùng được. Kiểm bằng một người chơi giả khác, chạy cả cấu hình cũ và mới: vào 3 lần/ngày thì tới level 68 sau 1.728 ngày (cũ) và 1.691 ngày (mới); vào 6 lần/ngày thì mua hết sau 3,64 năm (cũ) và 3,68 năm (mới).
+
 | Mốc | Nhà, chuồng, ruộng mới | Nhẹ: 3 lần/ngày (7h, 12h, 20h) | Đều: 6 lần/ngày (7h–22h) | Cày: mỗi giờ từ 7h đến 23h |
 | --- | --- | ---: | ---: | ---: |
 | Level cuối ngày đầu |  | L5 | L7 | L12 |
 | Level 10 | Xưởng sữa 1, Chuồng bò 1, Ruộng 11 | 3,3 ngày | 1,7 ngày | 0,7 ngày |
-| Level 15 | Bếp nướng 1, Chuồng heo 1 (cần mốc Chăn nuôi) | 8,8 ngày | 4,9 ngày | 2,5 ngày |
+| Level 15 | Bếp nướng 1 | 8,8 ngày | 4,9 ngày | 2,5 ngày |
 | Level 20 | Máy chế biến đường 1, Ruộng 16 | 26 ngày | 17 ngày | 8,8 ngày |
 | Level 25 | Lò ngô 1 | 62 ngày | 41 ngày | 22 ngày |
-| Level 30 | Bếp nướng 2, Tiệm bánh pie 1, Chuồng heo 2 (cần mốc Chăn nuôi), Ruộng 21 | 130 ngày | 81 ngày | 44 ngày |
-| Level 35 | Bàn đan 1 (cần mốc Thủ công), Chuồng cừu 1 (cần mốc Thủ công) | 222 ngày | 138 ngày | 77 ngày |
-| Level 54 | Bàn đan 2 (cần mốc Thủ công), Chuồng cừu 2 (cần mốc Thủ công), Ruộng 33 | 2,1 năm | 1,4 năm | 318 ngày |
+| Level 30 | Chuồng heo 2 (cần mốc Chăn nuôi), Ruộng 21 | 130 ngày | 81 ngày | 44 ngày |
+| Level 35 | Bàn đan 1 (cần mốc Thủ công) | 222 ngày | 138 ngày | 77 ngày |
+| Level 54 | Ruộng 33 | 2,1 năm | 1,4 năm | 318 ngày |
 | Level 68 | Ruộng 40 | 4 năm | 2,8 năm | 1,7 năm |
 | **Mua hết** | 40 ruộng, 16 nhà máy, 8 chuồng, 40 con | **4,1 năm** | **2,9 năm** | **2 năm** |
 | Xu còn lại lúc mua hết |  | 19.810 | 25.284 | 25.835 |
@@ -88,7 +90,7 @@ Người chơi nhẹ theo từng năm (khoảng khô = số ngày dài nhất kh
 | Năm 3 | 9 | 45,8 |
 | Năm 4 | 7 | 58,5 |
 
-## Bảng đầy đủ 99 level
+## Bảng đầy đủ 68 level
 
 | Level | EXP để lên level tiếp | Tổng EXP cần để đạt level này |
 | --- | ---: | ---: |
@@ -159,40 +161,11 @@ Người chơi nhẹ theo từng năm (khoảng khô = số ngày dài nhất kh
 | 65 | 242.783 | 4.341.552 |
 | 66 | 251.675 | 4.584.335 |
 | 67 | 260.727 | 4.836.010 |
-| 68 | 269.939 | 5.096.737 |
-| 69 | 279.311 | 5.366.676 |
-| 70 | 288.843 | 5.645.987 |
-| 71 | 298.535 | 5.934.830 |
-| 72 | 308.387 | 6.233.365 |
-| 73 | 318.399 | 6.541.752 |
-| 74 | 328.571 | 6.860.151 |
-| 75 | 338.903 | 7.188.722 |
-| 76 | 349.395 | 7.527.625 |
-| 77 | 360.047 | 7.877.020 |
-| 78 | 370.859 | 8.237.067 |
-| 79 | 381.831 | 8.607.926 |
-| 80 | 392.963 | 8.989.757 |
-| 81 | 404.255 | 9.382.720 |
-| 82 | 415.707 | 9.786.975 |
-| 83 | 427.319 | 10.202.682 |
-| 84 | 439.091 | 10.630.001 |
-| 85 | 451.023 | 11.069.092 |
-| 86 | 463.115 | 11.520.115 |
-| 87 | 475.367 | 11.983.230 |
-| 88 | 487.779 | 12.458.597 |
-| 89 | 500.351 | 12.946.376 |
-| 90 | 513.083 | 13.446.727 |
-| 91 | 525.975 | 13.959.810 |
-| 92 | 539.027 | 14.485.785 |
-| 93 | 552.239 | 15.024.812 |
-| 94 | 565.611 | 15.577.051 |
-| 95 | 579.143 | 16.142.662 |
-| 96 | 592.835 | 16.721.805 |
-| 97 | 606.687 | 17.314.640 |
-| 98 | 620.699 | 17.921.327 |
-| 99 | — (level tối đa) | 18.542.026 |
+| 68 | — (level tối đa) | 5.096.737 |
 
 ## Lịch mở khóa theo level
+
+**Level nào từ 1 đến 68 cũng mở ít nhất một thứ** (chia lại ngày 22/12/2026): level chẵn mở thêm một ruộng, level lẻ mở cây, món, công trình hoặc ô mới. Trước đó 26 level lẻ không mở gì. `tests/level-unlocks.test.ts` báo lỗi nếu có level trống hoặc level cuối không phải level tối đa.
 
 Chỉ liệt kê những level có thứ mới. Level ghi ở đây là level **thực tế** người chơi dùng được: ô chuồng và ô hàng chờ không thể mở trước khi có chuồng/nhà tương ứng, nên lấy level lớn hơn giữa level của ô và level của chuồng/nhà.
 
@@ -207,41 +180,67 @@ Chỉ liệt kê những level có thứ mới. Level ghi ở đây là level **
 | 7 | 270 | **Cây:** Củ cải đường |
 | 8 | 357 | **Ruộng:** Ruộng 10 |
 | 9 | 456 | **Ô chuồng:** Chuồng gà 1: ô 3 |
-| 10 | 567 | **Cây:** Khoai tây · **Công thức:** Thức ăn bò, Bơ, Phô mai, Kem sữa · **Nhà máy:** Xưởng sữa 1 · **Chuồng:** Chuồng bò 1 · **Ô chuồng:** Chuồng bò 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 3, Xưởng sữa 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 11 |
-| 12 | 905 | **Nhà máy:** Máy thức ăn 2 · **Chuồng:** Chuồng gà 2 · **Ô chuồng:** Chuồng gà 2: ô 2, 3 · **Ô hàng chờ:** Máy thức ăn 2: ô 2, 3 · **Ruộng:** Ruộng 12 |
+| 10 | 567 | **Công thức:** Thức ăn bò, Bơ, Phô mai, Kem sữa · **Nhà máy:** Xưởng sữa 1 · **Chuồng:** Chuồng bò 1 · **Ô chuồng:** Chuồng bò 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 3, Xưởng sữa 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 11 |
+| 11 | 690 | **Cây:** Khoai tây |
+| 12 | 905 | **Chuồng:** Chuồng gà 2 · **Ô chuồng:** Chuồng gà 2: ô 2, 3 · **Ruộng:** Ruộng 12 |
+| 13 | 1.372 | **Nhà máy:** Máy thức ăn 2 · **Ô hàng chờ:** Máy thức ăn 2: ô 2, 3 |
 | 14 | 2.251 | **Cây:** Dâu tây · **Công thức:** Bánh dâu, Sữa chua dâu tây · **Ruộng:** Ruộng 13 |
-| 15 | 3.702 | **Công thức:** Cám heo (cần mốc Chăn nuôi), Khoai tây chiên, Bánh mì nướng, Burger (cần mốc Chăn nuôi) · **Nhà máy:** Bếp nướng 1 · **Chuồng:** Chuồng heo 1 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng gà 1: ô 4, Chuồng gà 2: ô 4, Chuồng heo 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 4, Máy thức ăn 2: ô 4, Bếp nướng 1: ô 2, 3, 4, 5 |
-| 16 | 5.885 | **Ruộng:** Ruộng 14 |
-| 18 | 13.087 | **Cây:** Bí ngô · **Nhà máy:** Lò bánh 2 · **Ô hàng chờ:** Lò bánh 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 15 |
-| 20 | 25.137 | **Công thức:** Bánh quế (waffle), Đường trắng · **Nhà máy:** Máy chế biến đường 1 · **Ô chuồng:** Chuồng gà 1: ô 5, Chuồng gà 2: ô 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 5, Máy thức ăn 2: ô 5, Máy chế biến đường 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 16 |
+| 15 | 3.702 | **Công thức:** Khoai tây chiên, Bánh mì nướng · **Nhà máy:** Bếp nướng 1 · **Ô chuồng:** Chuồng gà 1: ô 4, Chuồng gà 2: ô 4 · **Ô hàng chờ:** Máy thức ăn 1: ô 4, Máy thức ăn 2: ô 4, Bếp nướng 1: ô 2, 3, 4, 5 |
+| 16 | 5.885 | **Công thức:** Cám heo (cần mốc Chăn nuôi) · **Chuồng:** Chuồng heo 1 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 14 |
+| 17 | 8.960 | **Công thức:** Burger (cần mốc Chăn nuôi) |
+| 18 | 13.087 | **Cây:** Bí ngô · **Ruộng:** Ruộng 15 |
+| 19 | 18.426 | **Nhà máy:** Lò bánh 2 · **Ô hàng chờ:** Lò bánh 2: ô 2, 3, 4, 5 |
+| 20 | 25.137 | **Công thức:** Đường trắng · **Nhà máy:** Máy chế biến đường 1 · **Ô chuồng:** Chuồng gà 1: ô 5, Chuồng gà 2: ô 5 · **Ô hàng chờ:** Máy thức ăn 1: ô 5, Máy thức ăn 2: ô 5, Máy chế biến đường 1: ô 2, 3 · **Ruộng:** Ruộng 16 |
+| 21 | 33.380 | **Công thức:** Bánh quế (waffle) |
 | 22 | 43.315 | **Ruộng:** Ruộng 17 |
-| 24 | 68.901 | **Cây:** Nho · **Công thức:** Bánh nho · **Nhà máy:** Xưởng sữa 2 · **Chuồng:** Chuồng bò 2 · **Ô chuồng:** Chuồng bò 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Xưởng sữa 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 18 |
-| 25 | 84.872 | **Công thức:** Bỏng ngô, Ngũ cốc ngô · **Nhà máy:** Lò ngô 1 · **Ô hàng chờ:** Lò ngô 1: ô 2, 3, 4, 5 |
-| 26 | 103.175 | **Ruộng:** Ruộng 19 |
+| 23 | 55.102 | **Cây:** Nho · **Công thức:** Bánh nho |
+| 24 | 68.901 | **Chuồng:** Chuồng bò 2 · **Ô chuồng:** Chuồng bò 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 18 |
+| 25 | 84.872 | **Công thức:** Bỏng ngô · **Nhà máy:** Lò ngô 1 · **Ô hàng chờ:** Lò ngô 1: ô 2, 3 |
+| 26 | 103.175 | **Công thức:** Ngũ cốc ngô · **Ruộng:** Ruộng 19 |
+| 27 | 123.970 | **Nhà máy:** Xưởng sữa 2 · **Ô hàng chờ:** Xưởng sữa 2: ô 2, 3, 4, 5 |
 | 28 | 147.417 | **Ruộng:** Ruộng 20 |
-| 30 | 202.907 | **Công thức:** Bánh bắp cải, Pie khoai thịt (cần mốc Chăn nuôi), Bánh bí ngô · **Nhà máy:** Bếp nướng 2, Tiệm bánh pie 1 · **Chuồng:** Chuồng heo 2 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bếp nướng 2: ô 2, 3, 4, 5, Tiệm bánh pie 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 21 |
+| 29 | 173.676 | **Công thức:** Bánh bắp cải, Bánh bí ngô · **Nhà máy:** Tiệm bánh pie 1 · **Ô hàng chờ:** Tiệm bánh pie 1: ô 2, 3 |
+| 30 | 202.907 | **Chuồng:** Chuồng heo 2 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 21 |
+| 31 | 235.270 | **Nhà máy:** Bếp nướng 2 · **Ô hàng chờ:** Bếp nướng 2: ô 2, 3, 4, 5 |
 | 32 | 270.925 | **Ruộng:** Ruộng 22 |
-| 34 | 352.751 | **Ruộng:** Ruộng 23 |
-| 35 | 399.242 | **Công thức:** Cám cừu (cần mốc Thủ công), Áo len (cần mốc Thủ công) · **Nhà máy:** Bàn đan 1 (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 1 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 1: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bàn đan 1: ô 2, 3, 4, 5 |
-| 36 | 449.665 | **Nhà máy:** Máy chế biến đường 2 · **Ô hàng chờ:** Máy chế biến đường 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 24 |
+| 33 | 310.032 | **Công thức:** Pie khoai thịt (cần mốc Chăn nuôi) |
+| 34 | 352.751 | **Công thức:** Cám cừu (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 1 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 1: ô 2, 3 · **Ruộng:** Ruộng 23 |
+| 35 | 399.242 | **Công thức:** Áo len (cần mốc Thủ công) · **Nhà máy:** Bàn đan 1 (cần mốc Thủ công) · **Ô hàng chờ:** Bàn đan 1: ô 2 |
+| 36 | 449.665 | **Ruộng:** Ruộng 24 |
+| 37 | 504.180 | **Nhà máy:** Máy chế biến đường 2 · **Ô hàng chờ:** Máy chế biến đường 2: ô 2, 3 |
 | 38 | 562.947 | **Ruộng:** Ruộng 25 |
+| 39 | 626.126 | **Ô hàng chờ:** Máy chế biến đường 1: ô 4, Máy chế biến đường 2: ô 4 |
 | 40 | 693.877 | **Ruộng:** Ruộng 26 |
-| 42 | 843.735 | **Nhà máy:** Lò ngô 2 · **Ô hàng chờ:** Lò ngô 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 27 |
+| 41 | 766.360 | **Ô hàng chờ:** Lò ngô 1: ô 4 |
+| 42 | 843.735 | **Ruộng:** Ruộng 27 |
+| 43 | 926.162 | **Nhà máy:** Lò ngô 2 · **Ô hàng chờ:** Lò ngô 2: ô 2, 3, 4 |
 | 44 | 1.013.801 | **Ruộng:** Ruộng 28 |
+| 45 | 1.106.812 | **Ô hàng chờ:** Bàn đan 1: ô 3 |
 | 46 | 1.205.355 | **Ruộng:** Ruộng 29 |
-| 48 | 1.419.677 | **Nhà máy:** Tiệm bánh pie 2 · **Ô hàng chờ:** Tiệm bánh pie 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 30 |
+| 47 | 1.309.590 | **Ô hàng chờ:** Tiệm bánh pie 1: ô 4 |
+| 48 | 1.419.677 | **Ruộng:** Ruộng 30 |
+| 49 | 1.535.776 | **Nhà máy:** Tiệm bánh pie 2 · **Ô hàng chờ:** Tiệm bánh pie 2: ô 2, 3, 4 |
 | 50 | 1.658.047 | **Ruộng:** Ruộng 31 |
+| 51 | 1.786.650 | **Ô chuồng:** Chuồng cừu 1: ô 4 |
 | 52 | 1.921.745 | **Ruộng:** Ruộng 32 |
-| 54 | 2.212.051 | **Nhà máy:** Bàn đan 2 (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 2 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 2: ô 2, 3, 4, 5 · **Ô hàng chờ:** Bàn đan 2: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 33 |
+| 53 | 2.063.492 | **Ô hàng chờ:** Bàn đan 1: ô 4 |
+| 54 | 2.212.051 | **Ruộng:** Ruộng 33 |
+| 55 | 2.367.582 | **Chuồng:** Chuồng cừu 2 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 2: ô 2, 3, 4 |
 | 56 | 2.530.245 | **Ruộng:** Ruộng 34 |
+| 57 | 2.700.200 | **Nhà máy:** Bàn đan 2 (cần mốc Thủ công) · **Ô hàng chờ:** Bàn đan 2: ô 2, 3, 4 |
 | 58 | 2.877.607 | **Ruộng:** Ruộng 35 |
+| 59 | 3.062.626 | **Ô hàng chờ:** Máy chế biến đường 1: ô 5, Máy chế biến đường 2: ô 5 |
 | 60 | 3.255.417 | **Ruộng:** Ruộng 36 |
+| 61 | 3.456.140 | **Ô hàng chờ:** Lò ngô 1: ô 5, Lò ngô 2: ô 5 |
 | 62 | 3.664.955 | **Ruộng:** Ruộng 37 |
+| 63 | 3.882.022 | **Ô hàng chờ:** Tiệm bánh pie 1: ô 5, Tiệm bánh pie 2: ô 5 |
 | 64 | 4.107.501 | **Ruộng:** Ruộng 38 |
+| 65 | 4.341.552 | **Ô chuồng:** Chuồng cừu 1: ô 5, Chuồng cừu 2: ô 5 |
 | 66 | 4.584.335 | **Ruộng:** Ruộng 39 |
+| 67 | 4.836.010 | **Ô hàng chờ:** Bàn đan 1: ô 5, Bàn đan 2: ô 5 |
 | 68 | 5.096.737 | **Ruộng:** Ruộng 40 |
 
-Level cấu hình của ô chuồng bò (2/3/4/5), heo (1/1/1/1), cừu (1/1/1/1) không cao hơn level mở chuồng (bò 10, heo 15, cừu 35), nên thực tế các ô này mở cùng lúc với chuồng. Chỉ ô chuồng gà (3/9/15/20) có mốc level riêng.
+Level cấu hình của ô chuồng bò (2/3/4/5) và heo (1/1/1/1) không cao hơn level mở chuồng (bò 10, heo 16), nên các ô này mở cùng lúc với chuồng. Có mốc level riêng: ô chuồng gà 2–5 (3/9/15/20), ô chuồng cừu 4–5 (51/65), hàng chờ Máy thức ăn (5/10/15/20), ô 4–5 của Máy chế biến đường (39/59), Lò ngô (41/61), Tiệm bánh pie (47/63) và ô 3–5 của Bàn đan (45/53/67).
 
 ## Điều kiện nội dung (mốc Chăn nuôi và mốc Thủ công)
 

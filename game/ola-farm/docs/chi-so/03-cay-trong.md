@@ -10,10 +10,10 @@
 | Ngô | `farm40:corn` | 1 | 15 phút | 30 | 3 | 14 | 3 |
 | Bắp cải | `farm40:cabbage` | 4 | 45 phút | 45 | 3 | 23 | 5 |
 | Củ cải đường | `town:beet` | 7 | 2 giờ | 65 | 3 | 35 | 8 |
-| Khoai tây | `town:potato` | 10 | 4 giờ | 90 | 3 | 52 | 12 |
+| Khoai tây | `town:potato` | 11 | 4 giờ | 90 | 3 | 52 | 12 |
 | Dâu tây | `raw:4` | 14 | 6 giờ | 120 | 3 | 76 | 16 |
 | Bí ngô | `town:pumpkin` | 18 | 8 giờ | 160 | 3 | 104 | 20 |
-| Nho | `raw:3` | 24 | 12 giờ | 220 | 3 | 150 | 26 |
+| Nho | `raw:3` | 23 | 12 giờ | 220 | 3 | 150 | 26 |
 
 Sản lượng là của **đất cấp 1**, cấp duy nhất hiện có (xem bên dưới).
 
@@ -85,14 +85,14 @@ Gieo ở một lần ghé, thu ở lần ghé đầu tiên sau khi chín rồi g
 
 | Cây | Dùng làm nguyên liệu cho | Level sớm nhất có công thức dùng | Số level chỉ bán thô được |
 | --- | --- | ---: | ---: |
-| Lúa mì | Thức ăn gà (L1), Bánh mì (L5), Bánh dâu (L14), Bánh quế (waffle) (L20), Bánh nho (L24), Bánh bắp cải (L30), Pie khoai thịt (L30, mốc Chăn nuôi), Bánh bí ngô (L30) | L1 | 0 |
-| Ngô | Thức ăn gà (L1), Bánh mì ngô (L5), Thức ăn bò (L10), Bánh quế (waffle) (L20), Bỏng ngô (L25), Ngũ cốc ngô (L25) | L1 | 0 |
-| Bắp cải | Thức ăn bò (L10), Cám heo (L15, mốc Chăn nuôi), Bánh bắp cải (L30) | L10 | 6 (L4–L9) |
+| Lúa mì | Thức ăn gà (L1), Bánh mì (L5), Bánh dâu (L14), Bánh quế (waffle) (L21), Bánh nho (L23), Bánh bắp cải (L29), Bánh bí ngô (L29), Pie khoai thịt (L33, mốc Chăn nuôi) | L1 | 0 |
+| Ngô | Thức ăn gà (L1), Bánh mì ngô (L5), Thức ăn bò (L10), Bánh quế (waffle) (L21), Bỏng ngô (L25), Ngũ cốc ngô (L26) | L1 | 0 |
+| Bắp cải | Thức ăn bò (L10), Cám heo (L16, mốc Chăn nuôi), Bánh bắp cải (L29) | L10 | 6 (L4–L9) |
 | Củ cải đường | Đường trắng (L20) | L20 | 13 (L7–L19) |
-| Khoai tây | Khoai tây chiên (L15), Cám heo (L15, mốc Chăn nuôi), Pie khoai thịt (L30, mốc Chăn nuôi), Cám cừu (L35, mốc Thủ công) | L15 | 5 (L10–L14) |
+| Khoai tây | Khoai tây chiên (L15), Cám heo (L16, mốc Chăn nuôi), Pie khoai thịt (L33, mốc Chăn nuôi), Cám cừu (L34, mốc Thủ công) | L15 | 4 (L11–L14) |
 | Dâu tây | Bánh dâu (L14), Sữa chua dâu tây (L14) | L14 | 0 |
-| Bí ngô | Bánh bí ngô (L30), Cám cừu (L35, mốc Thủ công) | L30 | 12 (L18–L29) |
-| Nho | Bánh nho (L24) | L24 | 0 |
+| Bí ngô | Bánh bí ngô (L29), Cám cừu (L34, mốc Thủ công) | L29 | 11 (L18–L28) |
+| Nho | Bánh nho (L23) | L23 | 0 |
 
 ## Luật
 

@@ -16,6 +16,7 @@ const read = (file: string) => JSON.parse(fs.readFileSync(path.join(directory, f
 const source: FarmContentSource = read('catalog.json'),
   defaults: FarmEconomyConfig = read('economy.json'),
   timing = read('timing.json');
+const { maxLevel } = defaults.experience.curve;
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const catalog = (config = defaults) => withFarmTiming(withFarmEconomy(source, config), timing);
 const xpFor = (level: number, config = defaults) =>
@@ -58,10 +59,10 @@ test('JSON building prices and slot levels govern purchases; old purchases survi
   assert.equal(game.state.coins, coins - 29);
   const saved = copy(game.state);
   config.startingWallet.coins = 1;
-  config.animals.layer.slots[0] = { price: 999, requiredLevel: 99 };
-  config.machines.bakery.queueSlots[0] = { price: 999, requiredLevel: 99 };
-  config.pens['pen:50'].requiredLevel = 99;
-  config.machines.grill.sites[0].requiredLevel = 99;
+  config.animals.layer.slots[0] = { price: 999, requiredLevel: maxLevel };
+  config.machines.bakery.queueSlots[0] = { price: 999, requiredLevel: maxLevel };
+  config.pens['pen:50'].requiredLevel = maxLevel;
+  config.machines.grill.sites[0].requiredLevel = maxLevel;
   const resumed = new FarmGame(catalog(config), saved);
   assert.deepEqual(resumed.state, saved);
   assert.equal(resumed.penSlotUnlockStatus(12, 1).unlocked, true);
@@ -91,7 +92,7 @@ test('configured land can be locked, purchased with coins at its level, planted 
   ok(game.plant(1, 1));
   const saved = copy(game.state);
   config.fields['1'].unlockPrice = 999;
-  config.fields['1'].requiredLevel = 99;
+  config.fields['1'].requiredLevel = maxLevel;
   assert.deepEqual(new FarmGame(catalog(config), saved).state, saved);
   config.fields['1'].initiallyUnlocked = true;
   assert.equal(

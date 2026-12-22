@@ -10,6 +10,10 @@ Ngón thứ hai hủy vị trí đang kéo và chuyển sang zoom. Escape, hủy
 
 Menu → **Sắp xếp** là lối vào phụ để chọn công trình bằng mũi tên. Trong menu này, thả vẫn lưu ngay; **Bỏ chọn** bỏ lựa chọn hiện tại, **Xong** thoát chế độ. Không có nút xác nhận vị trí.
 
+**Chạm trúng ô ruộng thì ruộng luôn thắng chuồng** (`map/PlotPicking.ts`, từ 22/12/2026). Vùng chạm của chuồng là hình chữ nhật nên lấn sang bãi cỏ trống ở góc; trước đó Chuồng gà 2 ở chỗ mặc định nuốt gần hết ruộng 13 và 17. Nhấn giữ trên ruộng cũng không nhấc chuồng lên. `tests/plot-picking.test.ts` thử đủ 40 ruộng và 8 chuồng ở vị trí mặc định.
+
+Cùng ngày, chỗ mặc định của 12 nhà và chuồng thứ hai được dời ra để không đè lên nhau. Nông trại cũ mà chỗ mới bị vướng công trình người chơi đã tự đặt thì game giữ nguyên chỗ người chơi chọn và chuyển nhà còn lại sang chỗ trống gần nhất (`clearDefaultSites` trong game, `RepairLayout` trên server).
+
 ## Phạm vi
 
 | Công trình | ID bố cục |

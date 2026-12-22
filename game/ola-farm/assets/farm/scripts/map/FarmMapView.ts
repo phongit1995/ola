@@ -53,6 +53,7 @@ import { PlotBubbles } from './crops/PlotBubbles';
 
 import { FarmTownViews } from './buildings/FarmTownViews';
 import { herdHitBox } from './buildings/HerdPresentation';
+import { pickPlot } from './PlotPicking';
 import { MapCamera } from './camera/MapCamera';
 import type { CameraState } from './camera/MapCamera.types';
 import type { CellGeometry, DrawWidget, MapBounds } from '../render/types/MapTypes';
@@ -344,7 +345,9 @@ export class FarmMapView extends Component {
         }
       } else {
         const point = this.toWorld(e.getUILocation());
-        const hit = this.town.topBadgeTarget(point) === null ? this.moveTarget(point) : undefined;
+        const bed = this.plotTarget(point),
+          onBed = !!bed && this.isBed(bed.id);
+        const hit = this.town.topBadgeTarget(point) === null ? this.moveTarget(point, onBed) : undefined;
         if (hit) {
           this.pendingLongPress = { pointer: id, building: hit };
           this.scheduleOnce(this.activateLongPress, this.runtime.input.longPressSeconds);
@@ -484,24 +487,18 @@ export class FarmMapView extends Component {
     return this.movement.position(id).y + FARM_LAYOUT.buildings.find(b => b.id === id)!.depthOffset;
   }
 
-  /** Beds are tapped as diamonds, pens and ponds as rectangles. */
-  private contains(t: MapTarget, p: Vec3): boolean {
-    return this.getGame().state.plots.find(plot => plot.id === t.id)?.group === 'crop'
-      ? Math.abs(p.x - t.x) / (t.w / 2) + Math.abs(p.y - t.y) / (t.h / 2) <= 1
-      : Math.abs(p.x - t.x) <= t.w / 2 && Math.abs(p.y - t.y) <= t.h / 2;
+  private isBed(id: number): boolean {
+    return this.getGame().state.plots.find(plot => plot.id === id)?.group === 'crop';
   }
 
   private plotTarget(point: Vec3): MapTarget | undefined {
-    const hits = this.targets()
-        .reverse()
-        .filter(t => this.contains(t, point)),
-      first = hits[0];
     const pens = new Set(this.getGame().catalog.residentPens?.map(penPlotId));
-    if (!first || !pens.has(first.id)) return first;
-    // Enlarged pen rectangles can overlap: choose the front yard, as holding to move already does.
-    return hits
-      .filter(t => pens.has(t.id))
-      .sort((a, b) => this.movement.position('pen:' + a.id).y - this.movement.position('pen:' + b.id).y)[0];
+    return pickPlot(
+      this.targets(),
+      point,
+      id => this.isBed(id),
+      id => (pens.has(id) ? this.movement.position('pen:' + id).y : null)
+    );
   }
 
   private endBuildingDrag(cancelled: boolean): void {
@@ -517,12 +514,14 @@ export class FarmMapView extends Component {
     this.endBuildingDrag(true);
   }
 
-  private moveTarget(p: Vec3): string | undefined {
+  /** A bed keeps its own ground: holding it never lifts a pen whose rectangle reaches over it. */
+  private moveTarget(p: Vec3, onBed = false): string | undefined {
     const state = this.getGame().state;
     const candidates = this.buildingTargets()
       .filter(t => canMoveBuilding(state, t.buildingId))
       .map(t => ({ id: t.buildingId, x: t.x, y: t.y, w: t.w, h: t.h, depth: this.buildingGroundY(t.buildingId) }));
-    for (const b of FARM_LAYOUT.buildings.filter(b => b.kind === 'pen' && canMoveBuilding(state, b.id))) {
+    const pens = onBed ? [] : FARM_LAYOUT.buildings.filter(b => b.kind === 'pen' && canMoveBuilding(state, b.id));
+    for (const b of pens) {
       const q = this.movement.position(b.id);
       const pen = this.getGame().catalog.residentPens?.find(spec => penBuildingId(spec) === b.id),
         hit = herdHitBox(pen?.species);

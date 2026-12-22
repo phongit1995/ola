@@ -8,7 +8,7 @@ Thời gian hiện được tách vào [timing.json](../../assets/farm/bundles/f
 
 ## Thay đổi và mục tiêu
 
-Cây mất 5 phút–12 giờ, lượt nuôi 30 phút–12 giờ, mẻ máy 5 phút–6 giờ. Lúa mì/ngô cùng mở ở level 1; các cây còn lại ở 4/7/10/14/18/24. Nhà đầu tiên mở theo các nhóm level 1/5/10/15/20/25/30/35; nhà thứ hai từ level 12 đến 54. Lượt mới có 700 xu, 10 kim cương, 4 lúa mì + 2 ngô, 6 ruộng mở sẵn và chưa có máy/chuồng. 34 ruộng còn lại mua dần tại các level chẵn 2–68 theo [bảng giá đất](land-purchase.md). Level 1 chỉ cho mua máy thức ăn và chuồng gà; nguyên liệu và công thức cám gà dùng được ngay. Xem [toàn bộ mốc xây](economy-config.md). Lên level không tự cấp công trình hoặc ruộng; các lần mua vẫn kiểm tiền và mốc sản phẩm.
+Cây mất 5 phút–12 giờ, lượt nuôi 30 phút–12 giờ, mẻ máy 5 phút–6 giờ. Lúa mì/ngô cùng mở ở level 1; các cây còn lại ở 4/7/11/14/18/23. Nhà đầu tiên mở theo các nhóm level 1/5/10/15–16/20/25/29/34–35; nhà thứ hai từ level 12 đến 57. Lượt mới có 700 xu, 10 kim cương, 4 lúa mì + 2 ngô, 6 ruộng mở sẵn và chưa có máy/chuồng. 34 ruộng còn lại mua dần tại các level chẵn 2–68 theo [bảng giá đất](land-purchase.md). Level 1 chỉ cho mua máy thức ăn và chuồng gà; nguyên liệu và công thức cám gà dùng được ngay. Xem [toàn bộ mốc xây](economy-config.md). Lên level không tự cấp công trình hoặc ruộng; các lần mua vẫn kiểm tiền và mốc sản phẩm.
 
 Mục tiêu là cho phép gieo/đặt mẻ rồi quay lại sau, kéo dài việc hoàn thiện trang trại theo yêu cầu chơi lâu hơn. Cây dài giờ cho lãi mỗi lần thu cao hơn, cây ngắn giờ cho lãi theo giờ cao hơn nếu chăm liên tục. Việc kéo dài mốc tối đa chưa chứng minh game có đủ nội dung hấp dẫn trong nhiều năm.
 
@@ -27,15 +27,15 @@ Tổng XP được giữ trong save, level được tính lại. XP lên cấp L
 | 1 | 0 | Máy thức ăn, chuồng gà, lúa mì/ngô và cám gà |
 | 5 | 132 | Lò bánh |
 | 10 | 567 | Chuồng bò, xưởng sữa và cám bò |
-| 15 | 3.702 | Chuồng heo, bếp nướng và cám heo |
-| 20 | 25.137 | Máy đường và bánh quế |
+| 15 | 3.702 | Bếp nướng (chuồng heo và cám heo ở level 16) |
+| 20 | 25.137 | Máy đường (bánh quế ở level 21) |
 | 25 | 84.872 | Lò ngô |
-| 30 | 202.907 | Lò pie |
-| 35 | 399.242 | Chuồng cừu, bàn đan và cám cừu: đủ loại công trình |
-| 54 | 2.212.051 | Chuồng cừu/bàn đan thứ hai: level cao nhất cần để mua mọi nhà |
-| 68 | 5.096.737 | Mở quyền mua ruộng cuối cùng |
+| 29 | 173.676 | Lò pie |
+| 35 | 399.242 | Bàn đan (chuồng cừu và cám cừu ở level 34): đủ loại công trình |
+| 57 | 2.700.200 | Bàn đan thứ hai: level cao nhất cần để mua mọi nhà |
+| 68 | 5.096.737 | Mở quyền mua ruộng cuối cùng; level tối đa |
 
-Mốc trên là điều kiện level; mua nhà vẫn cần tiền, nhà trước, vị trí và sản phẩm đã nhận tương ứng. Level HUD tối đa là 99; mua đủ nhà cần level 54, mua đủ đất cần level 68. “Mở tối đa” trong mô phỏng nghĩa là **40 ruộng đã mua, 16 máy × 5 ô hàng đợi và tám chuồng × 5 con**, không phải đạt level 99 hoặc đã làm đủ 23 món.
+Mốc trên là điều kiện level; mua nhà vẫn cần tiền, nhà trước, vị trí và sản phẩm đã nhận tương ứng. Level tối đa là 68; mua đủ nhà cần level 57, mua đủ đất cần level 68. “Mở tối đa” trong mô phỏng nghĩa là **40 ruộng đã mua, 16 máy × 5 ô hàng đợi và tám chuồng × 5 con**, không phải đã làm đủ 23 món.
 
 ## Đồng hồ, offline và bản lưu
 

@@ -45,18 +45,18 @@ Mốc xây nhà đầu tiên và nhà thứ hai được giãn theo tiến trìn
 
 | Công trình | Level nhà 1 | Level nhà 2 | Giá nhà 1 |
 | --- | ---: | ---: | ---: |
-| Máy thức ăn | 1 | 12 | 200 xu |
+| Máy thức ăn | 1 | 13 | 200 xu |
 | Chuồng gà | 1 | 12 | 220 xu, gồm một gà |
-| Lò bánh | 5 | 18 | 100 xu |
-| Xưởng sữa | 10 | 24 | 400 xu |
+| Lò bánh | 5 | 19 | 100 xu |
+| Xưởng sữa | 10 | 27 | 400 xu |
 | Chuồng bò | 10 | 24 | 440 xu, gồm một bò |
-| Bếp nướng | 15 | 30 | 1.800 xu |
-| Chuồng heo | 15 | 30 | 4.860 xu, gồm một heo |
-| Máy đường | 20 | 36 | 6.000 xu |
-| Lò ngô | 25 | 42 | 9.000 xu |
-| Lò pie | 30 | 48 | 14.000 xu |
-| Bàn đan | 35 | 54 | 22.000 xu |
-| Chuồng cừu | 35 | 54 | 12.600 xu, gồm một cừu |
+| Bếp nướng | 15 | 31 | 1.800 xu |
+| Chuồng heo | 16 | 30 | 4.860 xu, gồm một heo |
+| Máy đường | 20 | 37 | 6.000 xu |
+| Lò ngô | 25 | 43 | 9.000 xu |
+| Lò pie | 29 | 49 | 14.000 xu |
+| Bàn đan | 35 | 57 | 22.000 xu |
+| Chuồng cừu | 34 | 55 | 12.600 xu, gồm một cừu |
 
 Level 1–4 chỉ xây được máy thức ăn và chuồng gà đầu tiên. Ngô và cám gà mở ở level 1 để làm được cám ngay; 700 xu khởi đầu đủ mua máy + chuồng (420 xu) và giữ 280 xu gieo cả 6 ruộng; 4 lúa mì + 2 ngô có sẵn làm được 2 mẻ cám gà ngay. Công thức được đặt theo máy và nguồn nguyên liệu: cám bò level 10, cám heo 15, đường/bánh quế 20, cám cừu 35. Giá và nguyên liệu giữ nguyên. Chuồng còn yêu cầu đã xây máy thức ăn; heo/cừu vẫn cần mốc thu sản phẩm. `catalog.initialMachines` đang rỗng, mọi site có `initial: false`.
 
@@ -114,7 +114,7 @@ Từ gốc repo:
 npm run config:check --prefix game/ola-farm
 ```
 
-Lệnh kiểm cả năm file và báo đúng đường dẫn mục bị lỗi. Giá/XP/level/số lượng dùng số nguyên; level từ 1 đến `maxLevel` (tối đa 99). Giá âm, thiếu mục, sai khóa, số lượng ô không đúng hoặc giá trị trùng trong catalog bị từ chối. `timing:check` cũ vẫn dùng cùng bộ kiểm tra.
+Lệnh kiểm cả năm file và báo đúng đường dẫn mục bị lỗi. Giá/XP/level/số lượng dùng số nguyên; level từ 1 đến `maxLevel` (hiện 68, đặt được tới 99). Giá âm, thiếu mục, sai khóa, số lượng ô không đúng hoặc giá trị trùng trong catalog bị từ chối. `timing:check` cũ vẫn dùng cùng bộ kiểm tra.
 
 Lưu JSON, chờ Creator import asset rồi **khởi động lại Preview**; với Web Mobile thì **build lại** theo [README](../../README.md) và tải lại trang. Game không tự thay luật giữa phiên đang mở. Không cần sửa TypeScript hoặc xóa save để đổi giá các giao dịch tiếp theo.
 

@@ -201,21 +201,55 @@ function place(layout: BuildingLayout, id: string, p: BuildingPosition, manifest
 export function purchaseBuildingLayout(state: FarmState, id: string): BuildingLayout | null {
   const building = FARM_LAYOUT.buildings.find(b => b.id === id);
   if (!building || state.contentProfile !== 'simple-1' || canMoveBuilding(state, id)) return null;
-  const layout = state.buildingLayout ?? EMPTY_LAYOUT,
-    from = buildingPosition(id, layout);
+  const layout = state.buildingLayout ?? EMPTY_LAYOUT;
   const manifest = {
     ...FARM_LAYOUT,
     buildings: FARM_LAYOUT.buildings.filter(b => b.id === id || canMoveBuilding(state, b.id)),
   };
   // Preserve an exact saved/default position, including one that predates grid snapping.
   if (!groundError(layout, manifest, id)) return layout;
+  const destination = nearestFree(layout, manifest, building);
+  return destination ? place(layout, id, destination, FARM_LAYOUT) : null;
+}
+
+/** The free spot closest to where the building would stand. */
+function nearestFree(
+  layout: BuildingLayout,
+  manifest: FarmLayoutManifest,
+  building: FarmLayoutManifest['buildings'][number]
+): BuildingPosition | undefined {
+  const from = buildingPosition(building.id, layout);
   // Squared distances stay whole numbers, so the server orders equal distances exactly as this does.
   const away = (p: BuildingPosition): number => (p.x - from.x) ** 2 + (p.y - from.y) ** 2;
-  const choices = [...placementChoices(FARM_LAYOUT), building.position].sort(
-    (a, b) => away(a) - away(b) || b.y - a.y || a.x - b.x
-  );
-  const destination = choices.find(p => !groundError(place(layout, id, p, FARM_LAYOUT), manifest, id));
-  return destination ? place(layout, id, destination, FARM_LAYOUT) : null;
+  return [...placementChoices(FARM_LAYOUT), building.position]
+    .sort((a, b) => away(a) - away(b) || b.y - a.y || a.x - b.x)
+    .find(p => !groundError(place(layout, building.id, p, FARM_LAYOUT), manifest, building.id));
+}
+
+/**
+ * A new default site can land on ground the player already uses. Every building stays where it is unless it is blocked;
+ * places the player chose come first. A saved layout whose chosen places clash with each other is still rejected.
+ */
+export function clearDefaultSites(layout: BuildingLayout, state: FarmState): BuildingLayout {
+  assertLayoutShape(layout);
+  if (!checkLayout(layout, state).error) return layout;
+  const built = FARM_LAYOUT.buildings.filter(b => canMoveBuilding(state, b.id)),
+    chosen = built.filter(b => layout.positions[b.id]),
+    blocked: typeof built = [];
+  let placed = chosen;
+  if (groundError(layout, { ...FARM_LAYOUT, buildings: chosen })) return layout;
+  for (const b of built.filter(b => !layout.positions[b.id])) {
+    if (groundError(layout, { ...FARM_LAYOUT, buildings: [...placed, b] }, b.id)) blocked.push(b);
+    else placed = [...placed, b];
+  }
+  let result = layout;
+  for (const b of blocked) {
+    placed = [...placed, b];
+    const at = nearestFree(result, { ...FARM_LAYOUT, buildings: placed }, b);
+    if (!at) return layout;
+    result = place(result, b.id, at, FARM_LAYOUT);
+  }
+  return result;
 }
 
 /** Keep valid custom sites; reserve enlarged footprints before repairing only newly blocked sites. */

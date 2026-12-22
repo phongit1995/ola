@@ -1,6 +1,6 @@
 # 12. Điểm cần chốt
 
-Theo dõi các quyết định về số liệu và luật. Phần đầu là những gì **đã chốt và đã áp vào game** (đợt 25/09 và 26/09/2026), tiếp theo là bảng so với Hay Day và Township, cuối cùng là những điểm **còn mở** kèm câu hỏi cần quyết định. Số liệu hiện hành lấy từ các tài liệu 01–11.
+Theo dõi các quyết định về số liệu và luật. Phần đầu là những gì **đã chốt và đã áp vào game** (đợt 25/09, 26/09 và 22/12/2026), tiếp theo là bảng so với Hay Day và Township, cuối cùng là những điểm **còn mở** kèm câu hỏi cần quyết định. Số liệu hiện hành lấy từ các tài liệu 01–11.
 
 ## Đã chốt đợt 25/09/2026
 
@@ -28,6 +28,13 @@ Hai luật nhỏ cho giống Hay Day và Township, quyết định không làm b
 
 Các số nhịp chơi ở [02](02-exp-level-mo-khoa.md#nhịp-chơi-ước-tính) chạy trước hai thay đổi này. Chạy bộ mô phỏng có sẵn trong repo (`tools/simulate-real-time-economy.ts`, 6 lịch chơi) có và không có EXP xây dựng: level 10 đến sớm hơn 0,5–1 ngày, mốc mua hết công trình sớm hơn khoảng 1–1,5 ngày trên hơn 3 năm. Luật menu không đổi kết quả mô phỏng vì người chơi giả không mở menu.
 
+## Đã chốt đợt 22/12/2026
+
+| # | Nội dung | Trước | Sau |
+| ---: | --- | --- | --- |
+| A7 | Level không mở gì | 26 level lẻ từ 11 đến 67 trống; sau level 68 không còn gì để mở mà level tối đa là 99 | Level nào từ 1 đến 68 cũng mở ít nhất một thứ; level tối đa là 68. Đường EXP, giá đất, giá nhà giữ nguyên; xem [02](02-exp-level-mo-khoa.md#lịch-mở-khóa-theo-level) |
+| B3 | Level của ô chuồng, ô hàng chờ | Chỉ gà và Máy thức ăn có mốc level thật | Thêm mốc cho ô cuối của cừu, Máy chế biến đường, Lò ngô, Tiệm bánh pie và Bàn đan để lấp các level 39–67; bò, heo và các máy đầu game vẫn mở ô cùng lúc với nhà |
+
 ## So với Hay Day và Township
 
 | Luật | Hay Day | Township | Ola Farm (26/09/2026) |
@@ -50,22 +57,20 @@ Hàng "Đồng hồ khi mở menu" là cách hai game này vận hành, không n
 | # | Hiện trạng | Cần chốt |
 | ---: | --- | --- |
 | A2 | **Cây ngắn cho EXP/giờ gấp nhiều lần cây dài:** Lúa mì 24 EXP/giờ/ô, Nho 2,17 (gấp 11,1 lần) nếu gieo lại liên tục. Với người chơi 3 lần/ngày thì ngược lại: mỗi ô lúa mì chỉ 6,7 EXP/ngày, nho 45,8 (xem [03](03-cay-trong.md#mỗi-ô-mỗi-ngày-theo-lịch-chơi)). | Giữ để người cày lợi hơn khi canh cây ngắn, hay thu hẹp khoảng cách? |
-| A7 | **Sau level 68 không còn gì để mở** (thứ cuối cùng là Ruộng 40), trong khi level tối đa là 99. | Hạ level tối đa, hay thêm nội dung cho level 69–99? |
-| A8 | **Cuối game thưa:** kéo dài 3–4 năm với 68 level có nội dung nghĩa là năm thứ 4 người chơi 3 lần/ngày chỉ có 7 level mới, có lúc 59 ngày không có gì mới (xem [02](02-exp-level-mo-khoa.md#nhịp-chơi-ước-tính)). | Thêm việc cho giai đoạn cuối (nâng cấp đất B7, sự kiện), hay rút ngắn cuối game (hạ level tối đa A7, hạ giá ruộng cuối)? |
+| A8 | **Cuối game thưa:** kéo dài 3–4 năm với 68 level có nội dung nghĩa là năm thứ 4 người chơi 3 lần/ngày chỉ có 7 level mới, có lúc 59 ngày không có gì mới (xem [02](02-exp-level-mo-khoa.md#nhịp-chơi-ước-tính)). | Thêm việc cho giai đoạn cuối (nâng cấp đất B7, sự kiện), hay rút ngắn cuối game (hạ giá ruộng cuối)? |
 
 ### B. Giá và kinh tế
 
 | # | Hiện trạng | Cần chốt |
 | ---: | --- | --- |
 | B2 | **Giá ô hàng chờ giống nhau cho mọi máy** (60/120/200/320), dù nhà máy rẻ nhất 100 xu còn đắt nhất 44.000 xu. | Có cho giá ô hàng chờ tăng theo giá trị máy không? |
-| B3 | **Level ô chuồng không có tác dụng với bò, heo, cừu:** ô chuồng bò cấu hình level 2/3/4/5 nhưng chuồng mở ở level 10; ô chuồng heo cấu hình level 1/1/1/1 nhưng chuồng mở ở level 15; ô chuồng cừu cấu hình level 1/1/1/1 nhưng chuồng mở ở level 35. Chỉ ô chuồng gà (level 3/9/15/20) và hàng chờ Máy thức ăn (level 5/10/15/20) là có mốc level thật; hàng chờ các máy khác đều level 1. | Có đặt mốc level cho ô chuồng và ô hàng chờ các máy khác không? |
 | B4 | **Bơ và Phô mai cùng dùng 2 Sữa bò, cùng máy:** Bơ (30 phút) lãi 122 xu/giờ máy, Phô mai (1 giờ) 76. Với người chơi 3 lần/ngày thì Phô mai lại hơn: 1.140 so với 915 xu/ngày/máy. | Giữ như vậy (mỗi món hợp một kiểu chơi), hay chỉnh giá/thời gian? |
-| B5 | **Cây không có chỗ dùng trong nhiều level:** Bắp cải mở ở L4 nhưng công thức đầu tiên dùng tới ở L10; Củ cải đường mở ở L7 nhưng công thức đầu tiên dùng tới ở L20; Khoai tây mở ở L10 nhưng công thức đầu tiên dùng tới ở L15; Bí ngô mở ở L18 nhưng công thức đầu tiên dùng tới ở L30. Trong khoảng đó chỉ bán thô được. | Có thêm công thức dùng sớm hơn hoặc dời level mở cây không? |
+| B5 | **Cây không có chỗ dùng trong nhiều level:** Bắp cải mở ở L4 nhưng công thức đầu tiên dùng tới ở L10; Củ cải đường mở ở L7 nhưng công thức đầu tiên dùng tới ở L20; Khoai tây mở ở L11 nhưng công thức đầu tiên dùng tới ở L15; Bí ngô mở ở L18 nhưng công thức đầu tiên dùng tới ở L29. Trong khoảng đó chỉ bán thô được. | Có thêm công thức dùng sớm hơn hoặc dời level mở cây không? |
 | B6 | **Kho không giới hạn** nên không có nâng cấp kho như Hay Day (một chỗ tiêu xu và giữ nhịp chơi). | Có cần giới hạn kho và nâng cấp kho không? |
 | B7 | **Nâng cấp đất (cấp 2–4) có trong cấu hình nhưng không có cách nâng.** Sản lượng 5/7/9 (và 4/5/6) chưa dùng. | Bỏ hẳn, hay làm tính năng nâng cấp đất (một chỗ tiêu xu, giải nút thắt nguyên liệu)? |
 | B8 | **Sữa là nút thắt cuối game:** tối đa 10 bò, người chơi 3 lần/ngày thu khoảng 30 sữa/ngày, trong khi Bơ, Phô mai, Kem sữa, Sữa chua dâu tây, Ngũ cốc ngô cần sữa và Khoai tây chiên, Bánh mì nướng, Bỏng ngô cần bơ. Trong mô phỏng (năm 3–4, người chơi 3 lần/ngày) Lò ngô bỏ trống 100% ô hàng chờ, Bếp nướng 67%, Xưởng sữa 33%. | Cho bò ra 2 sữa mỗi lượt (`animals.dairy-cow.quantity`), thêm bò, hay bớt công thức dùng sữa/bơ? |
 | B9 | **Máy chế biến đường lời ít nhất:** một máy với người chơi 3 lần/ngày chỉ tạo khoảng 300 xu chênh lệch/ngày; nhà 2 giá 18.000 xu. | Tăng giá bán/rút thời gian món, hay bỏ nhà 2? |
-| B10 | **Máy mở sau không lời hơn máy mở trước:** một máy/ngày với người chơi 3 lần/ngày (xem [07](07-cong-thuc.md#một-máy-mỗi-ngày-với-người-chơi-3-lầnngày)): Bếp nướng (L15) tới 2.132 xu, Tiệm bánh pie (L30) 1.280, Bàn đan (L35) 1.280. | Có tăng giá bán hoặc rút thời gian các món cuối game (pie, áo len)? |
+| B10 | **Máy mở sau không lời hơn máy mở trước:** một máy/ngày với người chơi 3 lần/ngày (xem [07](07-cong-thuc.md#một-máy-mỗi-ngày-với-người-chơi-3-lầnngày)): Bếp nướng (L15) tới 2.132 xu, Tiệm bánh pie (L29) 1.280, Bàn đan (L35) 1.280. | Có tăng giá bán hoặc rút thời gian các món cuối game (pie, áo len)? |
 
 ### C. Kim cương
 

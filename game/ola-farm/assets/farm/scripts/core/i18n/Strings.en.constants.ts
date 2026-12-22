@@ -143,6 +143,7 @@ export const STRINGS_EN: Readonly<Record<StringKey, string>> = {
   'hint.sell': 'Out of coins: sell from Stock',
   'hint.trayFull': '{machine} is full, tap to collect',
   'hud.factory': 'Factory',
+  'hud.maxLevel': 'Max level',
   'hud.shop': 'Shop',
   'hud.stock': 'Stock {count}',
   'industry.build': 'Build · {coins} coins',

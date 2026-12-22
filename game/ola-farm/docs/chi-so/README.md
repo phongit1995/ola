@@ -11,7 +11,7 @@ Bộ tài liệu này ghi **toàn bộ chỉ số đang chạy** của Ola Farm 
 | # | Tài liệu | Nội dung |
 | ---: | --- | --- |
 | 01 | [Tổng quan và khởi đầu](01-tong-quan-va-khoi-dau.md) | Vòng chơi, xu/kim cương/EXP, trạng thái khởi đầu, giới hạn, các thao tác |
-| 02 | [EXP, level và mở khóa](02-exp-level-mo-khoa.md) | Nguồn EXP, thưởng lên level, công thức level, nhịp chơi ước tính, bảng 99 level, lịch mở khóa theo level, điều kiện mở heo/cừu |
+| 02 | [EXP, level và mở khóa](02-exp-level-mo-khoa.md) | Nguồn EXP, thưởng lên level, công thức level, nhịp chơi ước tính, bảng 68 level, lịch mở khóa theo level, điều kiện mở heo/cừu |
 | 03 | [Cây trồng](03-cay-trong.md) | 8 cây: level, thời gian, giá hạt, sản lượng, giá bán, EXP, lãi mỗi giờ và mỗi ngày theo lịch chơi |
 | 04 | [Ruộng](04-ruong.md) | 40 ô ruộng: level và giá mở, cách đặt giá |
 | 05 | [Vật nuôi và chuồng](05-vat-nuoi-va-chuong.md) | 4 loài, 8 chuồng, giá ô chuồng, thức ăn, sản phẩm, EXP theo loài, số mỗi ngày theo lịch chơi |

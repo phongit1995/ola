@@ -4,7 +4,7 @@
 
 Farm có **40 ruộng, 8 cây, 4 loài gà/bò/heo/cừu, 8 loại máy, 23 công thức và 35 vật phẩm**. [Catalog](../../assets/farm/bundles/farm-town/catalog.json) giữ nội dung/identity; [economy.json](../../assets/farm/bundles/farm-town/economy.json) giữ giá/level/ví/XP/ô đất; [timing.json](../../assets/farm/bundles/farm-town/timing.json) giữ thời gian trồng/nuôi/chế biến. Game ghép thêm `gameplay.json` và `runtime.json` khi tải, tổng cộng [năm file cấu hình](configuration.md); profile là `simple-1`. [Cách chỉnh thời gian](timing-config.md). [Farm Town nguồn có bảy loài](farm-town-agriculture-inventory.md); ong, đà điểu và chim công không nằm trong runtime này.
 
-Mỗi loại máy và mỗi loài có tối đa **hai nhà**: 16 máy và tám chuồng. Nhà thứ hai yêu cầu **level 12–54 tùy loại**, đã có nhà thứ nhất, đủ mốc nội dung và đủ xu. Đạt level không tự cấp nhà. Xem [giá và level hiện hành](farm-town-husbandry-balance.md).
+Mỗi loại máy và mỗi loài có tối đa **hai nhà**: 16 máy và tám chuồng. Nhà thứ hai yêu cầu **level 12–57 tùy loại**, đã có nhà thứ nhất, đủ mốc nội dung và đủ xu. Đạt level không tự cấp nhà. Xem [giá và level hiện hành](farm-town-husbandry-balance.md).
 
 ## Lượt chơi và mở nội dung
 
