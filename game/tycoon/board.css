@@ -12,7 +12,7 @@
   gap: 8px;
   height: 100vh;
   height: 100dvh;
-  min-height: 560px;
+  min-height: 480px;
   padding: calc(8px + var(--ty-safe-top)) 8px calc(8px + var(--ty-safe-bottom));
   overflow: hidden;
   color: var(--ty-navy);
@@ -381,7 +381,7 @@
   overflow: hidden;
   max-width: 100%;
   flex: none;
-  font-size: calc(var(--u) * 2.75);
+  font-size: max(8.6px, calc(var(--u) * 2.75));
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.01em;
@@ -394,11 +394,11 @@
 }
 .ty-s6-side-l .ty-s6-tile-name,
 .ty-s6-side-r .ty-s6-tile-name {
-  font-size: calc(var(--u) * 2.6);
+  font-size: max(8.4px, calc(var(--u) * 2.6));
   line-height: 1.08;
 }
 .ty-s6-side-c .ty-s6-tile-name {
-  font-size: calc(var(--u) * 2.5);
+  font-size: max(8.2px, calc(var(--u) * 2.5));
   line-height: 1.2;
   padding-top: calc(var(--u) * 0.2);
   letter-spacing: -0.02em;
@@ -443,7 +443,7 @@
   display: inline-flex;
   align-items: center;
   gap: calc(var(--u) * 0.4);
-  font-size: calc(var(--u) * 2.75);
+  font-size: max(8.6px, calc(var(--u) * 2.75));
   font-weight: 900;
   line-height: 1.1;
   color: var(--ui-ink-2);
@@ -767,6 +767,13 @@
   align-self: stretch;
   width: 100%;
   min-height: 0;
+}
+/* Nhãn sự kiện hiện đè lên hàng này; ẩn chữ bên dưới để không lòi ra hai bên nhãn. */
+.ty-s6-slot > * {
+  transition: opacity 140ms ease-out;
+}
+.ty-board-screen:has(> [data-callout]) .ty-s6-slot > * {
+  opacity: 0;
 }
 .ty-s6-deck {
   flex: none;
@@ -1134,10 +1141,15 @@
   display: none;
 }
 .ty-win-bar-center > div {
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
   gap: 0;
+  padding: 0 4px;
   line-height: 1.2;
+}
+.ty-s6-inner:has(.ty-s6-say) .ty-win-bar-center {
+  display: none;
 }
 @media (max-width: 340px) {
   .ty-board-screen[data-layout] .ty-s6-chip-me {
@@ -1387,6 +1399,21 @@
     transform 260ms var(--ui-spring),
     box-shadow 260ms var(--ui-spring);
 }
+@media (max-width: 340px) {
+  .ty-s6-pod {
+    column-gap: 3px;
+    padding-left: 8px;
+    padding-right: 4px;
+  }
+  .ty-s6-av,
+  .ty-s6-av-pawn {
+    width: 18px;
+    height: 18px;
+  }
+  .ty-s6-av-pawn {
+    padding: 1px;
+  }
+}
 .ty-s6-pod-active {
   background: var(--soft);
   box-shadow:
@@ -1616,12 +1643,74 @@
 
 /* ---------- Khu hành động ---------- */
 
+.ty-s6-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ty-board-screen[data-layout='compact'] .ty-s6-controls {
+  gap: 6px;
+}
 .ty-s6-dockwrap {
   flex: none;
   display: flex;
   flex-direction: column;
   justify-content: center;
   min-height: 56px;
+}
+/* Màn thấp: nút phụ thu thành ô vuông nằm cùng hàng với nút chính, nhường chiều cao cho bàn cờ. */
+.ty-board-screen[data-short] .ty-s6-controls {
+  flex-direction: row;
+  align-items: stretch;
+}
+.ty-board-screen[data-short] .ty-s6-dockwrap {
+  flex: 1;
+  min-width: 0;
+}
+.ty-board-screen[data-short] .ty-s6-foot {
+  align-items: stretch;
+  gap: 6px;
+}
+.ty-board-screen[data-short] .ty-s6-foot > .ui-btn {
+  flex: none;
+  width: 46px;
+  height: auto;
+  min-height: 0;
+  margin-bottom: 3px;
+  padding: 0;
+  border-radius: 14px;
+}
+.ty-board-screen[data-short] .ty-s6-foot-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Thanh diễn biến ngay phía trên đã mở cùng bảng này. */
+.ty-board-screen[data-short] .ty-s6-foot-log {
+  display: none;
+}
+.ty-board-screen[data-short] .ty-dock .ui-btn-lg {
+  padding: 0 10px;
+  font-size: 16px;
+  line-height: 1.1;
+  white-space: normal;
+}
+.ty-board-screen[data-short] .ty-dock-wait {
+  gap: 8px;
+  padding: 0 10px;
+}
+.ty-board-screen[data-short] .ty-dock-wait-text {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ty-board-screen[data-short] .ty-dock-wait .ty-s6-thinking {
+  flex: none;
 }
 .ty-dock {
   display: flex;
@@ -1982,6 +2071,30 @@
 .ui-modal-head .ty-dialog-clock {
   flex: none;
   margin-left: auto;
+}
+@media (max-width: 340px) {
+  .ui-modal {
+    padding: 14px 12px;
+  }
+  .ui-modal-head {
+    gap: 8px;
+  }
+  .ui-modal-head .ui-title {
+    font-size: 17px;
+  }
+  .ui-modal-head .ui-kicker,
+  .ui-modal-head .ty-group-tag {
+    letter-spacing: 0.02em;
+  }
+  .ty-buy-thumb {
+    width: 54px;
+    height: 38px;
+  }
+  .ty-dialog-clock {
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+  }
 }
 :is(.ui-modal:has(.ty-upgrade) .ui-actions, .ui-sheet-foot .ty-manage-actions) {
   grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
@@ -3306,6 +3419,16 @@ button.ty-level-card:focus-visible {
   gap: 6px;
   min-width: 0;
   text-align: left;
+}
+.ty-result-who {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ty-result-worth {
+  flex: none;
 }
 .ty-result-row-mine {
   background: var(--ty-gold-soft);

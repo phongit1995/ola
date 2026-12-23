@@ -245,7 +245,9 @@ export function HistoryScreen() {
           {tiles.map(([value, label, tone]) => (
             <div key={label} className="ty-hist-tile">
               <dt>{label}</dt>
-              <dd className={tone ? `ty-hist-tile-value ${tone}` : 'ty-hist-tile-value'}>{value}</dd>
+              <dd className={tone ? `ty-hist-tile-value ${tone}` : 'ty-hist-tile-value'} style={{ '--chars': value.length } as CSSProperties}>
+                {value}
+              </dd>
             </div>
           ))}
         </dl>

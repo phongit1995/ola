@@ -86,7 +86,7 @@ export function ResultScreen() {
               <img className="ty-podium-pawn " src={pawnArt(row.seat)} alt="" draggable={false} />
               <span className="ty-podium-name">
                 <UiAvatar src={players[row.seat]?.avatar} size={18} ring={seatColor(row.seat)} />
-                {nameOf(row)}
+                <span className="ty-result-who">{nameOf(row)}</span>
                 {levelOf(row)}
               </span>
               <span className="ty-podium-worth">{worthText(row)}</span>
@@ -104,7 +104,7 @@ export function ResultScreen() {
                 <span className="ty-rank">{row.place}</span>
                 <UiAvatar src={players[row.seat]?.avatar} size={22} ring={seatColor(row.seat)} />
                 <span className="ty-result-name">
-                  {nameOf(row)}
+                  <span className="ty-result-who">{nameOf(row)}</span>
                   {levelOf(row)}
                 </span>
                 <span className="ty-result-worth">{worthText(row)}</span>

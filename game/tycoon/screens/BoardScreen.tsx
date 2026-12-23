@@ -95,14 +95,23 @@ function useBoardFit(screen: RefObject<HTMLDivElement | null>): void {
     const root = screen.current;
     if (!root) return;
     const fit = () => {
+      root.dataset.layout = layoutFor(root.clientHeight - root.clientWidth);
+      delete root.dataset.short;
       const style = getComputedStyle(root);
       const width = root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const height = root.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      root.dataset.layout = layoutFor(root.clientHeight - root.clientWidth);
-      const chrome = Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-chrome]')).filter((el) => el.offsetHeight > 0);
-      const gap = parseFloat(getComputedStyle(root).rowGap) || 0;
-      const fixed = chrome.reduce((sum, el) => sum + el.offsetHeight + gap, BOARD_FRAME);
-      const size = Math.floor(Math.max(BOARD_MIN, Math.min(width + BOARD_BLEED, height - fixed, BOARD_MAX)) / 2) * 2;
+      const gap = parseFloat(style.rowGap) || 0;
+      const room = () =>
+        Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-chrome]'))
+          .filter((el) => el.offsetHeight > 0)
+          .reduce((left, el) => left - el.offsetHeight - gap, height - BOARD_FRAME);
+      const widest = Math.min(width + BOARD_BLEED, BOARD_MAX);
+      let free = room();
+      if (free < widest) {
+        root.dataset.short = '';
+        free = room();
+      }
+      const size = Math.floor(Math.max(BOARD_MIN, Math.min(widest, free)) / 2) * 2;
       root.style.setProperty('--b', `${size}px`);
     };
     fit();
@@ -344,27 +353,29 @@ export function BoardScreen() {
         <FeedBar onOpen={() => state.openSheet({ kind: 'log' })} />
       </div>
 
-      <div className="ty-s6-dockwrap" data-chrome>
-        <ActionDock />
-      </div>
+      <div className="ty-s6-controls" data-chrome>
+        <div className="ty-s6-dockwrap">
+          <ActionDock />
+        </div>
 
-      <footer className="ty-s6-foot" data-chrome>
-        <UiButton icon="deed" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })}>
-          Tài sản
-        </UiButton>
-        <UiButton icon="history" onClick={() => state.openSheet({ kind: 'log' })}>
-          Diễn biến
-        </UiButton>
-        {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
-        {state.practice || state.spectating || state.result ? null : (
-          <UiIconButton
-            icon="chat"
-            label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
-            className={state.chatUnread ? 'ty-chat-unread' : undefined}
-            onClick={() => state.openSheet({ kind: 'chat' })}
-          />
-        )}
-      </footer>
+        <footer className="ty-s6-foot">
+          <UiButton icon="deed" aria-label="Tài sản" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })}>
+            <span className="ty-s6-foot-label">Tài sản</span>
+          </UiButton>
+          <UiButton icon="history" className="ty-s6-foot-log" aria-label="Diễn biến" onClick={() => state.openSheet({ kind: 'log' })}>
+            <span className="ty-s6-foot-label">Diễn biến</span>
+          </UiButton>
+          {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
+          {state.practice || state.spectating || state.result ? null : (
+            <UiIconButton
+              icon="chat"
+              label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
+              className={state.chatUnread ? 'ty-chat-unread' : undefined}
+              onClick={() => state.openSheet({ kind: 'chat' })}
+            />
+          )}
+        </footer>
+      </div>
 
       <canvas ref={canvas} className="ty-s6-fx" aria-hidden="true" />
       <div className="ty-s6-vignette" id="ty-s6-vignette" />

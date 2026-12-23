@@ -37,7 +37,7 @@ export function rentLabel(tiles: TileState[], idx: number, festival = -1): strin
       const rent = tile.rent?.[state.houses] ?? 0;
       const full = state.houses === 0 && tile.group ? ownedInGroup(tiles, state.owner, tile.group) === tilesOfGroup(tile.group).length : false;
       const base = full ? rent * 2 : rent;
-      return String(festival === idx ? base * FESTIVAL_MULTIPLIER : base);
+      return (festival === idx ? base * FESTIVAL_MULTIPLIER : base).toLocaleString('vi-VN');
     }
     case 'station':
       return String(STATION_RENT[ownedInGroup(tiles, state.owner, 'station')] ?? 0);

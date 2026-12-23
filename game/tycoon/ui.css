@@ -117,6 +117,14 @@
   border-radius: 10px;
   font-size: 13px;
 }
+.ui-btn-sm::after {
+  content: '';
+  position: absolute;
+  inset: -5px -2px;
+}
+.ui-btn-icon.ui-btn-sm::after {
+  inset: -5px;
+}
 .ui-btn-block {
   display: flex;
   width: 100%;
