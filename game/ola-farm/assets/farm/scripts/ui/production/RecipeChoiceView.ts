@@ -39,7 +39,8 @@ export class RecipeChoiceView extends AuthoredUiView {
     this.product.color = unlocked ? Color.WHITE : RECIPE_LOCKED;
     this.text(
       this.recipeName,
-      recipe.name + lockedNote,
+      // Its own line: left to wrap, "Lv" parts from its number.
+      unlocked ? recipe.name : `${recipe.name}\n${lockedNote.replace(/^ · /, '')}`,
       0,
       -34,
       width - 4,

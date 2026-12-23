@@ -242,7 +242,10 @@ export class PanelHost extends Component implements PanelState {
     if (!view) return;
     const samePen = view !== 'livestock' || this.renderedPenId === this.penId;
     const sameMachine = view !== 'factory' || this.renderedMachineId === this.machineId;
-    const previousOffset = samePen && sameMachine && this.scroll?.isValid ? this.scroll.getScrollOffset() : null;
+    const kept = samePen && sameMachine && this.scroll?.isValid ? this.scroll : null,
+      previousOffset = kept?.getScrollOffset() ?? null,
+      previousReach = kept?.getMaxScrollOffset() ?? null,
+      turned = this.frameWidth !== cocosView.getFrameSize().width;
     if (!sameMachine) this.factoryRecipesExpanded = false;
     this.renderedMachineId = view === 'factory' ? this.machineId : null;
     this.renderedPenId = view === 'livestock' ? this.penId : null;
@@ -291,7 +294,7 @@ export class PanelHost extends Component implements PanelState {
         ui.theme = 'farm';
       }
       this.frameWidth = cocosView.getFrameSize().width;
-      this.restoreScroll(previousOffset);
+      this.restoreScroll(previousOffset, turned ? previousReach : null);
       this.markRendered();
       return;
     }
@@ -368,13 +371,29 @@ export class PanelHost extends Component implements PanelState {
     } finally {
       ui.theme = 'farm';
     }
-    this.restoreScroll(previousOffset);
+    this.restoreScroll(previousOffset, turned ? previousReach : null);
     this.markRendered();
   }
 
-  private restoreScroll(offset: Vec2 | null): void {
+  /**
+   * A redraw keeps the place. After the phone is turned the rows have another height, and the old place would cut one
+   * in half: a list starts from its top again, and the Shop's strip keeps its share of the way along.
+   */
+  private restoreScroll(offset: Vec2 | null, turnedFrom: Vec2 | null = null): void {
     if (!offset || !this.scroll) return;
-    this.scroll.scrollToOffset(offset, 0);
+    if (!turnedFrom) {
+      this.scroll.scrollToOffset(offset, 0);
+      return;
+    }
+    const share = turnedFrom.x > 0 ? Math.min(1, Math.abs(offset.x) / turnedFrom.x) : 0,
+      scroll = this.scroll;
+    scroll.scrollToOffset(new Vec2(), 0);
+    // The strip knows its new length only after it has been laid out.
+    if (share > 0)
+      scroll.scheduleOnce(() => {
+        if (scroll.isValid && this.scroll === scroll)
+          scroll.scrollToOffset(new Vec2(share * scroll.getMaxScrollOffset().x, 0), 0);
+      });
   }
 
   private context(): PanelContext {

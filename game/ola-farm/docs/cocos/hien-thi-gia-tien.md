@@ -35,7 +35,7 @@ Cột "Giá lớn nhất" lấy từ [economy.json](../../assets/farm/bundles/fa
 | Ô hàng chờ nhà máy: giá mở ô | `format` | 320 | [FactoryQueueSlotView.ts](../../assets/farm/scripts/ui/production/FactoryQueueSlotView.ts) |
 | Nhà máy: giá xong ngay (kim cương) dưới từng món | `format` | — | [FactoryPanel.ts](../../assets/farm/scripts/ui/production/FactoryPanel.ts) |
 | Bong bóng ô đất: giá xong ngay (kim cương) | `format` | — | [PlotBubbles.ts](../../assets/farm/scripts/map/crops/PlotBubbles.ts) |
-| Thẻ Shop: giá xây máy, xây chuồng; "Cần thêm … xu" | `format` | 44.000 (máy), 22.000 (chuồng) | [ShopPanel.ts](../../assets/farm/scripts/ui/shop/ShopPanel.ts), [ShopCardView.ts](../../assets/farm/scripts/ui/shop/ShopCardView.ts) |
+| Thẻ Shop: giá xây máy, xây chuồng; "Còn thiếu … xu" | `format` | 44.000 (máy), 22.000 (chuồng) | [ShopPanel.ts](../../assets/farm/scripts/ui/shop/ShopPanel.ts), [ShopCardView.ts](../../assets/farm/scripts/ui/shop/ShopCardView.ts) |
 | Bảng chuồng: giá mở ô, giá mua con, giá xong ngay, nút "Xây chuồng + … · … xu" | `format` | 180 (ô), 600 (con) | [LivestockPanel.ts](../../assets/farm/scripts/ui/livestock/LivestockPanel.ts) |
 | Ô chọn giống: giá hạt | `format` | 220 | [SeedTileView.ts](../../assets/farm/scripts/ui/crops/SeedTileView.ts) |
 | Danh sách máy, nguồn nguyên liệu: "Xây · … xu", "Chưa mua · … xu" | trong câu | 44.000 | [ProductionBrowser.ts](../../assets/farm/scripts/ui/production/ProductionBrowser.ts) |

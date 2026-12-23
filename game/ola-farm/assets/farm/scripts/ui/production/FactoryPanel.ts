@@ -11,7 +11,7 @@ import { Ui } from '../../render/Ui';
 import { PANEL_BROWN as brown, PANEL_ERROR, PANEL_MUTED as muted } from '../shared/PanelPalette.constants';
 import { factoryLayout, queueGrid } from './FactoryLayout';
 import { FACTORY_LAYOUT, QUEUE_GRID, QUEUE_ROW_TOP } from './FactoryLayout.constants';
-import { RECIPE_HINT_HEIGHT, RECIPE_LIST } from './FactoryPanel.constants';
+import { RECIPE_HERO, RECIPE_HINT_HEIGHT, RECIPE_LIST } from './FactoryPanel.constants';
 import { format } from '../../core/Format';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { t } from '../../core/i18n/I18n';
@@ -245,9 +245,13 @@ export const factoryPanel: PanelDefinition = {
       recipeRow = split
         ? Math.max(RECIPE_LIST.tightRow, Math.min(RECIPE_LIST.row, Math.floor(room / 2)))
         : RECIPE_LIST.row;
-    const heroHeight = split ? 60 : 72,
+    const narrow = workspaceWidth < RECIPE_HERO.narrowBelow,
+      heroHeight = narrow ? RECIPE_HERO.narrowHeight : split ? RECIPE_HERO.splitHeight : RECIPE_HERO.height,
+      // The picture and the name share the first line; in a narrow column the time and the pin stand under them.
+      heroY = narrow ? -30 : -heroHeight / 2,
+      secondY = narrow ? -RECIPE_HERO.narrowSecondLine : heroY,
       ingredientTop = heroHeight + 22;
-    const ingredientCols = inputs.length === 1 ? 1 : 2,
+    const ingredientCols = inputs.length === 1 || narrow ? 1 : 2,
       ingredientWidth = workspaceWidth / ingredientCols;
     const recipeHeight = ingredientTop + Math.ceil(inputs.length / ingredientCols) * 60 - 8,
       // The tip alone is not worth scrolling for; why a recipe is locked always shows.
@@ -339,21 +343,22 @@ export const factoryPanel: PanelDefinition = {
         );
       });
     } else {
-      item(content, r.image, 28, -heroHeight / 2, 54, 'RecipeHero');
+      item(content, r.image, 28, heroY, 54, 'RecipeHero');
       const quantity = recipeOutputs(r).reduce((n, output) => n + output.quantity, 0);
-      skin(content, 'shopQuantity', 44, -heroHeight / 2 - 20, 28, 16, 'RecipeQuantityBackground');
-      text(content, 'RecipeQuantity', `×${quantity}`, 44, -heroHeight / 2 - 20, 24, 15, 11, Color.WHITE);
+      skin(content, 'shopQuantity', 44, heroY - 20, 28, 16, 'RecipeQuantityBackground');
+      text(content, 'RecipeQuantity', `×${quantity}`, 44, heroY - 20, 24, 15, 11, Color.WHITE);
       Ui.countOutline(v.element(content, 'RecipeQuantity').getComponent(Label)!);
-      const titleWidth = workspaceWidth - 134,
-        titleX = 65 + titleWidth / 2;
+      const titleWidth = workspaceWidth - (narrow ? 65 : 134),
+        titleX = 65 + titleWidth / 2,
+        metaWidth = narrow ? workspaceWidth - 64 : titleWidth;
       text(
         content,
         'RecipeTitle',
         r.name,
         titleX,
-        -heroHeight / 2 + 10,
+        narrow ? heroY : heroY + 10,
         titleWidth,
-        30,
+        narrow ? 44 : 30,
         17,
         brown,
         Label.HorizontalAlign.LEFT
@@ -362,9 +367,9 @@ export const factoryPanel: PanelDefinition = {
         content,
         'RecipeMeta',
         stopped ? t('factory.trayFull') : `${wait(r.duration)} · +${r.xp ?? 10} XP`,
-        titleX,
-        -heroHeight / 2 - 14,
-        titleWidth,
+        narrow ? metaWidth / 2 : titleX,
+        narrow ? secondY : heroY - 14,
+        metaWidth,
         20,
         11,
         stopped ? PANEL_ERROR : muted,
@@ -376,7 +381,7 @@ export const factoryPanel: PanelDefinition = {
         hasReturn ? 'factory-production-return' : 'pin-recipe',
         hasReturn ? t('factory.return') : pinned ? t('factory.unpin') : t('factory.pin'),
         workspaceWidth - 28,
-        -heroHeight / 2,
+        secondY,
         56,
         44,
         () => {

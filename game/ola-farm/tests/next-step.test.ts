@@ -30,7 +30,7 @@ test('the hint walks a new farm from its first building to its first sale', () =
   assert.equal(says(game), 'Chạm Chuồng gà 1 để cho ăn');
   assert.equal(game.feedAnimals(12).error, undefined);
   game.tick(100_000);
-  assert.equal(says(game), 'Chạm Chuồng gà 1 để thu sản phẩm');
+  assert.equal(says(game), 'Chạm Chuồng gà 1 để nhận sản phẩm');
 });
 
 test('out of coins the hint points at the stock, never at a seed that cannot be paid', () => {

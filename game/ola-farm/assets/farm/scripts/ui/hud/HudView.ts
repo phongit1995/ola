@@ -4,6 +4,7 @@ import { GameSession } from '../../core/GameSession';
 import { format, shortNumber } from '../../core/Format';
 import { Ui } from '../../render/Ui';
 import { stripScale } from '../../render/Metrics';
+import { READABLE_TEXT } from '../shared/PanelRows.constants';
 import type { HudActions } from './HudView.types';
 import {
   HEADER_HEIGHT,
@@ -14,6 +15,7 @@ import {
   NAVIGATION_WIDTH,
   SETTINGS_GEAR,
   XP_SHORT_FROM,
+  HUD_SHORT_FROM,
 } from './HudView.constants';
 import { t } from '../../core/i18n/I18n';
 
@@ -46,6 +48,9 @@ export class HudView extends Component {
 
   private hintPill: Node | null = null;
   private ui: Ui | null = null;
+  /** Letter sizes of the prefab, and what each number box last showed. */
+  private drawn = new Map<Label, number>();
+  private written = new Map<Label, string>();
 
   setup(ui: Ui, actions: HudActions): void {
     if (
@@ -75,9 +80,6 @@ export class HudView extends Component {
     ui.bindButton(this.shopButton, 'shop', () => actions.open('shop'));
     ui.bindButton(this.inventoryButton, 'inventory', () => actions.open('inventory'));
     ui.bindButton(this.factoryButton, 'factory', () => actions.open('factory'));
-    // Small artwork, full finger targets: a whole wallet opens its top-up. The three stop where the next one starts.
-    ui.touchArea(this.coinsPlusButton, ...HUD_TOUCH.coins);
-    ui.touchArea(this.gemsPlusButton, ...HUD_TOUCH.gems);
     // The prefab carries the Vietnamese titles; the stock button's title is rewritten on every refresh.
     for (const [button, key] of [
       [this.shopButton, 'hud.shop'],
@@ -105,8 +107,47 @@ export class HudView extends Component {
       title.getComponent(Label)!.fontSize = title.getComponent(Label)!.lineHeight = NAVIGATION_TITLE.size * scale;
       title.getComponent(UITransform)!.height = NAVIGATION_TITLE.height * scale;
     }
+    this.layoutNumbers();
+    this.layoutWallets(scale);
     this.layoutGear();
     this.layoutHint();
+  }
+
+  /** The prefab's letters are large enough from 360 across; a narrower phone gets them raised to the smallest size. */
+  private layoutNumbers(): void {
+    if (EDITOR || !this.ui) return;
+    const least = Math.ceil(READABLE_TEXT * this.unit);
+    for (const label of [this.coins, this.diamonds, this.xp, this.level]) {
+      if (!this.drawn.has(label)) this.drawn.set(label, label.fontSize);
+      label.fontSize = Math.max(this.drawn.get(label)!, least);
+    }
+    this.written.clear();
+  }
+
+  /**
+   * Small artwork, full finger targets: a whole wallet opens its top-up. The two stop where the next one starts, and
+   * grow taller on a narrow phone, where the header itself is lower than a finger.
+   */
+  private layoutWallets(scale: number): void {
+    if (EDITOR || !this.ui) return;
+    for (const [button, [width, height, x, y]] of [
+      [this.coinsPlusButton, HUD_TOUCH.coins],
+      [this.gemsPlusButton, HUD_TOUCH.gems],
+    ] as const)
+      this.ui.touchArea(button, width, height * scale, x, y);
+  }
+
+  /** The first way of writing an amount that stays readable in its box; the last one when none does. */
+  private write(label: Label, ways: string[]): void {
+    const least = Math.min(label.fontSize, Math.ceil(READABLE_TEXT * this.unit)),
+      key = ways[0] + least;
+    if (this.written.get(label) === key) return;
+    this.written.set(label, key);
+    for (const way of ways) {
+      label.string = way;
+      label.updateRenderData(true);
+      if (label.actualFontSize >= least) return;
+    }
   }
 
   /** Design units per CSS pixel. */
@@ -177,11 +218,22 @@ export class HudView extends Component {
       p = session.game.progress,
       last = p.level >= (session.game.catalog.economy?.experience.curve.maxLevel ?? Infinity);
     // The boxes are as wide as six digits read well; a million and more is written short, and whole in the dialogs.
-    this.coins.string = shortNumber(s.coins);
-    this.diamonds.string = shortNumber(s.diamonds);
+    const ways = (value: number): string[] => [
+      shortNumber(value),
+      shortNumber(value, HUD_SHORT_FROM, 1),
+      shortNumber(value, HUD_SHORT_FROM, 0),
+    ];
+    this.write(this.coins, ways(s.coins));
+    this.write(this.diamonds, ways(s.diamonds));
     this.level.string = String(p.level);
     const xp = (value: number): string => shortNumber(value, p.need >= XP_SHORT_FROM ? XP_SHORT_FROM : Infinity);
-    this.xp.string = last ? t('hud.maxLevel') : `${xp(p.current)}/${xp(p.need)}`;
+    if (last) this.write(this.xp, [t('hud.maxLevel')]);
+    else
+      this.write(this.xp, [
+        `${xp(p.current)}/${xp(p.need)}`,
+        `${shortNumber(p.current, 1000, 1)}/${shortNumber(p.need, 1000, 0)}`,
+        `${Math.floor((p.current / p.need) * 100)}%`,
+      ]);
     this.fillXp(last ? 1 : p.current / p.need);
     this.stock.string = t('hud.stock', { count: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)) });
   }

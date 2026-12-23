@@ -1,4 +1,5 @@
 import { PANEL_BROWN, PANEL_ERROR, PANEL_GREEN } from '../shared/PanelPalette.constants';
+import { READABLE_TEXT } from '../shared/PanelRows.constants';
 import { _decorator, Label, Sprite } from 'cc';
 import type { ItemAmount } from '../../core/types/ItemTypes';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
@@ -44,5 +45,9 @@ export class IngredientItemView extends AuthoredUiView {
       unit,
       missing ? PANEL_ERROR : PANEL_GREEN
     );
+    // Red already says it; the word goes where it would make the numbers small.
+    this.stock.updateRenderData(true);
+    if (missing && this.stock.actualFontSize < READABLE_TEXT * unit)
+      this.stock.string = `${quantity} / ${ingredient.quantity}`;
   }
 }

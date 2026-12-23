@@ -36,7 +36,7 @@ Nguồn là [catalog.json](../../assets/farm/bundles/farm-town/catalog.json), [e
 | Công trình | 16 vị trí máy, 8 vị trí chuồng; tất cả `initial: false`, `initialMachines: []` |
 | Giới hạn | Mỗi loại máy tối đa 2 nhà; mỗi loài tối đa 2 chuồng; hàng chờ máy, khay và sức chứa chuồng tối đa 5 theo cấu hình hiện tại |
 | Chuồng khi mua | Khởi đầu 1 chỗ và 1 con; giá xây bao gồm phần công trình cùng giá con khởi đầu |
-| Điều kiện nuôi | Phải có máy thức ăn; gà/bò không bị gate sản phẩm nâng cao. Heo cần đã nhận cám, trứng, sữa; cừu và bàn đan cần đã nhận burger; từng site vẫn có điều kiện level |
+| Điều kiện nuôi | Phải có máy thức ăn; gà/bò không bị gate sản phẩm nâng cao. Heo cần đã nhận thức ăn, trứng, sữa; cừu và bàn đan cần đã nhận burger; từng site vẫn có điều kiện level |
 | Đổi xu | 5 kim cương → 250 xu; 10 → 550; 20 → 1.200 |
 | Hoàn thành ngay | Cây, vật nuôi và món đang làm trong máy: 1 kim cương cho mỗi 60 giây còn lại, làm tròn lên (`boostSecondsPerGem`) |
 | Thưởng lên level | +2 kim cương cho mỗi level mới (`experience.levelUpDiamonds`), mỗi level trả một lần; state lưu `rewardedLevel` |
@@ -89,7 +89,7 @@ Các cột sau mô tả hành vi hiện có, không tự thêm action hoặc đ�
 | 18 | `buyPen(plot)` | Trừ giá xây kèm con, mở chuồng, cấp số con khởi đầu và layout, cộng XP xây dựng | Loài/site cố định, gate, level, thứ tự nhà, max pens, máy thức ăn và diện tích; một giao dịch cho mọi phần |
 | 19 | `expandPen(plot, slot?)` | Trừ giá chỗ cộng giá con, tăng capacity, thêm một con, cộng XP xây dựng | Chỉ mở chỗ kế tiếp, đủ level/xu, đúng slot kỳ vọng và giới hạn |
 | 20 | `sellAnimal(plot, animal)` | Bỏ con và hoàn xu theo tỷ lệ bán con hiện hành | Chỉ bán con không có job; slot vẫn tồn tại, capacity không giảm; không nhân đôi hoàn tiền |
-| 21 | `feedAnimals(plot, animal?)` | Trừ thức ăn, tạo job cho một hoặc mọi con đang đói | Omit `animal` là chủ ý cho ăn tất cả con đủ điều kiện; đủ tổng cám, dùng snapshot output/XP hiện tại |
+| 21 | `feedAnimals(plot, animal?)` | Trừ thức ăn, tạo job cho một hoặc mọi con đang đói | Omit `animal` là chủ ý cho ăn tất cả con đủ điều kiện; đủ tổng thức ăn, dùng snapshot output/XP hiện tại |
 | 22 | `boostAnimal(plot, animal)` | Trừ kim cương, job của con sẵn sàng nhận | Job chưa xong, giá theo thời gian server; không tự cộng sản phẩm |
 | 23 | `collectAnimals(plot, animal?)` | Nhận một hoặc mọi con có job đã xong; cộng kho/XP/gate và bỏ job | Lọc theo thời gian server, tổng lượng an toàn, không tự cho ăn vòng mới |
 | 24 | `buyCoins(pack)` | Trừ kim cương, cộng gói xu cố định; không cộng XP hoặc doanh thu bán hàng | Pack nằm trong catalog release; không nhận giá/số xu/số kim cương do client gửi |

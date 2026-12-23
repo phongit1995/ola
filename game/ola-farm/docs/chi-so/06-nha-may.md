@@ -6,7 +6,7 @@
 
 | Nhà máy | Mã | Nhà 1: level · giá (xu) | Nhà 2: level · giá (xu) | Điều kiện thêm | Công thức |
 | --- | --- | ---: | ---: | --- | --- |
-| Máy thức ăn | `feedmill` (5) | L1 · 200 | L13 · 5.000 | — | Thức ăn gà, Thức ăn bò, Cám heo, Cám cừu |
+| Máy thức ăn | `feedmill` (5) | L1 · 200 | L13 · 5.000 | — | Thức ăn gà, Thức ăn bò, Thức ăn heo, Thức ăn cừu |
 | Lò bánh | `bakery` (1) | L5 · 100 | L19 · 7.000 | — | Bánh mì, Bánh nho, Bánh dâu, Bánh mì ngô, Bánh quế (waffle) |
 | Xưởng sữa | `milk_factory` (4) | L10 · 400 | L27 · 9.000 | — | Bơ, Phô mai, Kem sữa, Sữa chua dâu tây |
 | Bếp nướng | `grill` (2) | L15 · 1.800 | L31 · 12.000 | — | Khoai tây chiên, Bánh mì nướng, Burger |

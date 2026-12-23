@@ -10,8 +10,8 @@
 | --- | ---: | ---: | --- | --- | --- | ---: | ---: | ---: |
 | Thức ăn gà | 24 | 1 | — | 2 Lúa mì + 1 Ngô | 3 Thức ăn gà | 5 phút | 2 | 12 |
 | Thức ăn bò | 25 | 10 | — | 2 Ngô + 2 Bắp cải | 3 Thức ăn bò | 15 phút | 4 | 30 |
-| Cám heo | 105003 | 16 | mốc Chăn nuôi | 2 Bắp cải + 2 Khoai tây | 3 Cám heo | 30 phút | 6 | 60 |
-| Cám cừu | 105004 | 34 | mốc Thủ công | 2 Khoai tây + 1 Bí ngô | 3 Cám cừu | 1 giờ | 8 | 85 |
+| Thức ăn heo | 105003 | 16 | mốc Chăn nuôi | 2 Bắp cải + 2 Khoai tây | 3 Thức ăn heo | 30 phút | 6 | 60 |
+| Thức ăn cừu | 105004 | 34 | mốc Thủ công | 2 Khoai tây + 1 Bí ngô | 3 Thức ăn cừu | 1 giờ | 8 | 85 |
 
 ### Lò bánh
 
@@ -75,8 +75,8 @@ Các công thức cũ (Bánh mì, Bánh nho, Bánh dâu, Bơ, Phô mai) ghi nguy
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Thức ăn gà | Máy thức ăn | 30 | 36 | 6 | 20% | 72 | 24 | 23,33 | 12,67 |
 | Thức ăn bò | Máy thức ăn | 74 | 90 | 16 | 21,6% | 64 | 16 | 50 | 40 |
-| Cám heo | Máy thức ăn | 150 | 180 | 30 | 20% | 60 | 12 | 90 | 90 |
-| Cám cừu | Máy thức ăn | 208 | 255 | 47 | 22,6% | 47 | 8 | 113,33 | 141,67 |
+| Thức ăn heo | Máy thức ăn | 150 | 180 | 30 | 20% | 60 | 12 | 90 | 90 |
+| Thức ăn cừu | Máy thức ăn | 208 | 255 | 47 | 22,6% | 47 | 8 | 113,33 | 141,67 |
 | Bánh mì | Lò bánh | 16 | 28 | 12 | 75% | 72 | 18 | 13,33 | 14,67 |
 | Bánh mì ngô | Lò bánh | 92 | 135 | 43 | 46,7% | 57,33 | 13,33 | 35,56 | 99,44 |
 | Bánh dâu | Lò bánh | 92 | 132 | 40 | 43,5% | 26,67 | 10,67 | 53,33 | 78,67 |
@@ -99,7 +99,7 @@ Các công thức cũ (Bánh mì, Bánh nho, Bánh dâu, Bơ, Phô mai) ghi nguy
 
 - Chênh lệch = giá trị thành phẩm − giá trị nguyên liệu nếu đem bán thẳng. Đây là cái lợi của việc chế biến so với bán thô.
 - "Mỗi giờ máy" giả định máy chạy liên tục. Giá vốn hạt giống xem [08](08-vat-pham-gia-ban.md).
-- Chênh lệch % thấp nhất: Thức ăn gà, Cám heo (20%); cao nhất: Bánh mì (75%).
+- Chênh lệch % thấp nhất: Thức ăn gà, Thức ăn heo (20%); cao nhất: Bánh mì (75%).
 
 ## Một máy mỗi ngày với người chơi 3 lần/ngày
 
@@ -109,8 +109,8 @@ Người chơi ghé 7h, 12h, 20h (cách nhau 5, 8, 11 giờ) và mỗi lần x�
 | --- | --- | ---: | ---: | ---: |
 | Thức ăn gà | Máy thức ăn | 15 | 90 | 30 |
 | Thức ăn bò | Máy thức ăn | 15 | 240 | 60 |
-| Cám heo | Máy thức ăn | 15 | 450 | 90 |
-| Cám cừu | Máy thức ăn | 15 | 705 | 120 |
+| Thức ăn heo | Máy thức ăn | 15 | 450 | 90 |
+| Thức ăn cừu | Máy thức ăn | 15 | 705 | 120 |
 | Bánh mì | Lò bánh | 15 | 180 | 45 |
 | Bánh mì ngô | Lò bánh | 15 | 645 | 150 |
 | Bánh dâu | Lò bánh | 13 | 520 | 208 |

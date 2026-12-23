@@ -143,4 +143,4 @@ Giữ source, `.meta`, test fixture và manifest trong Git; không commit `libra
 
 ## Cấu hình luật chơi và vận hành
 
-[Bảng cấu hình đầy đủ](docs/cocos/configuration.md) chỉ rõ năm file runtime: `catalog.json`, `economy.json`, `timing.json`, `gameplay.json`, `runtime.json` trong `assets/farm/bundles/farm-town/`. Hai file mới giữ sức chứa, kho/con/ô khởi đầu, yêu cầu thu sản phẩm, lượng cám, autosave/offline, âm thanh, thông báo, thao tác và camera. Mặc định giữ nguyên cân bằng hiện tại. Chạy `npm run config:check`, lưu JSON và khởi động lại Preview hoặc build Web Mobile lại để áp dụng.
+[Bảng cấu hình đầy đủ](docs/cocos/configuration.md) chỉ rõ năm file runtime: `catalog.json`, `economy.json`, `timing.json`, `gameplay.json`, `runtime.json` trong `assets/farm/bundles/farm-town/`. Hai file mới giữ sức chứa, kho/con/ô khởi đầu, yêu cầu thu sản phẩm, lượng thức ăn, autosave/offline, âm thanh, thông báo, thao tác và camera. Mặc định giữ nguyên cân bằng hiện tại. Chạy `npm run config:check`, lưu JSON và khởi động lại Preview hoặc build Web Mobile lại để áp dụng.

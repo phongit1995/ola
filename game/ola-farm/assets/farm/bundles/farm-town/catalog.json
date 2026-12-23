@@ -364,7 +364,7 @@
     },
     {
       "key": "town:feed_pig",
-      "name": "Cám heo",
+      "name": "Thức ăn heo",
       "image": "farm-town/industry-item-feed_pig",
       "tab": "goods"
     },
@@ -388,7 +388,7 @@
     },
     {
       "key": "town:feed_goat",
-      "name": "Cám cừu",
+      "name": "Thức ăn cừu",
       "image": "farm-town/industry-item-feed_goat",
       "tab": "goods"
     },
@@ -822,7 +822,7 @@
     {
       "id": 105003,
       "key": "recipe:town:feed_pig",
-      "name": "Cám heo",
+      "name": "Thức ăn heo",
       "image": "farm-town/industry-item-feed_pig",
       "machine": 5,
       "ingredients": [
@@ -902,7 +902,7 @@
     {
       "id": 105004,
       "key": "recipe:town:feed_goat",
-      "name": "Cám cừu",
+      "name": "Thức ăn cừu",
       "image": "farm-town/industry-item-feed_goat",
       "machine": 5,
       "ingredients": [

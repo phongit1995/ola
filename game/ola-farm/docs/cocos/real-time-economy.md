@@ -8,7 +8,7 @@ Thời gian hiện được tách vào [timing.json](../../assets/farm/bundles/f
 
 ## Thay đổi và mục tiêu
 
-Cây mất 5 phút–12 giờ, lượt nuôi 30 phút–12 giờ, mẻ máy 5 phút–6 giờ. Lúa mì/ngô cùng mở ở level 1; các cây còn lại ở 4/7/11/14/18/23. Nhà đầu tiên mở theo các nhóm level 1/5/10/15–16/20/25/29/34–35; nhà thứ hai từ level 12 đến 57. Lượt mới có 700 xu, 10 kim cương, 4 lúa mì + 2 ngô, 6 ruộng mở sẵn và chưa có máy/chuồng. 34 ruộng còn lại mua dần tại các level chẵn 2–68 theo [bảng giá đất](land-purchase.md). Level 1 chỉ cho mua máy thức ăn và chuồng gà; nguyên liệu và công thức cám gà dùng được ngay. Xem [toàn bộ mốc xây](economy-config.md). Lên level không tự cấp công trình hoặc ruộng; các lần mua vẫn kiểm tiền và mốc sản phẩm.
+Cây mất 5 phút–12 giờ, lượt nuôi 30 phút–12 giờ, mẻ máy 5 phút–6 giờ. Lúa mì/ngô cùng mở ở level 1; các cây còn lại ở 4/7/11/14/18/23. Nhà đầu tiên mở theo các nhóm level 1/5/10/15–16/20/25/29/34–35; nhà thứ hai từ level 12 đến 57. Lượt mới có 700 xu, 10 kim cương, 4 lúa mì + 2 ngô, 6 ruộng mở sẵn và chưa có máy/chuồng. 34 ruộng còn lại mua dần tại các level chẵn 2–68 theo [bảng giá đất](land-purchase.md). Level 1 chỉ cho mua máy thức ăn và chuồng gà; nguyên liệu và công thức thức ăn gà dùng được ngay. Xem [toàn bộ mốc xây](economy-config.md). Lên level không tự cấp công trình hoặc ruộng; các lần mua vẫn kiểm tiền và mốc sản phẩm.
 
 Mục tiêu là cho phép gieo/đặt mẻ rồi quay lại sau, kéo dài việc hoàn thiện trang trại theo yêu cầu chơi lâu hơn. Cây dài giờ cho lãi mỗi lần thu cao hơn, cây ngắn giờ cho lãi theo giờ cao hơn nếu chăm liên tục. Việc kéo dài mốc tối đa chưa chứng minh game có đủ nội dung hấp dẫn trong nhiều năm.
 
@@ -24,14 +24,14 @@ Tổng XP được giữ trong save, level được tính lại. XP lên cấp L
 
 | Level | Tổng XP cần đạt | Mốc đáng chú ý |
 | ---: | ---: | --- |
-| 1 | 0 | Máy thức ăn, chuồng gà, lúa mì/ngô và cám gà |
+| 1 | 0 | Máy thức ăn, chuồng gà, lúa mì/ngô và thức ăn gà |
 | 5 | 132 | Lò bánh |
-| 10 | 567 | Chuồng bò, xưởng sữa và cám bò |
-| 15 | 3.702 | Bếp nướng (chuồng heo và cám heo ở level 16) |
+| 10 | 567 | Chuồng bò, xưởng sữa và thức ăn bò |
+| 15 | 3.702 | Bếp nướng (chuồng heo và thức ăn heo ở level 16) |
 | 20 | 25.137 | Máy đường (bánh quế ở level 21) |
 | 25 | 84.872 | Lò ngô |
 | 29 | 173.676 | Lò pie |
-| 35 | 399.242 | Bàn đan (chuồng cừu và cám cừu ở level 34): đủ loại công trình |
+| 35 | 399.242 | Bàn đan (chuồng cừu và thức ăn cừu ở level 34): đủ loại công trình |
 | 57 | 2.700.200 | Bàn đan thứ hai: level cao nhất cần để mua mọi nhà |
 | 68 | 5.096.737 | Mở quyền mua ruộng cuối cùng; level tối đa |
 
@@ -57,13 +57,13 @@ npm run simulate:balance --prefix game/ola-farm
 
 [Công cụ mô phỏng](../../tools/simulate-real-time-economy.ts) dùng trực tiếp `FarmGame` và năm JSON cấu hình qua `loadFarmCatalog`. Nó bắt đầu từ save mới, không cấp thêm xu/XP/hàng và không dùng kim cương. Báo cáo mặc định ở `artifacts/real-time-economy/simulation.json` (không commit); `REAL_TIME_SIM_OUTPUT` đổi đường dẫn. Alias `simulate-town-husbandry.ts` và biến `TOWN_HUSBANDRY_SIM_OUTPUT` vẫn được hỗ trợ.
 
-Người chơi giả lập giữ vốn hạt, chọn cây có lãi mỗi lần thu cao nhất vừa khoảng vắng mặt, làm sáu công thức cám/burger cố định để mở loài, rồi mua đất, nhà và ô. Đàn mua thêm không chạy sản xuất liên tục sau khi mở mốc. Giả định gieo 2 giây/ô, thu 1 giây/ô, thao tác khác 2–5 giây và tính cả thời gian chờ trong mỗi phiên.
+Người chơi giả lập giữ vốn hạt, chọn cây có lãi mỗi lần thu cao nhất vừa khoảng vắng mặt, làm sáu công thức thức ăn/burger cố định để mở loài, rồi mua đất, nhà và ô. Đàn mua thêm không chạy sản xuất liên tục sau khi mở mốc. Giả định gieo 2 giây/ô, thu 1 giây/ô, thao tác khác 2–5 giây và tính cả thời gian chờ trong mỗi phiên.
 
 Công cụ thử ba lịch: 7h/15h/23h × 10 phút, 7h/19h × 15 phút và 7h/11h/15h/19h/23h × 12 phút. Mỗi lịch có hai cách chọn cây: chín trước khi quay lại, hoặc chín trong phiên kế tiếp. Hai phép thử thêm dùng lúa mì liên tục trong phiên 8 giờ/ngày và giả lập 24/24. Mỗi lượt giới hạn 3.000 ngày mô phỏng.
 
 Báo cáo gồm `completed`, `events`, `finalLevel`, `finalCoins`, `spending`, `seedCosts`, `recipesMade` và `activeHours`. Chỉ khi `completed: true` và có `events.maxed` mới có mốc hoàn tất cho chiến thuật đó; thiếu mốc không được diễn giải là đã hoàn thành tại ngày cuối. `spending` gồm cả giá mua đất. Tool kiểm state và đối chiếu ví cuối với doanh thu, tiền hạt và chi mua; không cộng tài nguyên để vượt khóa.
 
-Mô hình giả định offline không giới hạn, không mô phỏng `maxOfflineSeconds` hay tắt offline. Chiến thuật cám/burger cố định không tự tìm đường khi thay recipe/gate/feed. Thời gian thao tác là giả định; các lịch chưa tối ưu mọi chuỗi sản xuất và không dự báo khả năng giữ người chơi. Cần lưu ngày chạy và bộ cấu hình cùng báo cáo nếu dùng để quyết định cân bằng.
+Mô hình giả định offline không giới hạn, không mô phỏng `maxOfflineSeconds` hay tắt offline. Chiến thuật thức ăn/burger cố định không tự tìm đường khi thay recipe/gate/feed. Thời gian thao tác là giả định; các lịch chưa tối ưu mọi chuỗi sản xuất và không dự báo khả năng giữ người chơi. Cần lưu ngày chạy và bộ cấu hình cùng báo cáo nếu dùng để quyết định cân bằng.
 
 Các bảng ngày/năm và kết luận kinh tế từ bản cấp sẵn 40 ruộng/năm công trình đã được bỏ khỏi hướng dẫn hiện hành; có thể tra trong lịch sử Git. Chúng không đại diện cho giá mua 34 ô đất và mốc công trình hiện tại. Kiểm tra luật/UI không chứng minh giá đất phù hợp hoặc người chơi sẽ hoàn thành trong một khoảng năm cụ thể.
 

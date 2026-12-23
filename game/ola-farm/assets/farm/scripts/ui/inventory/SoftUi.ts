@@ -31,6 +31,16 @@ export function fitLine(label: Label): void {
   label.overflow = Label.Overflow.SHRINK;
 }
 
+/** One line in the first wording whose letters stay at `least` or larger; the last wording when none does. */
+export function fitWording(label: Label, wordings: string[], least: number): void {
+  fitLine(label);
+  for (const wording of wordings) {
+    label.string = wording;
+    label.updateRenderData(true);
+    if (label.actualFontSize >= least) return;
+  }
+}
+
 /** Island artwork behind a card or button, scaled like the factory's so its corners stay small. */
 export function softFace(ctx: PanelContext, parent: Node, key: string, width: number, height: number, u: number): Node {
   const scale = FACE_SCALE * (FRAME_CORNER[key] ?? 1),

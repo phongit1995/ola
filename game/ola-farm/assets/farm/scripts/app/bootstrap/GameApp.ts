@@ -661,7 +661,9 @@ export class GameApp extends Component implements AppFacade {
     // The server is asked first; until it answers, the old farm stays on screen.
     this.toast(t('online.restarting'));
     void done.then(restarted => {
-      if (restarted && this.isValid) this.showNewFarm();
+      if (!this.isValid) return;
+      if (restarted) this.showNewFarm();
+      else this.toast(t('online.restartFailed'));
     });
   }
 
@@ -745,7 +747,9 @@ export class GameApp extends Component implements AppFacade {
       this.map.focusHome();
       this.toast(t('save.restored'));
     } catch (error) {
-      this.toast(t('save.importFailed', { reason: (error as Error).message }));
+      // The checks name what is wrong in Vietnamese only; the player hears it in their own language.
+      console.warn('[Ola Farm] import', error);
+      this.toast(t('save.unsupported'));
     }
   }
 

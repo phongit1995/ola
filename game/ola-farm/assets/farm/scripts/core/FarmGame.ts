@@ -108,7 +108,9 @@ export class FarmGame {
           (r.quantity === 1 && !!legacy[[...r.items].sort().join('|')])
       );
       const unlocked = !met.length || (gate.mode === 'all' ? met.every(Boolean) : met.some(Boolean));
-      const missing = gate.requirements.filter((_, i) => !met[i]).map(r => `${r.label} ×${r.quantity}`);
+      const missing = gate.requirements
+        .filter((_, i) => !met[i])
+        .map(r => (r.quantity > 1 ? `${r.label} ×${r.quantity}` : r.label));
       return {
         unlocked,
         reason: unlocked ? '' : t('unlock.needs', { list: missing.join(gate.mode === 'all' ? ', ' : t('unlock.or')) }),

@@ -239,6 +239,8 @@ export class FarmMapView extends Component {
     }));
     this.itemRenderer = new FarmItems(this.liveRoot, options.cropPrefab, library, this.art.prefabs);
     const townOverlay = this.ui.node(this.world, 'HerdBubbles', 0, 0, 1, 1);
+    // Under the plot bubbles: a pen's tag never covers "finish now" of the bed beside it.
+    townOverlay.setSiblingIndex(this.world.getChildByName('PlotBubbles')!.getSiblingIndex());
     this.town = new FarmTownViews(
       this.liveRoot,
       townOverlay,

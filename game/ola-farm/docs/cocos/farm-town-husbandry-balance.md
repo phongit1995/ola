@@ -23,7 +23,7 @@ Với cấu hình mặc định, mỗi ô cấp 1 thu ba sản phẩm. Giá bán
 
 ## Chăn nuôi và chuồng
 
-Mỗi con ăn một cám, cho một sản phẩm/lượt và XP theo loài khi nhận (gà 3, bò 6, heo 12, cừu 20). Mọi chuồng phải mua trong Shop. Gà và cám gà mở ở level 1; bò và cám bò ở level 10. Con đói chờ ăn, không chết. Mua mới không tự cho ăn.
+Mỗi con ăn một phần thức ăn, cho một sản phẩm/lượt và XP theo loài khi nhận (gà 3, bò 6, heo 12, cừu 20). Mọi chuồng phải mua trong Shop. Gà và thức ăn gà mở ở level 1; bò và thức ăn bò ở level 10. Con đói chờ ăn, không chết. Mua mới không tự cho ăn.
 
 | Loài | Thời gian/lượt | Giá con | Bán/sản phẩm | Chuồng 1: level · giá gồm một con | Chuồng 2: level · giá gồm một con |
 | --- | --- | ---: | ---: | --- | --- |
@@ -32,7 +32,7 @@ Mỗi con ăn một cám, cho một sản phẩm/lượt và XP theo loài khi n
 | Heo | 6 giờ | 360 | 180 | Lv 16 · 4.860 xu | Lv 30 · 14.360 xu |
 | Cừu | 12 giờ | 600 | 320 | Lv 34 · 12.600 xu | Lv 55 · 22.600 xu |
 
-Heo còn cần đã **nhận cám, trứng và sữa**; cừu còn cần đã **nhận burger**. Có sẵn nguyên liệu trong kho của lượt chơi mới không tự hoàn tất mốc. Nhà thứ hai còn cần nhà thứ nhất, đủ tiền và chỗ đặt hợp lệ.
+Heo còn cần đã **nhận thức ăn, trứng và sữa**; cừu còn cần đã **nhận burger**. Có sẵn nguyên liệu trong kho của lượt chơi mới không tự hoàn tất mốc. Nhà thứ hai còn cần nhà thứ nhất, đủ tiền và chỗ đặt hợp lệ.
 
 Mỗi chuồng tối đa năm ô/năm con. Mở ô 2–5 tuần tự, trả phí chỗ 45/75/120/180 xu cộng giá con trong cùng giao dịch:
 
@@ -84,15 +84,15 @@ Giữ nguyên nguyên liệu và số lượng đầu ra của 23 công thức. 
 | Ngũ cốc ngô | 25 | 2 ngô + 1 đường trắng + 1 sữa bò → 1 ngũ cốc ngô | 90 phút | 155 | 220 | 65 | 16 |
 | Bánh bắp cải | 30 | 2 lúa mì + 2 bắp cải + 2 trứng gà → 1 bánh bắp cải | 2 giờ | 126 | 180 | 54 | 18 |
 | Bánh bí ngô | 30 | 2 lúa mì + 2 bí ngô + 1 kem sữa → 1 bánh bí ngô | 3 giờ | 330 | 490 | 160 | 28 |
-| Cám heo | 15 | 2 bắp cải + 2 khoai tây → 3 cám heo | 30 phút | 150 | 180 | 30 | 6 |
+| Thức ăn heo | 15 | 2 bắp cải + 2 khoai tây → 3 thức ăn heo | 30 phút | 150 | 180 | 30 | 6 |
 | Burger | 15 | 2 bánh mì + 1 thịt xông khói + 1 phô mai → 1 burger | 3 giờ | 456 | 660 | 204 | 30 |
 | Pie khoai thịt | 30 | 2 lúa mì + 2 khoai tây + 2 thịt xông khói → 1 pie khoai thịt | 4 giờ | 480 | 690 | 210 | 34 |
-| Cám cừu | 35 | 2 khoai tây + 1 bí ngô → 3 cám cừu | 1 giờ | 208 | 255 | 47 | 8 |
+| Thức ăn cừu | 35 | 2 khoai tây + 1 bí ngô → 3 thức ăn cừu | 1 giờ | 208 | 255 | 47 | 8 |
 | Áo len | 35 | 2 len → 1 áo len | 6 giờ | 640 | 960 | 320 | 42 |
 
 ## Công suất và tổng vốn
 
-Nuôi liên tục 40 con (10 con mỗi loài) cần trung bình `Σ(10 × thời gian mẻ cám / (3 × thời gian nuôi)) = 1.5278` máy cám. Hai máy dùng khoảng **76.4%** công suất để cung cấp đủ cám về mặt thời gian máy. Đây chưa gồm nguồn nguyên liệu, thời gian nhận khay và lịch người chơi; không có tự đặt cám hoặc tự cho ăn.
+Nuôi liên tục 40 con (10 con mỗi loài) cần trung bình `Σ(10 × thời gian mẻ thức ăn / (3 × thời gian nuôi)) = 1.5278` máy thức ăn. Hai máy dùng khoảng **76.4%** công suất để cung cấp đủ thức ăn về mặt thời gian máy. Đây chưa gồm nguồn nguyên liệu, thời gian nhận khay và lịch người chơi; không có tự đặt thức ăn hoặc tự cho ăn.
 
 Từ lượt mới, mua đủ 16 máy, tám chuồng, 40 con và nâng mọi hàng đợi lên năm ô tốn **297.060 xu**, gồm 204.500 xây máy + 67.440 xây chuồng kèm con đầu + 13.920 mở ô kèm 32 con + 11.200 mở hàng đợi. Chưa gồm hạt giống, nguyên liệu hoặc mua lại con đã bán. Đủ tiền vẫn phải đạt các level tương ứng.
 

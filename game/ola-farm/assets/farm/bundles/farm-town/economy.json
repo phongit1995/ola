@@ -262,7 +262,7 @@
       "sellPrice": 490
     },
     "town:feed_pig": {
-      "name": "Cám heo",
+      "name": "Thức ăn heo",
       "sellPrice": 60
     },
     "town:beacon": {
@@ -278,7 +278,7 @@
       "sellPrice": 690
     },
     "town:feed_goat": {
-      "name": "Cám cừu",
+      "name": "Thức ăn cừu",
       "sellPrice": 85
     },
     "town:wool": {
@@ -382,7 +382,7 @@
       "xp": 28
     },
     "105003": {
-      "name": "Cám heo",
+      "name": "Thức ăn heo",
       "requiredLevel": 16,
       "xp": 6
     },
@@ -397,7 +397,7 @@
       "xp": 34
     },
     "105004": {
-      "name": "Cám cừu",
+      "name": "Thức ăn cừu",
       "requiredLevel": 34,
       "xp": 8
     },

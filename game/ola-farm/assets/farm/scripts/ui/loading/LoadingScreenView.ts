@@ -1,8 +1,8 @@
 import type { AccountQuestion, LoadingContentScale } from './LoadingScreenView.types';
-import { _decorator, Component, Label, Node, Sprite, UITransform, Widget } from 'cc';
+import { _decorator, Component, Label, Node, Sprite, UITransform, view, Widget } from 'cc';
 import type { ConnectionIssue } from '../../core/types/OnlineTypes';
 import type { ArtLoadProgress } from '../../render/types/Art.types';
-import { ASK_AGAIN_SECONDS, STATUS } from './LoadingScreenView.constants';
+import { ACCOUNT_NOTE, ASK_AGAIN_SECONDS, STATUS } from './LoadingScreenView.constants';
 import { t } from '../../core/i18n/I18n';
 import type { Ui } from '../../render/Ui';
 import { UI_THEMES } from '../../render/enums/UiTheme.enum';
@@ -29,6 +29,7 @@ export class LoadingScreenView extends Component {
   private animate = true;
   private contentScale: LoadingContentScale | null = null;
   private question: Node | null = null;
+  private note: Label | null = null;
 
   onEnable(): void {
     this.node.on(Node.EventType.SIZE_CHANGED, this.layout, this);
@@ -106,8 +107,36 @@ export class LoadingScreenView extends Component {
     const { x, y } = this.progressTrack.node.position;
     ui.theme = UI_THEMES.Island;
     this.question = ui.node(this.content, 'AccountQuestion', x, y, 600, 200);
-    ui.text(this.question, 'AccountNote', note, 0, -128, 600, 64, 22, this.status.color.clone());
+    const { size, height, top } = ACCOUNT_NOTE;
+    this.note = ui.text(
+      this.question,
+      'AccountNote',
+      note,
+      0,
+      top - height / 2,
+      600,
+      height,
+      size,
+      this.status.color.clone()
+    );
+    this.layoutNote();
     return this.question;
+  }
+
+  /** The frame shrinks with the screen and the letters with it; the explanation keeps a size that can be read. */
+  private layoutNote(): void {
+    const note = this.note;
+    if (!note?.isValid) return;
+    const pixels = this.content.worldScale.x * (view.getFrameSize().width / Math.max(1, view.getVisibleSize().width)),
+      size = Math.max(ACCOUNT_NOTE.size, Math.ceil(ACCOUNT_NOTE.least / Math.max(0.01, pixels))),
+      raised = size > ACCOUNT_NOTE.size,
+      // Larger letters need a third line, which hangs under the two the frame was drawn for.
+      height = raised ? (size + 7) * 3 : ACCOUNT_NOTE.height;
+    note.fontSize = size;
+    note.lineHeight = size + 7;
+    note.verticalAlign = raised ? Label.VerticalAlign.TOP : Label.VerticalAlign.CENTER;
+    note.node.getComponent(UITransform)!.setContentSize(600, height);
+    note.node.setPosition(0, ACCOUNT_NOTE.top - (raised ? ACCOUNT_NOTE.raisedGap : 0) - height / 2);
   }
 
   private closeQuestion(): void {
@@ -147,6 +176,7 @@ export class LoadingScreenView extends Component {
     this.content.setScale(scale * this.contentScale.x, scale * this.contentScale.y, 1);
     for (const sprite of [this.backdrop, this.landscape, this.progressFill])
       sprite?.node.getComponent(Widget)?.updateAlignment();
+    this.layoutNote();
   }
 
   private updateProgress(): void {

@@ -64,7 +64,7 @@ Hàm hỗ trợ thuật toán và cache ở lại file logic. Giá trị mặc �
 | Nội dung, ID vật phẩm/công trình, công thức, liên kết art | `assets/farm/bundles/farm-town/catalog.json` |
 | Giá, level, XP, ví và đất mở sẵn | `assets/farm/bundles/farm-town/economy.json` |
 | Thời gian trồng/nuôi/sản xuất | `assets/farm/bundles/farm-town/timing.json` |
-| Sức chứa, lượng cám, nội dung khởi đầu và điều kiện thu sản phẩm | `assets/farm/bundles/farm-town/gameplay.json` |
+| Sức chứa, lượng thức ăn, nội dung khởi đầu và điều kiện thu sản phẩm | `assets/farm/bundles/farm-town/gameplay.json` |
 | Autosave/offline, âm thanh, camera và thao tác | `assets/farm/bundles/farm-town/runtime.json` |
 | Giới hạn code hỗ trợ hoặc giá trị dự phòng khi đọc dữ liệu thiếu cấu hình | Module tương ứng trong `assets/farm/scripts/core/constants/` |
 | Vị trí mặc định trên map | Anchor trong `assets/farm/prefabs/map/scenes.prefab`, rồi chạy `tools/farm-layout.cjs` |

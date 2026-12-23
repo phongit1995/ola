@@ -21,3 +21,6 @@ export const PANEL_ROW = {
   /** Between a card's button and its right edge. */
   edge: 13,
 } as const;
+
+/** Smallest letters anywhere, in CSS pixels. What would be written smaller is worded shorter instead. */
+export const READABLE_TEXT = 11;

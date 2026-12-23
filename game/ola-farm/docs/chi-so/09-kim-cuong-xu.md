@@ -101,8 +101,8 @@ Với nhà máy: Lò bánh đang làm bánh mì và còn 1 bánh mì nữa trong
 | Cừu (1 con) | 12 giờ | 720 |
 | Thức ăn gà (1 mẻ) | 5 phút | 5 |
 | Thức ăn bò (1 mẻ) | 15 phút | 15 |
-| Cám heo (1 mẻ) | 30 phút | 30 |
-| Cám cừu (1 mẻ) | 1 giờ | 60 |
+| Thức ăn heo (1 mẻ) | 30 phút | 30 |
+| Thức ăn cừu (1 mẻ) | 1 giờ | 60 |
 | Bánh mì (1 mẻ) | 10 phút | 10 |
 | Bánh mì ngô (1 mẻ) | 45 phút | 45 |
 | Bánh dâu (1 mẻ) | 1 giờ 30 phút | 90 |

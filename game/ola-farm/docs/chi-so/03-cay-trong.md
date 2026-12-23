@@ -87,11 +87,11 @@ Gieo ở một lần ghé, thu ở lần ghé đầu tiên sau khi chín rồi g
 | --- | --- | ---: | ---: |
 | Lúa mì | Thức ăn gà (L1), Bánh mì (L5), Bánh dâu (L14), Bánh quế (waffle) (L21), Bánh nho (L23), Bánh bắp cải (L29), Bánh bí ngô (L29), Pie khoai thịt (L33, mốc Chăn nuôi) | L1 | 0 |
 | Ngô | Thức ăn gà (L1), Bánh mì ngô (L5), Thức ăn bò (L10), Bánh quế (waffle) (L21), Bỏng ngô (L25), Ngũ cốc ngô (L26) | L1 | 0 |
-| Bắp cải | Thức ăn bò (L10), Cám heo (L16, mốc Chăn nuôi), Bánh bắp cải (L29) | L10 | 6 (L4–L9) |
+| Bắp cải | Thức ăn bò (L10), Thức ăn heo (L16, mốc Chăn nuôi), Bánh bắp cải (L29) | L10 | 6 (L4–L9) |
 | Củ cải đường | Đường trắng (L20) | L20 | 13 (L7–L19) |
-| Khoai tây | Khoai tây chiên (L15), Cám heo (L16, mốc Chăn nuôi), Pie khoai thịt (L33, mốc Chăn nuôi), Cám cừu (L34, mốc Thủ công) | L15 | 4 (L11–L14) |
+| Khoai tây | Khoai tây chiên (L15), Thức ăn heo (L16, mốc Chăn nuôi), Pie khoai thịt (L33, mốc Chăn nuôi), Thức ăn cừu (L34, mốc Thủ công) | L15 | 4 (L11–L14) |
 | Dâu tây | Bánh dâu (L14), Sữa chua dâu tây (L14) | L14 | 0 |
-| Bí ngô | Bánh bí ngô (L29), Cám cừu (L34, mốc Thủ công) | L29 | 11 (L18–L28) |
+| Bí ngô | Bánh bí ngô (L29), Thức ăn cừu (L34, mốc Thủ công) | L29 | 11 (L18–L28) |
 | Nho | Bánh nho (L23) | L23 | 0 |
 
 ## Luật

@@ -27,9 +27,9 @@ export function localNumber(n: number): string {
 
 /**
  * A large amount in the room of a small one: 1,23 Tr in Vietnamese, 1.23M in English. Cut, never rounded up, so it
- * never shows more than there is. Amounts under `from` stay whole.
+ * never shows more than there is. Amounts under `from` stay whole; `decimals` is the most digits after the comma.
  */
-export function shortNumber(n: number, from = 1_000_000): string {
+export function shortNumber(n: number, from = 1_000_000, decimals = 2): string {
   const whole = Math.floor(n);
   if (whole < from || whole < 1000) return localNumber(whole);
   const [size, key] =
@@ -39,7 +39,7 @@ export function shortNumber(n: number, from = 1_000_000): string {
           ? ([1e6, 'number.million'] as const)
           : ([1e3, 'number.thousand'] as const),
     scaled = whole / size,
-    digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2,
+    digits = Math.min(decimals, scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2),
     cut = Math.floor(scaled * 10 ** digits + 1e-9) / 10 ** digits;
   return t(key, { value: cut.toLocaleString(current === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: digits }) });
 }

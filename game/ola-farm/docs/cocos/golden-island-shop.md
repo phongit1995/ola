@@ -8,7 +8,7 @@ Tab Vật nuôi xây chuồng, mỗi chuồng mới có một ô kèm một con.
 
 Giá và level theo từng loại nằm trong [bảng cân bằng hiện hành](farm-town-husbandry-balance.md#máy-và-hàng-đợi). Ví dụ chuồng gà thứ hai cần level 12/4.120 xu gồm một con; máy thức ăn thứ hai cần level 13/5.000 xu.
 
-Heo cần nhận cám, trứng và sữa; cừu/bàn đan cần nhận burger. Level và giá nhà lấy từ [economy.json](../../assets/farm/bundles/farm-town/economy.json); [hướng dẫn cấu hình](economy-config.md). Giao dịch qua `GameSession.dispatch`, lưu thành công rồi mới công bố và đóng Shop/focus đúng nhà vừa xây. Bấm lặp nút cũ không mua sang vị trí khác.
+Heo cần nhận thức ăn, trứng và sữa; cừu/bàn đan cần nhận burger. Level và giá nhà lấy từ [economy.json](../../assets/farm/bundles/farm-town/economy.json); [hướng dẫn cấu hình](economy-config.md). Giao dịch qua `GameSession.dispatch`, lưu thành công rồi mới công bố và đóng Shop/focus đúng nhà vừa xây. Bấm lặp nút cũ không mua sang vị trí khác.
 
 Lượt mới chưa có máy hoặc chuồng; tất cả công trình sản xuất phải mua trong Shop. Các nhà chưa mua không có hình, badge, vùng bấm hoặc khả năng di chuyển; đất của chúng không chặn công trình khác. Khi mua, game ưu tiên vị trí đã lưu/mặc định, nếu bị chiếm thì tìm chỗ trống gần nhất. Không có chỗ thì không trừ tiền. Tất cả vị trí cũ được giữ; 12 anchor mới phục vụ nhà số 2, layout v6. Xem [runtime](farm-town-husbandry-runtime.md).
 

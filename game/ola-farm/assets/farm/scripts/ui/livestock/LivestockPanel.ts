@@ -282,7 +282,11 @@ export const livestockPanel: PanelDefinition = {
         text(
           cell,
           'SlotStatus',
-          access.unlocked ? t('common.locked') : t('pen.levelTooLow'),
+          !access.unlocked
+            ? t('pen.levelTooLow')
+            : slot === pen.capacity
+              ? t('pen.slotForSale')
+              : t('pen.slotAfter', { number: slot }),
           titleX,
           statusY,
           statusWidth,
@@ -300,7 +304,10 @@ export const livestockPanel: PanelDefinition = {
           actionY,
           actionWidth,
           RESIDENT_CARD.actionHeight,
-          () => app.act({ type: 'expandPen', plot: p.id, slot }),
+          () => {
+            if (next || !access.unlocked) app.act({ type: 'expandPen', plot: p.id, slot });
+            else app.toast(t('pen.slotOpenFirst', { number: pen.capacity + 1 }));
+          },
           enabled && next && access.unlocked && hasMill && s.coins >= price,
           true,
           true
@@ -350,7 +357,8 @@ export const livestockPanel: PanelDefinition = {
             art,
             stockIcon(art, output),
             artX + (small ? side.width / 2 - 8 : 26),
-            portraitY - (small ? side.height / 2 - 10 : 16),
+            // Beside the animal's feet, however short the window makes its picture.
+            portraitY - (small ? side.height / 2 - 10 : Math.min(16, portraitHeight / 2 - 10)),
             20,
             u
           );

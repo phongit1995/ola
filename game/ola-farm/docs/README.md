@@ -16,7 +16,7 @@ Bản chơi hiện hành là scene **Farm** trong Cocos Creator **3.8.8**: **40 
 | Tất cả cấu hình: sức chứa, mở khóa, khởi đầu, offline, thao tác và âm thanh | [Bảng cấu hình game](cocos/configuration.md) |
 | Chỉnh giá nhà/ô, level, ví và ruộng mở sẵn | [Cấu hình kinh tế và ô đất](cocos/economy-config.md) |
 | Chỉnh thời gian bằng JSON và áp dụng vào game | [Cấu hình thời gian](cocos/timing-config.md) |
-| Giá, thời gian và công suất cám | [Bảng cân bằng](cocos/farm-town-husbandry-balance.md) |
+| Giá, thời gian và công suất thức ăn | [Bảng cân bằng](cocos/farm-town-husbandry-balance.md) |
 | Giữ, kéo, đặt công trình và migration bố cục | [Di chuyển công trình](cocos/di-chuyen-cong-trinh.md) |
 | Gieo, thu hoạch và tăng tốc cây | [Footer và bong bóng ô đất](cocos/footer-o-dat.md) |
 | Chỉnh prefab, nguồn ảnh và generator | [Asset pipeline](cocos/asset-pipeline.md) |

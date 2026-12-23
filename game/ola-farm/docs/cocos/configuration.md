@@ -8,9 +8,9 @@ Bản hiện hành tải năm JSON trong `game/ola-farm/assets/farm/bundles/farm
 | --- | --- |
 | Giá hạt, giá bán, giá chuồng/máy/ô, level, XP, sản lượng, hoàn tiền, ví ban đầu, ruộng khóa/mở | [economy.json](../../assets/farm/bundles/farm-town/economy.json), xem [hướng dẫn kinh tế](economy-config.md) |
 | Thời gian cây/vật nuôi/mẻ chế biến, số giây tăng tốc mỗi kim cương | [timing.json](../../assets/farm/bundles/farm-town/timing.json), xem [hướng dẫn thời gian](timing-config.md) |
-| Số nhà tối đa, số ô, khay nhận, số con, lượng cám, kho khởi đầu, điều kiện mở heo/cừu | [gameplay.json](../../assets/farm/bundles/farm-town/gameplay.json) |
+| Số nhà tối đa, số ô, khay nhận, số con, lượng thức ăn, kho khởi đầu, điều kiện mở heo/cừu | [gameplay.json](../../assets/farm/bundles/farm-town/gameplay.json) |
 | Autosave, offline, âm thanh, chuyển động, thông báo, giữ/chạm/kéo, zoom, số luồng tải ảnh | [runtime.json](../../assets/farm/bundles/farm-town/runtime.json) |
-| Tên/ID, hình ảnh/prefab, công thức nguyên liệu/đầu ra, loại máy làm món, cám và sản phẩm mỗi loài, nơi gắn mốc mở khóa | [catalog.json](../../assets/farm/bundles/farm-town/catalog.json) |
+| Tên/ID, hình ảnh/prefab, công thức nguyên liệu/đầu ra, loại máy làm món, thức ăn và sản phẩm mỗi loài, nơi gắn mốc mở khóa | [catalog.json](../../assets/farm/bundles/farm-town/catalog.json) |
 
 `name` trong các bảng timing/economy/gameplay là nhãn tiếng Việt để tra cứu. Tên hiển thị lấy từ catalog. `sourcePrice` trong catalog là thông tin nguồn, không phải giá đang dùng.
 
@@ -27,14 +27,14 @@ Bản hiện hành tải năm JSON trong `game/ola-farm/assets/farm/bundles/farm
 | `animals.<key>.maxCapacity` | Sức chứa tối đa được nâng, `1–5` |
 | `animals.<key>.startingCapacity` | Số ô khi chuồng được tạo: cả chuồng cấp sẵn lẫn chuồng mua mới |
 | `animals.<key>.startingAnimals` | Số con kèm chuồng được tạo, từ `0` đến `startingCapacity` |
-| `animals.<key>.feedPerAnimal` | Lượng cám cho một con mỗi lượt, số nguyên ít nhất `1` |
+| `animals.<key>.feedPerAnimal` | Lượng thức ăn cho một con mỗi lượt, số nguyên ít nhất `1` |
 | `machines.<key>.maxBuildings` | Giới hạn mua nhà của loại máy, `1–2` |
 | `machines.<key>.maxQueueCapacity` | Giới hạn nâng hàng đợi, `1–5` |
 | `machines.<key>.startingCapacity` | Số ô khi máy được tạo, cả máy cấp sẵn và máy mua mới |
 | `machines.<key>.trayCapacity` | Số mẻ chứa trong khay, `1–5`; đầy thì dừng lấy việc tiếp theo |
 | `gates.husbandry`, `gates.crafts` | Điều kiện thu sản phẩm; đối tượng sử dụng từng mốc được gắn `unlock` trong catalog |
 
-Ví dụ chỉnh gà có hai con khi tạo chuồng, tối đa ba con và cần hai cám mỗi con:
+Ví dụ chỉnh gà có hai con khi tạo chuồng, tối đa ba con và cần hai phần thức ăn mỗi con:
 
 ```json
 "layer": {
@@ -65,7 +65,7 @@ Ví dụ yêu cầu nhận tổng cộng năm trứng và hai sữa để mở n
 }
 ```
 
-`all` yêu cầu đủ mọi dòng, `any` chỉ cần một dòng. Mỗi dòng cộng lượng đã nhận của các mã trong `items`; ví dụ cám gà và cám bò có thể gộp chung. `requirements: []` bỏ khóa mốc đó. Level trong economy vẫn được kiểm riêng.
+`all` yêu cầu đủ mọi dòng, `any` chỉ cần một dòng. Mỗi dòng cộng lượng đã nhận của các mã trong `items`; ví dụ thức ăn gà và thức ăn bò có thể gộp chung. `requirements: []` bỏ khóa mốc đó. Level trong economy vẫn được kiểm riêng.
 
 Thống kê tính lúc **thu hoạch/nhận hàng**, giữ được sau khi bán hoặc chế biến; có sẵn hàng trong kho chưa được tính là đã thu. Từ lần cập nhật này, nông sản thu từ ruộng cũng ghi vào `produced`, nên có thể đặt mốc theo lúa/ngô… Lượt thu ruộng trước đây chưa có thống kê chi tiết sẽ không được suy đoán thêm. Các cờ mốc một lần của save cũ vẫn được công nhận với đúng yêu cầu mặc định tương ứng. Đổi yêu cầu sang lượng lớn hơn sẽ dùng lượng thu thực đã ghi.
 
@@ -120,6 +120,6 @@ npm run typecheck --prefix game/ola-farm
 
 Sau khi lưu JSON và Creator import xong, khởi động lại Preview; với Web Mobile, build lại rồi tải lại trang. Kho/ví/tài sản cũ và snapshot công việc đang chạy được giữ. Muốn kiểm tra kho, ví, ruộng và vật nuôi khởi đầu thì dùng lượt mới trong profile trình duyệt riêng.
 
-`gameplay-runtime-config.test.ts` kiểm luật, dữ liệu sai, tiến độ offline, autosave và giữ save. `gameplay-runtime-config.browser.cjs` thay nội dung hai JsonAsset ngay trong response của bản build thử: kiểm số ô hiển thị, lượng cám thực bị trừ, giới hạn Shop, khay đầy, mở mốc sau khi nhận bánh, trần offline, âm lượng, thời gian thông báo và tải lại trên ba kích thước màn hình. File nguồn mặc định không bị sửa để chạy kịch bản thử.
+`gameplay-runtime-config.test.ts` kiểm luật, dữ liệu sai, tiến độ offline, autosave và giữ save. `gameplay-runtime-config.browser.cjs` thay nội dung hai JsonAsset ngay trong response của bản build thử: kiểm số ô hiển thị, lượng thức ăn thực bị trừ, giới hạn Shop, khay đầy, mở mốc sau khi nhận bánh, trần offline, âm lượng, thời gian thông báo và tải lại trên ba kích thước màn hình. File nguồn mặc định không bị sửa để chạy kịch bản thử.
 
-Mô phỏng `simulate:balance` đọc config hiện tại nhưng chiến thuật cám/burger và lịch đăng nhập vẫn là kịch bản thử cố định, không phải bộ tự tìm đường chơi cho mọi bộ mốc/công thức mới. Chỉ dùng kết quả gắn với đúng cấu hình và giả định đã chạy; xem [cách đọc báo cáo mô phỏng](real-time-economy.md#chạy-mô-phỏng-cấu-hình-hiện-hành).
+Mô phỏng `simulate:balance` đọc config hiện tại nhưng chiến thuật thức ăn/burger và lịch đăng nhập vẫn là kịch bản thử cố định, không phải bộ tự tìm đường chơi cho mọi bộ mốc/công thức mới. Chỉ dùng kết quả gắn với đúng cấu hình và giả định đã chạy; xem [cách đọc báo cáo mô phỏng](real-time-economy.md#chạy-mô-phỏng-cấu-hình-hiện-hành).

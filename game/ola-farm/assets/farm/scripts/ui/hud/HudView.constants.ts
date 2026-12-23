@@ -35,3 +35,6 @@ export const SETTINGS_GEAR = { gap: 3, touch: 44 } as const;
 
 /** A level that needs this much experience writes both numbers of the bar short: 235K/260K. */
 export const XP_SHORT_FROM = 100_000;
+
+/** On a phone too narrow for whole numbers, amounts from here on are written short: 12,3K. */
+export const HUD_SHORT_FROM = 10_000;

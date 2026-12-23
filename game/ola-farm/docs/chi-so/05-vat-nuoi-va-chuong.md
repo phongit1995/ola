@@ -8,8 +8,8 @@
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Gà đẻ trứng | `layer` | Thức ăn gà | Trứng gà | 30 phút | 120 | 1 | 1 | 3 |
 | Bò sữa | `dairy-cow` | Thức ăn bò | Sữa bò | 2 giờ | 240 | 1 | 1 | 6 |
-| Heo | `pig` | Cám heo | Thịt xông khói | 6 giờ | 360 | 1 | 1 | 12 |
-| Cừu | `sheep` | Cám cừu | Len | 12 giờ | 600 | 1 | 1 | 20 |
+| Heo | `pig` | Thức ăn heo | Thịt xông khói | 6 giờ | 360 | 1 | 1 | 12 |
+| Cừu | `sheep` | Thức ăn cừu | Len | 12 giờ | 600 | 1 | 1 | 20 |
 
 ## Tám chuồng
 
@@ -87,7 +87,7 @@ Cả 4 loài: xây 8 chuồng 67.440 xu + mở ô 13.920 xu = **81.360 xu** cho 
 ## Luật
 
 - **Cho ăn:** chạm nút của từng con (mỗi con 1 phần thức ăn), hoặc nút "Cho ăn tất cả" cho mọi con đang chờ. Thiếu thức ăn thì nút ghi "Cho N/M con ăn" và cho ăn số con đủ phần; hết hẳn thì nút dẫn sang máy thức ăn ("Tới máy nhận hàng", "Đang làm … Tới máy xem" hoặc "Tới máy làm thêm"), và nút quay lại của máy ghi "‹ Chuồng" để về đúng chuồng đó. Con đã ăn bắt đầu đếm giờ.
-- **Thu:** hết giờ thì thu từng con hoặc bấm "Thu hoạch tất cả"; mỗi con ra 1 sản phẩm và EXP theo loài (gà 3, bò 6, heo 12, cừu 20). Thu xong con quay lại trạng thái chờ ăn.
+- **Thu:** hết giờ thì thu từng con hoặc bấm "Nhận tất cả"; mỗi con ra 1 sản phẩm và EXP theo loài (gà 3, bò 6, heo 12, cừu 20). Thu xong con quay lại trạng thái chờ ăn.
 - Con đang đếm giờ thì nút của con đó hiện giá kim cương để làm xong ngay.
 - Sản phẩm, EXP và thời gian **chốt lúc cho ăn**.
 - Không có con chết, bệnh hay cần chăm sóc thêm.

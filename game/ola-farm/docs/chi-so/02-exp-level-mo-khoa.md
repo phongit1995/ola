@@ -186,7 +186,7 @@ Chỉ liệt kê những level có thứ mới. Level ghi ở đây là level **
 | 13 | 1.372 | **Nhà máy:** Máy thức ăn 2 · **Ô hàng chờ:** Máy thức ăn 2: ô 2, 3 |
 | 14 | 2.251 | **Cây:** Dâu tây · **Công thức:** Bánh dâu, Sữa chua dâu tây · **Ruộng:** Ruộng 13 |
 | 15 | 3.702 | **Công thức:** Khoai tây chiên, Bánh mì nướng · **Nhà máy:** Bếp nướng 1 · **Ô chuồng:** Chuồng gà 1: ô 4, Chuồng gà 2: ô 4 · **Ô hàng chờ:** Máy thức ăn 1: ô 4, Máy thức ăn 2: ô 4, Bếp nướng 1: ô 2, 3, 4, 5 |
-| 16 | 5.885 | **Công thức:** Cám heo (cần mốc Chăn nuôi) · **Chuồng:** Chuồng heo 1 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 14 |
+| 16 | 5.885 | **Công thức:** Thức ăn heo (cần mốc Chăn nuôi) · **Chuồng:** Chuồng heo 1 (cần mốc Chăn nuôi) · **Ô chuồng:** Chuồng heo 1: ô 2, 3, 4, 5 · **Ruộng:** Ruộng 14 |
 | 17 | 8.960 | **Công thức:** Burger (cần mốc Chăn nuôi) |
 | 18 | 13.087 | **Cây:** Bí ngô · **Ruộng:** Ruộng 15 |
 | 19 | 18.426 | **Nhà máy:** Lò bánh 2 · **Ô hàng chờ:** Lò bánh 2: ô 2, 3, 4, 5 |
@@ -204,7 +204,7 @@ Chỉ liệt kê những level có thứ mới. Level ghi ở đây là level **
 | 31 | 235.270 | **Nhà máy:** Bếp nướng 2 · **Ô hàng chờ:** Bếp nướng 2: ô 2, 3, 4, 5 |
 | 32 | 270.925 | **Ruộng:** Ruộng 22 |
 | 33 | 310.032 | **Công thức:** Pie khoai thịt (cần mốc Chăn nuôi) |
-| 34 | 352.751 | **Công thức:** Cám cừu (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 1 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 1: ô 2, 3 · **Ruộng:** Ruộng 23 |
+| 34 | 352.751 | **Công thức:** Thức ăn cừu (cần mốc Thủ công) · **Chuồng:** Chuồng cừu 1 (cần mốc Thủ công) · **Ô chuồng:** Chuồng cừu 1: ô 2, 3 · **Ruộng:** Ruộng 23 |
 | 35 | 399.242 | **Công thức:** Áo len (cần mốc Thủ công) · **Nhà máy:** Bàn đan 1 (cần mốc Thủ công) · **Ô hàng chờ:** Bàn đan 1: ô 2 |
 | 36 | 449.665 | **Ruộng:** Ruộng 24 |
 | 37 | 504.180 | **Nhà máy:** Máy chế biến đường 2 · **Ô hàng chờ:** Máy chế biến đường 2: ô 2, 3 |
@@ -248,7 +248,7 @@ Ngoài level, một số thứ còn cần mốc nội dung. Mốc được tính
 
 | Mốc | Điều kiện | Mở |
 | --- | --- | --- |
-| Mốc Chăn nuôi | Thức ăn gà hoặc Thức ăn bò ×1 và Trứng gà ×1 và Sữa bò ×1 | Chuồng heo 1–2, Cám heo, Burger, Pie khoai thịt |
-| Mốc Thủ công | Burger ×1 | Chuồng cừu 1–2, Bàn đan 1–2, Cám cừu, Áo len |
+| Mốc Chăn nuôi | Thức ăn gà hoặc Thức ăn bò ×1 và Trứng gà ×1 và Sữa bò ×1 | Chuồng heo 1–2, Thức ăn heo, Burger, Pie khoai thịt |
+| Mốc Thủ công | Burger ×1 | Chuồng cừu 1–2, Bàn đan 1–2, Thức ăn cừu, Áo len |
 
 Mốc Thủ công cần Burger, mà Burger cần Thịt xông khói từ heo, nên cừu và Bàn đan chỉ mở được sau khi đã nuôi heo và có Bếp nướng.

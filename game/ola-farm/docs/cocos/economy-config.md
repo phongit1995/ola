@@ -13,7 +13,7 @@ Lượt mới có 700 xu/10 kim cương, 4 lúa mì + 2 ngô trong kho, **6 ru�
 | Xu, kim cương, XP khi bắt đầu | `startingWallet` | Chỉ áp dụng khi tạo lượt chơi mới |
 | Giá hạt, level mở cây, XP thu hoạch | `crops.<key>` | `seedPrice`, `requiredLevel`, `harvestXP` |
 | Sản lượng cây theo cấp đất | `crops.<key>.yields` | Bốn số tương ứng cấp đất 1–4 |
-| Giá bán mọi nguyên liệu/sản phẩm | `items.<itemKey>.sellPrice` | Xu cho một đơn vị; gồm nông sản, trứng/sữa/thịt/len, cám và thành phẩm |
+| Giá bán mọi nguyên liệu/sản phẩm | `items.<itemKey>.sellPrice` | Xu cho một đơn vị; gồm nông sản, trứng/sữa/thịt/len, thức ăn và thành phẩm |
 | Level và XP của công thức | `recipes.<id>` | `requiredLevel`, `xp`; XP nhận khi lấy mẻ đã xong |
 | Giá con, sản lượng và XP mỗi lượt | `animals.<key>` | `purchasePrice`, `quantity`, `xp` (XP mỗi con mỗi lượt) |
 | Giá mở ô chuồng, level mỗi ô | `animals.<key>.slots` | Bốn mục lần lượt là ô 2, 3, 4, 5 |
@@ -58,7 +58,7 @@ Mốc xây nhà đầu tiên và nhà thứ hai được giãn theo tiến trìn
 | Bàn đan | 35 | 57 | 22.000 xu |
 | Chuồng cừu | 34 | 55 | 12.600 xu, gồm một cừu |
 
-Level 1–4 chỉ xây được máy thức ăn và chuồng gà đầu tiên. Ngô và cám gà mở ở level 1 để làm được cám ngay; 700 xu khởi đầu đủ mua máy + chuồng (420 xu) và giữ 280 xu gieo cả 6 ruộng; 4 lúa mì + 2 ngô có sẵn làm được 2 mẻ cám gà ngay. Công thức được đặt theo máy và nguồn nguyên liệu: cám bò level 10, cám heo 15, đường/bánh quế 20, cám cừu 35. Giá và nguyên liệu giữ nguyên. Chuồng còn yêu cầu đã xây máy thức ăn; heo/cừu vẫn cần mốc thu sản phẩm. `catalog.initialMachines` đang rỗng, mọi site có `initial: false`.
+Level 1–4 chỉ xây được máy thức ăn và chuồng gà đầu tiên. Ngô và thức ăn gà mở ở level 1 để làm được thức ăn ngay; 700 xu khởi đầu đủ mua máy + chuồng (420 xu) và giữ 280 xu gieo cả 6 ruộng; 4 lúa mì + 2 ngô có sẵn làm được 2 mẻ thức ăn gà ngay. Công thức được đặt theo máy và nguồn nguyên liệu: thức ăn bò level 10, thức ăn heo 15, đường/bánh quế 20, thức ăn cừu 35. Giá và nguyên liệu giữ nguyên. Chuồng còn yêu cầu đã xây máy thức ăn; heo/cừu vẫn cần mốc thu sản phẩm. `catalog.initialMachines` đang rỗng, mọi site có `initial: false`.
 
 **Ô gà thứ hai:** sửa `animals.layer.slots[0]`, mặc định:
 

@@ -1,9 +1,10 @@
 import { instantiate, Label } from 'cc';
 import { InventoryBodyView } from './InventoryBodyView';
-import { fitLine, goldenIsland, saleLayout, softButton, softFace } from './SoftUi';
+import { fitLine, fitWording, goldenIsland, saleLayout, softButton, softFace } from './SoftUi';
 import { QUICK_SALE, SALE_ROW, SHORT_SALE } from './InventoryLayout.constants';
 import { quickSaleList, shortSaleRow, shortSaleRows } from './InventoryLayout';
-import { format } from '../../core/Format';
+import { format, shortNumber } from '../../core/Format';
+import { READABLE_TEXT } from '../shared/PanelRows.constants';
 import { ink } from '../../render/constants/Ui.constants';
 import { PANEL_MUTED } from '../shared/PanelPalette.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
@@ -192,6 +193,8 @@ export const quickSalePanel: PanelDefinition = {
         tabWidth,
         44,
         () => {
+          // Another group is another list; it opens at its first row.
+          if (state.inventoryTab !== id) list.scroll.scrollToTop(0);
           state.inventoryTab = id;
           ctx.render();
         },
@@ -228,7 +231,8 @@ export const quickSalePanel: PanelDefinition = {
         y = -rowH / 2 - Math.floor(i / columns) * rowH;
       const cell = ui.node(content, 'StockItem', x * u, y * u, (cw - 8) * u, (rowH - 8) * u);
       softFace(ctx, cell, 'info', cw - 8, rowH - 8, u);
-      const flatWidth = cw - 8 - QUICK_SALE.text - (QUICK_SALE.button + QUICK_SALE.gap) * 2,
+      // The name stops a gap short of the first button.
+      const flatWidth = cw - 8 - QUICK_SALE.text - (QUICK_SALE.button + QUICK_SALE.gap) * 2 - QUICK_SALE.gap,
         textX = flat ? 4 - cw / 2 + QUICK_SALE.text + flatWidth / 2 : single ? 28 : 0,
         textWidth = flat ? flatWidth : single ? cw - 84 : cw - 16,
         iconX = flat ? 4 - cw / 2 + QUICK_SALE.icon : single ? -cw / 2 + 40 : 0,
@@ -280,16 +284,12 @@ export const quickSalePanel: PanelDefinition = {
         );
     });
     // Same place as the warehouse summary, above the tabs.
-    if (!layout.short)
-      fitLine(
-        ui.text(
+    const summary = layout.short
+      ? null
+      : ui.text(
           card,
           'StockSummary',
-          t('sell.stats', {
-            stock: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)),
-            harvested: format(s.harvested),
-            revenue: format(s.earned),
-          }),
+          '',
           0,
           (h / 2 - QUICK_SALE.summaryTop) * u,
           // Clear of the round corners of the paper.
@@ -297,8 +297,21 @@ export const quickSalePanel: PanelDefinition = {
           20 * u,
           12 * u,
           PANEL_MUTED
-        )
-      );
+        );
     goldenIsland(ctx, card);
+    // Measured in the font the line is drawn in, which the call above has just set.
+    if (summary) {
+      const stock = format(Object.values(s.inventory).reduce((n, v) => n + v, 0)),
+        revenue = format(s.earned);
+      fitWording(
+        summary,
+        [
+          t('sell.stats', { stock, harvested: format(s.harvested), revenue }),
+          t('sell.statsShort', { stock, revenue }),
+          t('sell.statsLeast', { revenue: shortNumber(s.earned) }),
+        ],
+        READABLE_TEXT * u
+      );
+    }
   },
 };
