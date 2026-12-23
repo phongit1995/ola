@@ -1,6 +1,6 @@
 import type { BubbleActions, BubbleKind, BubbleView } from './PlotBubbles.types';
 import { penDefinition } from '../../core/FarmCatalog';
-import { instantiate, Node, view as screen } from 'cc';
+import { instantiate, Node, UITransform, Vec2, view as screen } from 'cc';
 import { stripScale } from '../../render/Metrics';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
@@ -120,6 +120,15 @@ export class PlotBubbles {
       time: kind === 'growing' ? authored.time : null,
       price: kind === 'growing' ? authored.price : null,
     };
+  }
+
+  /** Over the body of an open bubble, where a tap must not reach what stands on the map behind it. */
+  covers(point: Vec2): boolean {
+    for (const view of this.views.values()) {
+      const panel = view.kind === 'growing' ? view.authored.growing.getChildByName('Panel') : null;
+      if (panel?.getComponent(UITransform)?.getBoundingBoxToWorld().contains(point)) return true;
+    }
+    return false;
   }
 
   private dispose(view: BubbleView): void {

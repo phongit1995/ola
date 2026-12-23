@@ -5,6 +5,7 @@ import { PANEL_BROWN, PANEL_DISABLED } from '../shared/PanelPalette.constants';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { FACE_SCALE } from './SoftUi.constants';
 import { FRAME_CORNER } from '../../render/constants/Art.constants';
+import { readable } from '../../render/Metrics';
 
 /** Small-corner Golden Island buttons and cards for code-built panels in the warehouse frame (sale, diamonds). */
 
@@ -36,8 +37,7 @@ export function fitWording(label: Label, wordings: string[], least: number): voi
   fitLine(label);
   for (const wording of wordings) {
     label.string = wording;
-    label.updateRenderData(true);
-    if (label.actualFontSize >= least) return;
+    if (readable(label, least)) return;
   }
 }
 

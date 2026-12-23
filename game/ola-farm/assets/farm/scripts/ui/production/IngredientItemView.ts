@@ -6,6 +6,7 @@ import { AuthoredUiView } from '../shared/AuthoredUiView';
 import type { PanelContext } from '../shared/PanelContext.types';
 import { stockIcon } from '../../render/Icons';
 import { t } from '../../core/i18n/I18n';
+import { readable } from '../../render/Metrics';
 
 const { ccclass, property } = _decorator;
 
@@ -46,8 +47,7 @@ export class IngredientItemView extends AuthoredUiView {
       missing ? PANEL_ERROR : PANEL_GREEN
     );
     // Red already says it; the word goes where it would make the numbers small.
-    this.stock.updateRenderData(true);
-    if (missing && this.stock.actualFontSize < READABLE_TEXT * unit)
+    if (missing && !readable(this.stock, READABLE_TEXT * unit))
       this.stock.string = `${quantity} / ${ingredient.quantity}`;
   }
 }

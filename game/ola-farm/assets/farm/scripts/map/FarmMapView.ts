@@ -465,6 +465,8 @@ export class FarmMapView extends Component {
   private tap(point: Vec2): void {
     const world = this.toWorld(point);
     if (this.movement.active) return;
+    // The open bubble is in front of the map: a tap on its name or clock is not one on the pen or bed behind it.
+    if (this.bubbles.covers(point)) return;
     const badge = this.town.topBadgeTarget(world);
     if (badge !== null) {
       if ('plot' in badge) {

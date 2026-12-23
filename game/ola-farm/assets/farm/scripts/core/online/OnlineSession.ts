@@ -112,10 +112,11 @@ export class OnlineSession extends GameSession implements OnlineFarm {
     this.sync.refresh();
   }
 
-  restart(): Promise<boolean> {
+  restart(): Promise<boolean> | boolean {
+    // Nothing was asked of the server, so there is no answer to wait for; the message says why.
     if (this.held) {
       this.emit('toast', this.blockedMessage);
-      return Promise.resolve(false);
+      return false;
     }
     this.layoutEditing = false;
     const answer = new Promise<boolean>(resolve => (this.restarted = resolve));

@@ -305,7 +305,8 @@ export const livestockPanel: PanelDefinition = {
           actionWidth,
           RESIDENT_CARD.actionHeight,
           () => {
-            if (next || !access.unlocked) app.act({ type: 'expandPen', plot: p.id, slot });
+            // Slots open in order; the one in turn answers with its own reason: level, coins, feed mill.
+            if (next) app.act({ type: 'expandPen', plot: p.id, slot });
             else app.toast(t('pen.slotOpenFirst', { number: pen.capacity + 1 }));
           },
           enabled && next && access.unlocked && hasMill && s.coins >= price,

@@ -3,7 +3,7 @@ import { EDITOR } from 'cc/env';
 import { GameSession } from '../../core/GameSession';
 import { format, shortNumber } from '../../core/Format';
 import { Ui } from '../../render/Ui';
-import { stripScale } from '../../render/Metrics';
+import { readable, stripScale } from '../../render/Metrics';
 import { READABLE_TEXT } from '../shared/PanelRows.constants';
 import type { HudActions } from './HudView.types';
 import {
@@ -139,14 +139,13 @@ export class HudView extends Component {
 
   /** The first way of writing an amount that stays readable in its box; the last one when none does. */
   private write(label: Label, ways: string[]): void {
-    const least = Math.min(label.fontSize, Math.ceil(READABLE_TEXT * this.unit)),
-      key = ways[0] + least;
+    const least = Math.ceil(READABLE_TEXT * this.unit),
+      key = ways.join('|') + least;
     if (this.written.get(label) === key) return;
     this.written.set(label, key);
     for (const way of ways) {
       label.string = way;
-      label.updateRenderData(true);
-      if (label.actualFontSize >= least) return;
+      if (readable(label, least)) return;
     }
   }
 

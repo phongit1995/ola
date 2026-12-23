@@ -80,6 +80,7 @@ export class PanelHost extends Component implements PanelState {
   private sizeDirty = false;
   private frameWidth = 0;
   private stockOffset: Vec2 | null = null;
+  private stockFrame = 0;
   private renderedPenId: number | null = null;
   private renderedMachineId: number | null = null;
   /** Every committed action replaces the game object, so identity alone says whether state changed. */
@@ -132,7 +133,7 @@ export class PanelHost extends Component implements PanelState {
     if (changed) {
       // Selling an item leads back to the warehouse; it opens where the player left it, not at the top again.
       if (from === 'inventory' && view === 'inventory-item' && this.scroll?.isValid)
-        this.stockOffset = this.scroll.getScrollOffset();
+        [this.stockOffset, this.stockFrame] = [this.scroll.getScrollOffset(), this.frameWidth];
       else if (!(from === 'inventory-item' && view === 'inventory')) this.stockOffset = null;
       this.scroll = null;
       if (view === 'inventory' && !['inventory-item', 'inventory-sales'].includes(this.view)) this.inventoryTab = 'raw';
@@ -140,7 +141,8 @@ export class PanelHost extends Component implements PanelState {
     this.view = view;
     this.render();
     if (changed && view === 'inventory') {
-      this.restoreScroll(this.stockOffset);
+      // Kept only while the phone was not turned in between: the rows have another height after that.
+      if (this.stockFrame === this.frameWidth) this.restoreScroll(this.stockOffset);
       this.stockOffset = null;
     }
   }
@@ -382,7 +384,8 @@ export class PanelHost extends Component implements PanelState {
   private restoreScroll(offset: Vec2 | null, turnedFrom: Vec2 | null = null): void {
     if (!offset || !this.scroll) return;
     if (!turnedFrom) {
-      this.scroll.scrollToOffset(offset, 0);
+      // A strip reports how far it has moved as a negative number and takes a positive one.
+      this.scroll.scrollToOffset(new Vec2(Math.abs(offset.x), offset.y), 0);
       return;
     }
     const share = turnedFrom.x > 0 ? Math.min(1, Math.abs(offset.x) / turnedFrom.x) : 0,
