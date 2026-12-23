@@ -12,11 +12,11 @@ import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { PlayerName } from '../../components/PlayerName';
 import { SeatVoice, SpeakerButton } from '../../components/VoiceControls';
 import type { FlightOrigin } from '../../helpers/cardFlight';
-import { HAND_SELECTED_LIFT, handArc, handArcDrop, handLayout, trickLayout, trickRotation } from '../../helpers/cardLayout';
+import { HAND_SELECTED_LIFT, handArc, handArcDrop, handLayout, trickLayout } from '../../helpers/cardLayout';
 import { atName } from '../../helpers/name';
 import { TURN_SECONDS } from '../../logic/constants.gen';
 import { cardLabel, sortHand } from '../../logic/cards';
-import { comboLabel } from '../../logic/beats';
+import { canBeat, comboLabel } from '../../logic/beats';
 import { detectCombo } from '../../logic/combos';
 import { hintPlays } from '../../logic/hints';
 import { seatSlots, placeLabel } from '../../helpers/seats';
@@ -24,13 +24,16 @@ import { useThirteen, type TableEvent } from '../../store/useThirteen';
 import type { PlayerInfo } from '../../../src/sdk';
 import { QUICK_CHATS } from './constants';
 import { useCardFlight } from './useCardFlight';
-import { useElementWidth } from './useElementWidth';
+import { useElementSize, useElementWidth } from './useElementWidth';
 import { localBox, tableRoot } from './localBox';
 
 type HandRects = Map<number, FlightOrigin>;
 
 const URGENT_SECONDS = 5;
 const TIMER_RADIUS = 10;
+const RING_TICK_MS = 100;
+const CENTER_CHROME = 64;
+const REVEAL_PER_ROW = 7;
 
 function secondsLeft(deadlineAt: number): number {
   return Math.min(TURN_SECONDS, Math.max(0, Math.ceil((deadlineAt - performance.now()) / 1000)));
@@ -54,16 +57,28 @@ function TurnRing({ seat, children }: { seat: number; children: React.ReactNode 
   const deadlineAt = useThirteen((s) => s.deadlineAt);
   const active = turn === seat && !animating;
   const left = useCountdown(deadlineAt, active);
-  const fraction = Math.max(0, Math.min(1, left / TURN_SECONDS));
-  const progressColor = left <= URGENT_SECONDS ? '#e9574d' : '#ffc83d';
-  const elapsedDeg = (1 - fraction) * 360;
-  const style = active
-    ? {
-        background: `conic-gradient(rgba(255, 253, 245, 0.64) ${elapsedDeg}deg, ${progressColor} ${elapsedDeg}deg)`,
-      }
-    : undefined;
+  const ringRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const ring = ringRef.current;
+    if (!active || !ring) return;
+    const tick = (): void => {
+      const fraction = Math.max(0, Math.min(1, (deadlineAt - performance.now()) / (TURN_SECONDS * 1000)));
+      ring.style.setProperty('--ring-elapsed', `${((1 - fraction) * 360).toFixed(1)}deg`);
+    };
+    tick();
+    const id = window.setInterval(tick, RING_TICK_MS);
+    return () => {
+      window.clearInterval(id);
+      ring.style.removeProperty('--ring-elapsed');
+    };
+  }, [deadlineAt, active]);
+
   return (
-    <span className={'tl-turn-ring' + (active ? ' active' : '') + (active && left <= URGENT_SECONDS ? ' urgent' : '')} style={style}>
+    <span
+      ref={ringRef}
+      className={'tl-turn-ring' + (active ? ' active' : '') + (active && left <= URGENT_SECONDS ? ' urgent' : '')}
+    >
       {children}
     </span>
   );
@@ -80,7 +95,12 @@ function AwayBadge({ seat }: { seat: number }) {
     return () => window.clearInterval(id);
   }, [away]);
   if (away == null) return null;
-  return <span className="tl-away-badge">Mất kết nối · {left}s</span>;
+  return (
+    <span className="tl-away-badge" role="status" aria-label={`Mất kết nối, còn ${left} giây`}>
+      <img src={wifiOffIcon} alt="" />
+      {left}s
+    </span>
+  );
 }
 
 function SeatReactions({ seat }: { seat: number }) {
@@ -132,7 +152,11 @@ function RevealedHand({ seat }: { seat: number }) {
   const cards = useThirteen((s) => s.revealHands?.[seat]);
   if (!cards || cards.length === 0) return null;
   return (
-    <div className="tl-reveal" aria-label={`Bài còn lại: ${cards.map(cardLabel).join(', ')}`}>
+    <div
+      className="tl-reveal"
+      style={{ '--reveal-cols': Math.min(cards.length, REVEAL_PER_ROW) } as React.CSSProperties}
+      aria-label={`Bài còn lại: ${cards.map(cardLabel).join(', ')}`}
+    >
       {sortHand(cards).map((card) => (
         <img key={card} src={cardAsset(card)} alt="" className="tl-reveal-card" />
       ))}
@@ -149,6 +173,7 @@ function OpponentSeat({ seat }: { seat: number }) {
   const cong = useThirteen((s) => s.cong);
   const passFxSeat = useThirteen((s) => s.passFxSeat);
   const revealed = useThirteen((s) => (s.revealHands?.[seat]?.length ?? 0) > 0);
+  const away = useThirteen((s) => s.awaySeats[seat] != null);
   const player = players[seat];
   if (!player) return null;
   const count = handCounts[seat] ?? 0;
@@ -156,7 +181,7 @@ function OpponentSeat({ seat }: { seat: number }) {
   const isCong = cong.includes(seat);
   const playing = !quit[seat] && finishPlace < 0 && !isCong;
   return (
-    <div className={'tl-opponent' + (quit[seat] ? ' quit' : '')}>
+    <div className={'tl-opponent' + (quit[seat] ? ' quit' : '') + (away ? ' away' : '')}>
       <span className="tl-seat-avatar" data-seat={seat}>
         <TurnRing seat={seat}>
           <PlayerAvatar name={player.name} vipType={player.vipType} size="md" />
@@ -168,24 +193,25 @@ function OpponentSeat({ seat }: { seat: number }) {
           </span>
         )}
         <SeatReactions seat={seat} />
-        <SeatChatBubble seat={seat} />
         <SeatVoice userId={player.id} name={player.name} />
+        <AwayBadge seat={seat} />
       </span>
       <span className="tl-opponent-name">
         <PlayerName name={player.name} />
       </span>
-      {quit[seat] ? (
-        <span className="tl-badge">Đã rời</span>
-      ) : finishPlace >= 0 ? (
-        <span className="tl-badge tl-badge-gold">{placeLabel(finishPlace + 1, players.length)}</span>
-      ) : isCong ? (
-        <span className="tl-badge tl-badge-red">Cóng</span>
-      ) : null}
-      {(passed[seat] || passFxSeat === seat) && playing && (
-        <span className="tl-pass-chip">Bỏ lượt</span>
-      )}
+      <span className="tl-seat-status">
+        {quit[seat] ? (
+          <span className="tl-badge">Đã rời</span>
+        ) : finishPlace >= 0 ? (
+          <span className="tl-badge tl-badge-gold">{placeLabel(finishPlace + 1, players.length)}</span>
+        ) : isCong ? (
+          <span className="tl-badge tl-badge-red">Cóng</span>
+        ) : passed[seat] || passFxSeat === seat ? (
+          <span className="tl-pass-chip">Bỏ lượt</span>
+        ) : null}
+      </span>
+      <SeatChatBubble seat={seat} />
       <RevealedHand seat={seat} />
-      <AwayBadge seat={seat} />
     </div>
   );
 }
@@ -245,8 +271,10 @@ function TableTicker() {
   if (holding && event) {
     return (
       <span key={`event:${event.at}`} className={'tl-ticker ' + event.kind} role="status">
-        <PlayerName name={players[event.seat]?.name ?? ''} self={event.seat === you} />{' '}
-        {event.kind === 'play' ? 'vừa đánh' : 'bỏ lượt'}
+        <span className="tl-ticker-text">
+          <PlayerName name={players[event.seat]?.name ?? ''} self={event.seat === you} />
+          <span>{event.kind === 'play' ? 'vừa đánh' : 'bỏ lượt'}</span>
+        </span>
       </span>
     );
   }
@@ -256,12 +284,37 @@ function TableTicker() {
   return (
     <span key={`turn:${turn}:${deadlineAt}`} className={'tl-ticker turn' + (mine ? ' mine' : '')} role="status">
       <span className="tl-ticker-text">
-        {mine ? 'Tới lượt bạn' : <>Tới lượt <PlayerName name={player.name} /></>}
-        {leading && ' ra bài'}
-        {leading && openingLead && ' · thắng ván trước'}
+        <span>{mine ? 'Tới lượt bạn' : 'Tới lượt'}</span>
+        {!mine && <PlayerName name={player.name} />}
+        {leading && <span>{openingLead ? 'ra bài · thắng ván trước' : 'ra bài'}</span>}
       </span>
       <TurnTimer deadlineAt={deadlineAt} />
     </span>
+  );
+}
+
+function CenterNotice() {
+  const players = useThirteen((s) => s.players);
+  const userId = useThirteen((s) => s.user?.id);
+  const finishFx = useThirteen((s) => s.finishFx);
+  const congFx = useThirteen((s) => s.congFx);
+  const selfDisconnected = useThirteen((s) => s.selfDisconnected);
+  if (selfDisconnected) {
+    return (
+      <div className="tl-disconnect-overlay" role="status">
+        <img src={wifiOffIcon} alt="" />
+        <span>Mất kết nối, đang kết nối lại...</span>
+      </div>
+    );
+  }
+  const seat = finishFx ? finishFx.seat : congFx;
+  if (seat == null) return null;
+  const player = players[seat];
+  return (
+    <div className={'tl-finish-banner' + (finishFx ? '' : ' cong')} role="status">
+      <span className="tl-finish-name">{player?.id === userId ? 'Bạn' : atName(player?.name ?? '')}</span>
+      <span>{finishFx ? `về ${placeLabel(finishFx.place, players.length)}!` : 'bị cóng!'}</span>
+    </div>
   );
 }
 
@@ -270,43 +323,45 @@ function TableCenter({ handRects }: { handRects: RefObject<HandRects> }) {
   const you = useThirteen((s) => s.you);
   const chopFx = useThirteen((s) => s.chopFx);
   const event = useThirteen((s) => s.tableEvent);
-  const selectedComboFn = useThirteen((s) => s.selectedCombo);
-  const selected = useThirteen((s) => s.selected);
-  const combo = selected.length > 0 ? selectedComboFn() : null;
-  const centerRef = useRef<HTMLDivElement>(null);
+  const cellRef = useRef<HTMLDivElement>(null);
   const trickRef = useRef<HTMLDivElement>(null);
-  const width = useElementWidth(centerRef);
+  const cell = useElementSize(cellRef);
+  const width = useElementWidth(trickRef);
   const cards = table?.cards ?? [];
-  const trick = trickLayout(cards.length, width);
-  useCardFlight(trickRef, table, event?.kind === 'play' ? event.at : 0, trick.cardHeight, (card, by) =>
-    (by === you ? handRects.current.get(card) : null) ?? seatOrigin(centerRef.current, by),
+  const trick = trickLayout(cards.length, width, cell.height > 0 ? cell.height - CENTER_CHROME : undefined);
+  useCardFlight(trickRef, table, event?.kind === 'play' ? event.at : 0, trick.cardHeight, trick.angles, (card, by) =>
+    (by === you ? handRects.current.get(card) : null) ?? seatOrigin(cellRef.current, by),
   );
   return (
-    <div
-      ref={centerRef}
-      className={'tl-table-center' + (chopFx && Date.now() - chopFx < 900 ? ' chop' : '')}
-      key={chopFx || 'center'}
-    >
-      {table && chopFx > 0 && <img className="tl-chop-rays" src={chopRays} alt="" />}
-      <div ref={trickRef} className="tl-trick" style={{ height: trick.cardHeight + 4 }}>
-        {width > 0 &&
-          cards.map((card, i) => (
-            <img
-              key={card}
-              src={cardAsset(card)}
-              alt={cardLabel(card)}
-              className="tl-trick-card"
-              style={{
-                left: trick.lefts[i],
-                width: trick.cardWidth,
-                transform: `rotate(${trickRotation(i, cards.length)}deg)`,
-                zIndex: i,
-              }}
-            />
-          ))}
-        {!table && combo && <span className="tl-table-hint">Đang chọn: {comboLabel(combo)}</span>}
+    <div ref={cellRef} className="tl-table-center">
+      <div
+        className={
+          'tl-table-box' + (cards.length > 0 ? ' filled' : '') + (chopFx && Date.now() - chopFx < 900 ? ' chop' : '')
+        }
+        key={chopFx || 'box'}
+      >
+        {table && chopFx > 0 && <img className="tl-chop-rays" src={chopRays} alt="" />}
+        <div ref={trickRef} className="tl-trick" style={{ height: trick.height + 4 }}>
+          {width > 0 &&
+            cards.map((card, i) => (
+              <img
+                key={card}
+                src={cardAsset(card)}
+                alt={cardLabel(card)}
+                className="tl-trick-card"
+                style={{
+                  left: trick.lefts[i],
+                  top: 2 + trick.tops[i],
+                  width: trick.cardWidth,
+                  transform: `rotate(${trick.angles[i]}deg)`,
+                  zIndex: i,
+                }}
+              />
+            ))}
+        </div>
+        <TableTicker />
       </div>
-      <TableTicker />
+      <CenterNotice />
     </div>
   );
 }
@@ -344,7 +399,9 @@ function HandFan({ handRects }: { handRects: RefObject<HandRects> }) {
     <div
       ref={handRef}
       className={'tl-hand' + (dealing ? ' dealing' : '')}
-      style={{ height: layout.cardHeight + lift + arcDrop, marginTop: Math.min(0, 2 - firstCardTop) }}
+      style={
+        { height: layout.cardHeight + lift + arcDrop, '--hand-pull': `${Math.max(0, firstCardTop - 2)}px` } as React.CSSProperties
+      }
     >
       {width > 0 && hand.map((card, i) => {
         const isSelected = selected.includes(card);
@@ -385,29 +442,39 @@ function SpectatorDrawer() {
     return null;
   }
   return (
-    <div className={'tl-viewers' + (open ? ' open' : '')}>
-      <button
-        type="button"
-        className="tl-viewers-tab"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        aria-label={open ? 'Ẩn danh sách người xem' : `${spectators.length} người đang xem`}
-      >
-        <img src={eyeIcon} alt="" />
-        <span>{spectators.length}</span>
-      </button>
-      <div className="tl-viewers-panel" inert={!open}>
-        <span className="tl-viewers-title">Người đang xem</span>
-        <ul className="tl-viewers-list">
-          {spectators.map((viewer) => (
-            <li key={viewer.id} className="tl-viewers-item">
-              <PlayerAvatar name={viewer.name} vipType={viewer.vipType} size="sm" />
-              <PlayerName name={viewer.name} self={viewer.id === userId} />
-            </li>
-          ))}
-        </ul>
+    <>
+      {open && (
+        <button
+          type="button"
+          className="tl-viewers-scrim"
+          onClick={() => setOpen(false)}
+          aria-label="Đóng danh sách người xem"
+        />
+      )}
+      <div className={'tl-viewers' + (open ? ' open' : '')}>
+        <button
+          type="button"
+          className="tl-viewers-tab"
+          onClick={() => setOpen(!open)}
+          aria-expanded={open}
+          aria-label={open ? 'Ẩn danh sách người xem' : `${spectators.length} người đang xem`}
+        >
+          <img src={eyeIcon} alt="" />
+          <span>{spectators.length}</span>
+        </button>
+        <div className="tl-viewers-panel" inert={!open}>
+          <span className="tl-viewers-title">Người đang xem</span>
+          <ul className="tl-viewers-list">
+            {spectators.map((viewer) => (
+              <li key={viewer.id} className="tl-viewers-item">
+                <PlayerAvatar name={viewer.name} vipType={viewer.vipType} size="sm" />
+                <PlayerName name={viewer.name} self={viewer.id === userId} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -464,7 +531,38 @@ function HintButton() {
   );
 }
 
-function ActionBar() {
+function SelectionNote() {
+  const selected = useThirteen((s) => s.selected);
+  const table = useThirteen((s) => s.table);
+  const require3s = useThirteen((s) => s.require3s);
+  const turn = useThirteen((s) => s.turn);
+  const you = useThirteen((s) => s.you);
+  const animating = useThirteen((s) => s.animating);
+  if (selected.length === 0) return null;
+  const combo = detectCombo(selected);
+  const myTurn = turn === you && !animating;
+  let text = 'Chưa đủ bộ';
+  let tone = 'muted';
+  if (combo) {
+    if (myTurn && require3s && !selected.includes(0)) {
+      text = 'Phải có 3♠';
+      tone = 'warn';
+    } else if (myTurn && table && !canBeat(combo, detectCombo(table.cards))) {
+      text = 'Chưa đủ lớn';
+      tone = 'warn';
+    } else {
+      text = comboLabel(combo);
+      tone = 'ok';
+    }
+  }
+  return (
+    <span className={`tl-select-note ${tone}`} role="status">
+      {text}
+    </span>
+  );
+}
+
+function ActionBar({ waitNote }: { waitNote: string | null }) {
   const you = useThirteen((s) => s.you);
   const turn = useThirteen((s) => s.turn);
   const animating = useThirteen((s) => s.animating);
@@ -475,32 +573,45 @@ function ActionBar() {
   const playSelected = useThirteen((s) => s.playSelected);
   const passTurn = useThirteen((s) => s.passTurn);
   const clearSelection = useThirteen((s) => s.clearSelection);
+  if (waitNote) {
+    return (
+      <div className="tl-action-bar">
+        <span className="tl-wait-note" role="status">
+          {waitNote}
+        </span>
+      </div>
+    );
+  }
   const myTurn = turn === you && !animating && !movePending;
   const canPlay = myTurn && canPlaySelected();
   const canPass = myTurn && table != null;
   return (
     <div className="tl-action-bar">
-      {selected.length > 0 && (
-        <button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={clearSelection}>
-          Bỏ chọn
+      <div className="tl-action-half">
+        {selected.length > 0 && (
+          <button type="button" className="tl-btn tl-btn-ghost tl-btn-sm" onClick={clearSelection}>
+            Bỏ chọn
+          </button>
+        )}
+        <button
+          type="button"
+          className={'tl-btn tl-btn-wide ' + (canPass ? 'tl-btn-ghost' : 'tl-btn-disabled')}
+          disabled={!canPass}
+          onClick={passTurn}
+        >
+          Bỏ lượt
         </button>
-      )}
-      <button
-        type="button"
-        className={'tl-btn tl-btn-wide ' + (canPass ? 'tl-btn-ghost' : 'tl-btn-disabled')}
-        disabled={!canPass}
-        onClick={passTurn}
-      >
-        Bỏ lượt
-      </button>
-      <button
-        type="button"
-        className={'tl-btn tl-btn-wide ' + (canPlay ? 'tl-btn-gold' : 'tl-btn-disabled')}
-        disabled={!canPlay}
-        onClick={playSelected}
-      >
-        Đánh
-      </button>
+      </div>
+      <div className="tl-action-half">
+        <button
+          type="button"
+          className={'tl-btn tl-btn-wide ' + (canPlay ? 'tl-btn-gold' : 'tl-btn-disabled')}
+          disabled={!canPlay}
+          onClick={playSelected}
+        >
+          Đánh
+        </button>
+      </div>
     </div>
   );
 }
@@ -595,20 +706,42 @@ function ChatOverlay() {
   );
 }
 
+function TableTitle({ spectating, practice }: { spectating: boolean; practice: boolean }) {
+  if (spectating) {
+    return (
+      <span className="tl-table-title tl-watch-title">
+        <img src={eyeIcon} alt="" />
+        <span>Đang xem</span>
+      </span>
+    );
+  }
+  if (practice) {
+    return (
+      <span className="tl-table-title">
+        <span>Tập luyện</span>
+      </span>
+    );
+  }
+  return (
+    <span className="tl-table-title" aria-label="Tiến Lên Miền Nam">
+      <span>Tiến Lên</span>
+      <span>Miền Nam</span>
+    </span>
+  );
+}
+
 export function TableScreen() {
   const players = useThirteen((s) => s.players);
   const you = useThirteen((s) => s.you);
   const user = useThirteen((s) => s.user);
-  const finishFx = useThirteen((s) => s.finishFx);
-  const selfDisconnected = useThirteen((s) => s.selfDisconnected);
   const requestExit = useThirteen((s) => s.requestExit);
   const passFxSeat = useThirteen((s) => s.passFxSeat);
   const passed = useThirteen((s) => s.passed);
   const finishOrder = useThirteen((s) => s.finishOrder);
   const cong = useThirteen((s) => s.cong);
-  const congFx = useThirteen((s) => s.congFx);
   const practice = useThirteen((s) => s.practice != null);
   const spectating = useThirteen((s) => s.spectating);
+  const revealing = useThirteen((s) => s.revealHands != null);
   const anchor = spectating ? 0 : you;
 
   const slots = seatSlots(players.length, anchor);
@@ -620,6 +753,11 @@ export function TableScreen() {
   const bottomSeat = spectating ? anchor : null;
   const myPlace = finishOrder.indexOf(you);
   const myCong = cong.includes(you);
+  const waitNote = myCong
+    ? 'Bạn bị cóng · chờ ván kết thúc'
+    : myPlace >= 0
+      ? `Bạn đã về ${placeLabel(myPlace + 1, players.length)} · chờ ván kết thúc`
+      : null;
   const handRects = useRef<HandRects>(new Map());
 
   return (
@@ -628,14 +766,7 @@ export function TableScreen() {
         <button type="button" className="tl-icon-btn" onClick={requestExit} aria-label={spectating ? 'Rời xem' : 'Rời ván'}>
           <img src={backIcon} alt="" />
         </button>
-        {spectating ? (
-          <span className="tl-table-title tl-watch-title">
-            <img src={eyeIcon} alt="" />
-            Đang xem
-          </span>
-        ) : (
-          <span className="tl-table-title">{practice ? 'Tập luyện' : 'Tiến Lên Miền Nam'}</span>
-        )}
+        <TableTitle spectating={spectating} practice={practice} />
         <div className="tl-topbar-actions">
           <SpeakerButton />
           <ChatButton />
@@ -644,7 +775,10 @@ export function TableScreen() {
 
       <div
         className={
-          'tl-felt' + (players.length >= 4 ? ' full' : players.length === 3 ? ' trio' : '') + (spectating ? ' watching' : '')
+          'tl-felt' +
+          (players.length >= 4 ? ' full' : players.length === 3 ? ' trio' : '') +
+          (spectating ? ' watching' : '') +
+          (revealing ? ' revealing' : '')
         }
       >
         {topSeat != null && (
@@ -671,18 +805,6 @@ export function TableScreen() {
         <SpectatorDrawer />
       </div>
 
-      {finishFx && (
-        <div className="tl-finish-banner">
-          {players[finishFx.seat]?.id === user?.id ? 'Bạn' : atName(players[finishFx.seat]?.name ?? '')} về{' '}
-          {placeLabel(finishFx.place, players.length)}!
-        </div>
-      )}
-      {congFx != null && !finishFx && (
-        <div className="tl-finish-banner cong">
-          {players[congFx]?.id === user?.id ? 'Bạn' : atName(players[congFx]?.name ?? '')} bị cóng!
-        </div>
-      )}
-
       {spectating ? (
         <div className="tl-bottom">
           <SpectatorBar />
@@ -700,24 +822,23 @@ export function TableScreen() {
             </span>
             <div className="tl-my-info">
               <span className="tl-my-name">Bạn</span>
-              {myPlace >= 0 && <span className="tl-badge tl-badge-gold">{placeLabel(myPlace + 1, players.length)}</span>}
-              {myCong && <span className="tl-badge tl-badge-red">Cóng</span>}
-              {(passed[you] || passFxSeat === you) && !myCong && <span className="tl-pass-chip">Bỏ lượt</span>}
+              {myPlace >= 0 ? (
+                <span className="tl-badge tl-badge-gold">{placeLabel(myPlace + 1, players.length)}</span>
+              ) : myCong ? (
+                <span className="tl-badge tl-badge-red">Cóng</span>
+              ) : passed[you] || passFxSeat === you ? (
+                <span className="tl-pass-chip">Bỏ lượt</span>
+              ) : (
+                <SelectionNote />
+              )}
             </div>
-            <HintButton />
+            {!waitNote && <HintButton />}
           </div>
           <HandFan handRects={handRects} />
-          <ActionBar />
+          <ActionBar waitNote={waitNote} />
         </div>
       )}
       <ChatOverlay />
-
-      {selfDisconnected && (
-        <div className="tl-disconnect-overlay">
-          <img src={wifiOffIcon} alt="" />
-          <span>Mất kết nối, đang kết nối lại...</span>
-        </div>
-      )}
     </div>
   );
 }

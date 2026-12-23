@@ -1,6 +1,5 @@
 import { useLayoutEffect, type RefObject } from 'react';
 import { flightKeyframes, type FlightOrigin } from '../../helpers/cardFlight';
-import { trickRotation } from '../../helpers/cardLayout';
 import type { ServerPlay } from '../../logic/server-types';
 import { localBox, tableRoot } from './localBox';
 
@@ -14,6 +13,7 @@ export function useCardFlight(
   table: ServerPlay | null,
   playedAt: number,
   cardHeight: number,
+  angles: number[],
   originOf: (card: number, by: number) => FlightOrigin | null,
 ): void {
   useLayoutEffect(() => {
@@ -32,7 +32,7 @@ export function useCardFlight(
         width: element.offsetWidth,
         height: cardHeight,
       };
-      return element.animate(flightKeyframes(origin, target, trickRotation(i, cards.length)), {
+      return element.animate(flightKeyframes(origin, target, angles[i] ?? 0), {
         duration: FLIGHT_MS,
         delay: i * FLIGHT_STAGGER_MS,
         easing: FLIGHT_EASING,

@@ -403,6 +403,15 @@ const SCENES: Record<string, () => Partial<ReturnType<typeof useThirteen.getStat
   }),
 };
 
+// ?hosted=1 giả lập game chạy trong host: thanh trên chừa chỗ cho nút thu nhỏ.
+if (new URLSearchParams(location.search).has('hosted')) {
+  document.documentElement.dataset.olaHosted = 'true';
+  const handle = document.createElement('div');
+  handle.style.cssText =
+    'position:fixed;top:12px;right:12px;z-index:9999;width:36px;height:36px;border-radius:18px;background:rgba(0,0,0,.45)';
+  document.body.appendChild(handle);
+}
+
 const screen = new URLSearchParams(location.search).get('screen') ?? 'lobby';
 const scene = SCENES[screen] ?? SCENES.lobby;
 

@@ -47,12 +47,27 @@ Không có raster UI mới và không có text nằm trong asset.
 - topbar cream, chiếu aqua và curve ở hai đầu;
 - opponent pod không có panel lớn;
 - turn ring đổi sang coral khi còn tối đa 5 giây;
-- trick center chứa được combo dài trong vùng 236 px bằng overlap động;
-- card fan dùng góc tối đa ±6°, card width responsive 52–68 px;
-- selected card có outline sun và accessible label theo rank/suit;
+- trick center chứa được combo dài bằng overlap động, quá dài thì xếp hai hàng;
+- card fan dùng góc tối đa ±4°, card width responsive 44–76 px;
+- selected card nhô lên 24% và có accessible label theo rank/suit;
 - local pass giữ badge tới khi trick được clear;
-- disconnect là pill cục bộ, không phủ tối toàn bàn;
+- disconnect là pill cục bộ giữa ô bài, không phủ tối toàn bàn;
 - reduced motion tắt animation deal/chop/reaction/banner.
+
+**Bố cục và cỡ màn (soát lại 23/12/2026):**
+- Kiểm bằng `mock-ui.html` ở 280–768 px bề ngang, cao 480–1024 px, cả xoay ngang. Thêm `&hosted=1` để giả lập nút thu nhỏ của host.
+- Không phần tử nào được làm bố cục nhảy khi trạng thái đổi:
+  - pod đối thủ luôn giữ ô `tl-seat-status` 22 px;
+  - huy hiệu mất kết nối, bài lật cuối ván, bong bóng chat đều đặt tuyệt đối;
+  - trạng thái của mình nằm cùng hàng với tên.
+- Cỡ lá giữa bàn tính theo ô giữa (`trickLayout(count, width, maxHeight)`), không theo ngưỡng cố định.
+- Hạ bài cuối ván: mỗi người tối đa 2 hàng × 7 lá, lá rộng 30–40 px, ghế trái/phải mọc từ mép vào trong, ô giữa ẩn trong lúc đó.
+- Thanh hành động: nút “Đánh” chiếm cố định nửa phải; “Bỏ chọn” chỉ chen vào nửa trái, cạnh “Bỏ lượt”.
+- Mình về đích hoặc bị cóng: ẩn “Gợi ý”, thay hai nút bằng dòng chờ (`tl-wait-note`).
+- Kích thước phụ thuộc khung game dùng `--app-w` / `--app-h` (đặt ở `#tl-app`, tự đổi khi khoá dọc quay 90°), **không dùng `vw` / `vh` / `dvh` trực tiếp**.
+- Màn cao ≤ 640 px rút gọn avatar và khoảng cách; ≤ 540 px rút thêm (topbar 54 px, lá chọn được phép đè hàng của mình).
+- Vùng chạm tối thiểu 44 px cho nút trên bàn; nút nhỏ (Gợi ý, mic, đóng chat) nới bằng `::before`.
+- Font Baloo 2 và Nunito lưu trong `assets/fonts` (latin + vietnamese), không tải từ Google.
 
 **Ai đi trước:**
 - Ván đầu tiên của bàn theo luật 3♠: ai giữ 3♠ đi trước và nước đầu phải có 3♠; không ai giữ 3♠ (bàn 2–3 người) thì người có lá nhỏ nhất đi trước, ra tự do.
@@ -79,7 +94,7 @@ Không có raster UI mới và không có text nằm trong asset.
 
 **Hết ván:**
 - Nước kết thúc ván không có `state` riêng: server chỉ gửi `matchOver` với state đầy đủ (`hands`, `table`, `finishOrder`, `cong`, `steps`). Client khóa thao tác ngay (`turn = -1`, `animating`), phát lại `steps` nếu `moveCount` mới hơn state đã áp (chế độ tập luyện đã gửi `state` trước nên không phát lại), rồi áp snapshot cuối: bài trên tay, bài giữa bàn, số lá, hạng, cóng.
-- Sau đó chờ 600 ms rồi hạ bài: lật bài còn lại của từng người ngay tại ghế trong 2,8 s, xong mới mở kết quả. Chế độ tập luyện gửi kèm `hands` trong `matchOver`.
+- Sau đó chờ 600 ms rồi hạ bài: lật bài còn lại của từng người ngay tại ghế trong 3,6 s, xong mới mở kết quả. Chế độ tập luyện gửi kèm `hands` trong `matchOver`.
 - Dữ liệu lật bài và cóng (`revealHands`, `cong`, `congFx`) được xóa khi bắt đầu ván, vào xem bàn khác, đóng kết quả hoặc rời bàn.
 - Màn kết quả ghi thêm “· Cóng” cạnh hạng của người bị cóng.
 
@@ -98,10 +113,10 @@ Phía server:
 
 Giao diện người xem:
 - topbar ghi “Đang xem” kèm icon mắt; nút back rời xem ngay, không hỏi xác nhận vì người xem không bị xử thua;
-- ghế 0 ngồi ở giữa phía dưới bàn (`.tl-seat-slot.bottom`, lưới `.tl-felt.watching` thêm hàng `bottom`), vẽ y như ghế đối diện: avatar, badge số lá, tên, hạng/bỏ lượt/mất kết nối. Không vẽ bài úp;
+- ghế 0 ngồi ở giữa phía dưới bàn (`.tl-seat-slot.bottom`, lưới `.tl-felt.watching` thêm hàng `bottom` trải cả ba cột để hai ghế bên không tụt xuống ngang dòng thông báo lượt), vẽ y như ghế đối diện: avatar, badge số lá, tên, hạng/bỏ lượt/mất kết nối. Không vẽ bài úp;
 - thanh dưới thay cho “Bỏ lượt / Đánh”: ghi chú “Bạn đang xem ván này” và nút “Rời xem”;
 - chat được (từ 18/11/2026): có câu nhanh và ô nhập (placeholder “Nhắn với bàn (bạn đang xem)...”), không có hàng cảm xúc vì cảm xúc gắn với ghế. Client gửi `CHAT_SEND { matchId }` như người chơi; server nhận ra socket đang xem ván đó (`spectating` theo socket) và gọi `SpectatorChat`, phát `CHAT_MESSAGE` kèm `spectator: true` cho người chơi và người xem. Tin người xem có nhãn “xem” sau tên, không hiện bong bóng trên ghế, không kêu `bridge.attention` của người chơi. Giới hạn 1 tin/0,5 s mỗi người, tối đa 120 ký tự như người chơi;
-- hết ván: không mở modal kết quả. Chờ bước đánh cuối phát xong (600 ms) và hạ bài (2,8 s) như người chơi, rồi chuyển sang bàn chờ của chính bàn đó (xem dưới). Nếu bàn đã giải tán thì về sảnh kèm toast “Ván đấu bạn đang xem đã kết thúc.”;
+- hết ván: không mở modal kết quả. Chờ bước đánh cuối phát xong (600 ms) và hạ bài (3,6 s) như người chơi, rồi chuyển sang bàn chờ của chính bàn đó (xem dưới). Nếu bàn đã giải tán thì về sảnh kèm toast “Ván đấu bạn đang xem đã kết thúc.”;
 - mất kết nối rồi có lại thì tự gửi lại yêu cầu xem; ván đã xong thì về sảnh kèm thông báo.
 
 Bàn chờ của người xem (giữa hai ván):
@@ -113,8 +128,8 @@ Bàn chờ của người xem (giữa hai ván):
 - bàn giải tán (`ROOM_CLOSED` hoặc `ROOM_REMOVED`) khi đang ở bàn chờ: về sảnh kèm toast “Bàn bạn đang xem đã giải tán.”. Nếu giải tán khi đang xem ván thì xem nốt ván rồi về sảnh.
 
 Danh sách người xem (cả người chơi lẫn người xem đều thấy):
-- khi bàn có ít nhất 1 người xem, góc phải trên của bàn có tab `.tl-viewers-tab` dính mép phải: icon mắt + số người xem;
-- bấm tab thì cả khối trượt sang trái 180 px, lộ panel “Người đang xem” (avatar nhỏ + tên, chính mình ghi “Bạn”; dài quá thì cuộn). Bấm tab lần nữa thì trượt về;
+- khi bàn có ít nhất 1 người xem, góc phải trên của bàn có tab `.tl-viewers-tab` dính mép phải: icon mắt + số người xem. Bàn 3 người thì tab nằm ở góc phải dưới, vì góc trên là chỗ của ghế bên phải;
+- bấm tab thì cả khối trượt sang trái 180 px, lộ panel “Người đang xem” (avatar nhỏ + tên, chính mình ghi “Bạn”; dài quá thì cuộn). Bấm tab lần nữa hoặc chạm ra ngoài panel (`.tl-viewers-scrim`) thì trượt về;
 - panel đóng được ẩn hẳn (`visibility: hidden` sau 260 ms, `inert`) để không lộ bóng ở mép màn và không nhận focus;
 - số người xem tính theo tài khoản: một người mở 2 tab chỉ hiện 1 lần.
 
