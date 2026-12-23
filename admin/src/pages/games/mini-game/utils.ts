@@ -1,4 +1,9 @@
-import type { AdminGameMatch, AdminGameMatchPlayer, CreateMiniGameRequest, UpdateMiniGameRequest } from '@/types'
+import type {
+  AdminGameMatch,
+  AdminGameMatchPlayer,
+  CreateMiniGameRequest,
+  UpdateMiniGameRequest,
+} from '@/types'
 import { GAME_ID_LABEL } from './constants'
 
 export function toUpdateMiniGameRequest(values: CreateMiniGameRequest): UpdateMiniGameRequest {

@@ -91,7 +91,7 @@ Hàng pod nằm ngay dưới bàn (02 §6.5): 2–4 pod chia đều `var(--ty-bo
 
 - Vị trí: giữa vùng trong bàn, căn giữa ngang, tâm dọc ở 53%; rộng tối đa 246 tại 390 (vùng trong 266 trừ lề 10). Bảng vị trí và nội dung từng pha ở 02 §6.3.
 - 3 hàng chính + 1 dòng gợi ý, cách nhau 10:
-  1. chip lượt (pill cao 34: avatar VIP 24 + `Lượt của bạn` / `Lượt của @username` 15/800; lượt mình nền gold, lượt người khác nền paper viền màu ghế) + `TurnClock` ⌀ 40 bên phải chip;
+  1. chip lượt (pill cao 34: avatar VIP 24 + `Lượt bạn` / `Lượt của @username` 15/800; lượt mình nền gold, lượt người khác nền paper viền màu ghế) + `TurnClock` ⌀ 40 bên phải chip;
   2. xúc xắc (§4), hoặc thẻ sổ đỏ thu gọn 246 × 52 ở pha `decide`;
   3. nút theo pha, cao 48 (jail: 3 nút đứng 74 × 56). CTA đơn rộng 196; hai nút chia 40/60, nút gold bên phải;
   4. dòng gợi ý `Thắng ngay: 3 nhóm · 1 cạnh · 4 sân bay` — pill paper-dim, chữ 12.5/600 navy 70%, chỉ hiện ở pha `roll` của mình; pha khác ẩn để không chật.
@@ -183,7 +183,7 @@ Dùng lại cấu trúc xiangqi (`03-component-specs` §chat/reaction/toast), đ
 Áp dụng cho **mọi** chỗ hiện người chơi: S2 topbar, S3 hàng bàn, S5 ghế, S6 pod/chip lượt/dòng chờ/footer log, S7 chủ sở hữu, S8, S9, S11, O3, O4, chat, toast.
 
 - **Tên:** luôn là `@username` (`PlayerInfo.name` / `UserInfoData.username` / `LeaderboardEntry.username`), live text, không dịch, không viết hoa. Ellipsis đếm phần sau `@`: 12 ký tự trong pod/chip, 16 trong list; `aria-label` đọc đủ tên.
-- **Chính mình:** ở pod, chip lượt và câu log có chủ ngữ là mình thì ghi `Bạn` (`Lượt của bạn`, `Bạn vừa qua Xuất phát`). Ở danh sách có nhiều người (ghế S5, bảng S9, BXH S11, chủ sở hữu S7 khi xem của người khác) vẫn ghi `@username` của mình.
+- **Chính mình:** ở pod, chip lượt và câu log có chủ ngữ là mình thì ghi `Bạn` (`Lượt bạn`, `Bạn vừa qua Xuất phát`). Ở danh sách có nhiều người (ghế S5, bảng S9, BXH S11, chủ sở hữu S7 khi xem của người khác) vẫn ghi `@username` của mình.
 - **Avatar = icon VIP:** game không có ảnh đại diện; vòng avatar hiện ảnh VIP `avatarIconUrl(vipType)` (`game/src/sdk/avatar.ts`, catalog `@ola/shared/lib/vip`), chưa có VIP thì `ola_smiley_online.png`. Chỗ đã có avatar thì **không** chồng thêm badge VIP thứ hai (như thirteen).
 - **Chỗ chỉ có chữ** (footer log, thẻ Diễn biến, dòng chờ dưới chip lượt, banner O4, popup O3, chat, toast): `PlayerName` = icon VIP 14 px (`vipIconUrl`) + khoảng 4 + `@username` tô màu ghế (navy nếu không có ghế). User không có VIP thì bỏ icon, không chèn mặt cười.
 - **Bot** (bản chơi với máy): tên hiển thị `Bot 1`, `Bot 2`, `Bot 3` theo danh sách thiết lập, dùng nhất quán ở modal/S6/S9/log, không có `@` vì không phải tài khoản; avatar là robot `assets/lobby/ill-bot.webp` ở mọi chỗ (modal thiết lập, pod S6, bục S9) từ 12/12/2026 để không lẫn với người thật; viền màu ghế phân biệt từng bot. Pod S6 và bảng S9 có thêm nhãn mức độ `Dễ`/`Thường`/`Khó` cạnh tên ([02 §2.3](./02-screen-specs.md#23-modal-chơi-với-máy-botsetupmodal)).

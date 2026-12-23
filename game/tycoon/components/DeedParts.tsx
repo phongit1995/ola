@@ -116,7 +116,7 @@ export function RentLadder({ view, idx, pick }: { view: ViewState; idx: number; 
             <span className="ty-level-name">{label}</span>
             <span className="ty-level-rent">
               <small>Thuê</small>
-              {step.rent}
+              {step.rent.toLocaleString('vi-VN')}
             </span>
             {badge ? <span className="ty-level-badge">{badge}</span> : null}
           </>

@@ -1,6 +1,6 @@
 import { useId, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import kenUrl from '../assets/lobby/ken.png';
-import { formatKen, formatMoney } from '../helpers/format';
+import { formatDelta, formatKen, formatMoney } from '../helpers/format';
 import { TyIcon, type TyIconName } from './TyIcon';
 import { useDialogFocus } from './useDialogFocus';
 
@@ -36,7 +36,7 @@ export function UiIconButton({ icon, label, tone = 'paper', size = 'md', classNa
 }
 
 export function MoneyBadge({ amount, className = '', signed = false }: { amount: number; className?: string; signed?: boolean }) {
-  const text = signed && amount > 0 ? `+${formatMoney(amount)}` : formatMoney(amount);
+  const text = signed && amount !== 0 ? formatDelta(amount) : formatMoney(amount);
   return (
     <span className={`ui-money ${className}`}>
       <i className="ui-coin" aria-hidden="true" />
@@ -68,6 +68,7 @@ export function UiModal({
   title,
   kicker,
   icon,
+  aside,
   onClose,
   children,
   actions,
@@ -78,6 +79,7 @@ export function UiModal({
   title: string;
   kicker?: ReactNode;
   icon?: ReactNode;
+  aside?: ReactNode;
   onClose?: () => void;
   children?: ReactNode;
   actions?: ReactNode;
@@ -101,6 +103,7 @@ export function UiModal({
               {title}
             </h2>
           </span>
+          {aside}
         </div>
         {children}
         {actions ? <div className="ui-actions">{actions}</div> : null}

@@ -6,7 +6,7 @@ import { levelCost } from '../logic/engine';
 import { canBuild, canSell, currentRent, worthOf } from '../logic/rules-hint';
 import { formatMoney } from '../helpers/format';
 import { seatColor, SEAT_TINTS } from '../helpers/player';
-import { shortName } from '../helpers/tiles';
+import { placeName, shortName } from '../helpers/tiles';
 import { BottomSheet } from './BottomSheet';
 import { landValue, TileThumb } from './DeedParts';
 import { houseArt } from './art';
@@ -20,7 +20,7 @@ export function AssetsSheet({ seat }: { seat: number }) {
       players: s.players,
       you: s.you,
       myTurn: s.myTurn,
-      movePending: s.movePending,
+      movePending: s.movePending || s.selfDisconnected,
       replaying: s.replaying,
       turnExpired: s.turnExpired,
       cash: s.cash,
@@ -90,7 +90,7 @@ export function AssetsSheet({ seat }: { seat: number }) {
                   <button type="button" className="ty-holding-name" onClick={() => openSheet({ kind: 'tile', idx })}>
                     <TileThumb idx={idx} />
                     <span>
-                      <b>{tile.name}</b>
+                      <b>{placeName(idx)}</b>
                       <small>
                         {street ? LEVEL_NAMES[level] : 'Sân bay'} · <em>Thuê {currentRent(view, idx)}</em>
                       </small>

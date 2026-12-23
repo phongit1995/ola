@@ -223,6 +223,18 @@ Toast theo O6: một dòng, tự ẩn 2,5 s. Các lỗi khi bấm `Xem` ở [11 
 >
 > Thay thế UI v2 (17/10): `TurnPanel` và `GameLog` dưới hàng pod được bỏ; nội dung `TurnPanel` chuyển vào giữa bàn (6.3), `GameLog` thu thành dòng sự kiện ở footer (6.5).
 
+> **Code đang chạy (19/12/2026)** khác sơ đồ bên dưới ở các điểm sau, khi sửa màn này thì theo code:
+>
+> - **Ba mức bố cục** theo chỗ dư = chiều cao − chiều rộng của màn (`useBoardFit`, gắn `data-layout`): `tall` ≥ 430 px, `mid` ≥ 358 px, còn lại `compact`. iPhone 390 × 844 chỉ còn khoảng 763 px cho game nên rơi vào `mid`.
+> - **Thứ tự dọc:** header → thanh tiến độ thắng → bàn → thẻ người chơi → dòng diễn biến → nút chính → `Tài sản` / `Diễn biến`. `tall` xếp thẻ người chơi 2 × 2, `mid` và `compact` xếp 1 hàng. `compact` đưa thanh tiến độ vào khung giữa bàn.
+> - **Màn thấp** (`data-short`, bật khi chiều cao không đủ cho bàn rộng hết cỡ, ví dụ 360 × 560): `Tài sản`, mic và chat thu thành ô vuông nằm cùng hàng với nút chính; ẩn nút `Diễn biến` vì dòng diễn biến ngay phía trên mở cùng bảng đó. Nhờ vậy bàn ở 360 × 560 rộng 326 px thay vì 278 px. Chữ trên ô đất không nhỏ hơn 8,2 px. Màn cao tối thiểu 480 px mới không phải cuộn.
+> - **Danh sách bàn, phòng chờ, Tạo bàn trên màn thấp:** hàng bàn cao tối thiểu 44 px và cuộn dọc khi thiếu chỗ; ẩn nút lật trang khi chỉ có một trang; ghế phòng chờ chuyển thành thẻ ngang (avatar trái, tên và trạng thái phải) khi màn cao tới 620 px; hộp Tạo bàn cuộn phần nội dung, hai nút luôn nằm ở đáy.
+> - **Thanh tiến độ thắng** (`WinProgress.tsx`): `Nhóm 1/3 · Cạnh 2/4 · Sân bay 2/4` của mình; khi có người chỉ thiếu một ô thì đổi thành câu cảnh báo đỏ (xanh nếu là mình).
+> - **Ô đất và sân bay** dùng ảnh thành phố phủ kín ô, tên nằm trên nền kem mờ dần. Ô có chủ: viền màu chủ + viên tiền thuê có **hình riêng của ghế** (tròn, thoi, tam giác, vuông), cùng hình ở thẻ người chơi để không phải phân biệt chỉ bằng màu. Vị trí cắt ảnh từng thành phố ở `TILE_FOCUS` (`tileArt.ts`).
+> - **Nhà và quân đi hai làn riêng** trong vùng xanh giữa ô và khung giữa (`pawnLayout.ts`), nên quân không che nhà. Ô sát góc dời ra xa góc 2,6u. Ô đông quân thì nhà thu thành dấu ▲. Hai ô hai bên một góc dùng chung chỗ: từ 2 quân trở lên thì xếp vào lưới 2 × 2 ở góc, mỗi quân có mũi tên nhỏ chỉ về ô nó đang đứng; test ở `pawnLayout.test.ts` kiểm mọi cách chia 2–4 quân.
+> - **Khung giữa** chỉ còn chip lượt, xúc xắc, hai chồng thẻ và một dòng thay đổi theo lúc. Nút chính nằm dưới bàn.
+> - **Hộp thoại** mua, mua lại, xây, ở tù, thiếu tiền đều có đồng hồ đếm và dòng `Bạn có … · Mua xong còn …`.
+
 ### 6.1 Sơ đồ dọc
 
 ```text
@@ -234,7 +246,7 @@ Toast theo O6: một dòng, tự ẩn 2,5 s. Các lỗi khi bấm `Xem` ở [11 
 │ │  ·   ┌────────────────────────┐  ·   │ │
 │ │  ·   │ [CƠ HỘI]    [KHÍ VẬN]  │  ·   │ │
 │ │  7   │                        │  7   │ │
-│ │  ô   │ (Lượt của bạn) (0:28)  │  ô   │ │  bàn 32 ô
+│ │  ô   │   (Lượt bạn) (0:28)    │  ô   │ │  bàn 32 ô
 │ │  ·   │       [3]   [5]        │  ·   │ │  + cụm lượt
 │ │  ·   │   [  Gieo xúc xắc  ]   │  ·   │ │
 │ │  ·   └────────────────────────┘  ·   │ │
@@ -292,7 +304,7 @@ Cụm lượt (`TurnCluster`, 03 §6), từ trên xuống:
 
 | Hàng | Trái → phải | Kích thước tại 390 |
 |---|---|---|
-| 1. Chip lượt + đồng hồ | chip pill gold `(avatar) Lượt của bạn` · khoảng 8 · vòng đồng hồ `0:28` bên phải chip; cả hàng căn giữa | chip cao 34, đồng hồ ⌀ 40 |
+| 1. Chip lượt + đồng hồ | chip pill gold `(avatar) Lượt bạn` · khoảng 8 · vòng đồng hồ `0:28` bên phải chip; cả hàng căn giữa | chip cao 34, đồng hồ ⌀ 40 |
 | 2. Xúc xắc | hai viên cạnh nhau, khoảng 16 | 40 × 40 mỗi viên |
 | 3. Nút theo pha | xem bảng pha | cao 48; CTA đơn rộng 196 (≈ 74% vùng trong), pill nổi khối |
 | 4. Gợi ý thắng ngay | pill `Thắng ngay: 3 nhóm · 1 cạnh · 4 sân bay`, chỉ ở pha `roll` của mình | cao 24, chữ 12.5/600 navy 70% |
@@ -310,7 +322,7 @@ Khoảng cách giữa các hàng 10. Ảnh mẫu đặt chip ở 31–40%, xúc 
 | `festival` | dòng `Chọn thành phố của bạn để tổ chức Lễ hội · thuê ×2` + hàng chip thành phố của mình cuộn ngang (tên ngắn + `thuê …` sau ×2; ô đang có Lễ hội viền gold). Trên bàn: thành phố của mình sáng, ô khác mờ 45% | `Bỏ qua` paper 196. **Không có nút vàng ở cụm lượt:** chạm chip hoặc ô → S7 với nút vàng `Tổ chức Lễ hội ở đây` (7.4) | chọn thành phố có tiền thuê gốc cao nhất (chưa tính ×2 của Lễ hội) | `đang chọn nơi tổ chức Lễ hội…` |
 | `travel` | `tg-travel` + dòng `Du lịch — chạm ô bất kỳ để bay tới`. Trên bàn: ô đang đứng mờ 45% | `Không bay, ở lại` paper 196 (`DECLINE` → ở lại ô Du lịch, sang `manage`; đáp Du lịch đã xoá lượt gieo đôi nên không gieo thêm). **Không có nút vàng ở cụm lượt:** chạm ô (trừ ô đang đứng) là gửi `TRAVEL` và quân đi luôn, không mở S7 (7.4) | ở lại (`DECLINE`), sang `manage` rồi hết lượt | `đang chọn nơi bay tới…` |
 | `card` | O2 thay **cả** hàng 2 và 3 (xem O2) | `Làm theo thẻ` nằm trong thẻ | làm theo thẻ | thẻ O2 hiện cho mọi người, không có nút; dòng phụ `đang đọc thẻ…` |
-| `manage` | 2 xúc xắc (mặt vừa gieo) | **Không có nút** (đổi 14/11/2026): dòng chờ `Hết lượt, sang người tiếp theo` / `Được đôi, chuẩn bị gieo tiếp`. Client tự gửi `END_TURN` sau 700 ms khi không có hộp nào mở; đáp lại đất mình thì modal nâng cấp tự mở, đóng hoặc nâng xong mới hết lượt. Bỏ công tắc "Tự kết thúc lượt" trong menu | kết thúc lượt | `đang xây nhà…` |
+| `manage` | 2 xúc xắc (mặt vừa gieo) | **Không có nút** (đổi 14/11/2026): dòng chờ `Hết lượt, sang người tiếp theo` / `Được đôi, chuẩn bị gieo tiếp`. Client tự gửi `END_TURN` sau 700 ms khi không có hộp nào mở; đáp lại đất mình thì modal nâng cấp tự mở, đóng hoặc nâng xong mới hết lượt. Bỏ công tắc "Tự kết thúc lượt" trong menu. Ngoại lệ: nếu lượt này mình chưa tự đi nước nào (vừa quay lại sau khi hết giờ, hoặc tải lại trang) thì hiện nút vàng `Kết thúc lượt` / `Đi tiếp (đôi!)` | kết thúc lượt | `đang xây nhà…` |
 | `debt` | dòng cảnh báo coral `Bạn đang nợ {x} tr` | không nút; O3 mở giữa màn (nút vàng `Trả {x} tr` nằm trong O3) | tự hạ cấp nhà rồi trả, không đủ thì phá sản | `đang xoay tiền trả nợ…` |
 
 Hết giờ local (deadline qua): hàng 3 thay bằng dòng `Hết giờ, hệ thống đang đi thay bạn…`, mọi nút disabled cho đến STATE mới. Khi `movePending`: nút vừa bấm hiện spinner, cả hàng 3 disabled.
@@ -355,7 +367,7 @@ Khi màn dư chỗ (6.1 mục 2), dòng sự kiện thành thẻ Diễn biến n
 | Turn announce `ĐẾN LƯỢT BẠN` | giữa vùng trong, đè lên cụm lượt 1.2 s |
 | O7 `Vòng cuối!` | giữa vùng trong, 2.5 s |
 | O6 toast | mép trên vùng trong, đè lên hai chồng thẻ (z trên), rộng tối đa 240, tự ẩn 2.5 s |
-| O4 mất kết nối | viên 40 cao nằm trong header, tạm che logo + chip vòng; không đè ô nào trên bàn, không đẩy layout |
+| O4 mất kết nối | viên 40 cao nằm trong header, tạm che logo + chip vòng; không đè ô nào trên bàn, không đẩy layout. Khi chính mình mất mạng: dock đổi thành `Chờ nối lại để đi tiếp`, mọi nước đi bị chặn tới khi nối lại |
 | Tiền bay `+200` / `−120` | bay lên từ dòng tiền của pod tương ứng |
 | S7, S8, sheet diễn biến | bottom sheet đè toàn màn |
 | O3, O5, S9 | modal giữa màn |
@@ -407,7 +419,7 @@ Bottom sheet max 70%.
 ## S9. Kết quả
 
 Modal 340 × auto, radius 28, không đóng khi tap backdrop.
-- Trước modal (16/12/2026): `MATCH_OVER` online mang luôn nước đi cuối (server không gửi `STATE` riêng) nên client phát lại `state.steps` của nước đó trước, rồi hiện banner `{TÊN} THẮNG!` kèm dòng lý do 4,4 s (thắng ngay, các ô thắng sáng trên bàn) hoặc 3,4 s (cách kết thúc khác). Banner không đổi theo tốc độ ×2 và không tua được.
+- Trước modal (16/12/2026): `MATCH_OVER` online mang luôn nước đi cuối (server không gửi `STATE` riêng) nên client phát lại `state.steps` của nước đó trước, rồi hiện banner `{TÊN} THẮNG!` kèm dòng lý do 3,8 s (thắng ngay, các ô thắng sáng trên bàn) hoặc 3 s (cách kết thúc khác). Banner không đổi theo tốc độ ×2 và không tua được.
 - Title theo hạng của mình: `Tỷ phú số 1!` gold / `Hạng 2` / `Hạng 3` / `Phá sản` / `Bỏ cuộc` / `Bị loại` (hết giờ 3 lần liên tiếp) coral.
 - Khung lý do dưới title (`helpers/endStory.ts`): câu lý do 15/800, chip tên các ô thắng (thắng ngay), câu giải thích 13/600. Câu lý do: `{tên} gom trọn 3 nhóm màu` / `… gom trọn thành phố một cạnh bàn` / `… gom đủ 4 sân bay` / `Bạn đã phá sản` (kèm nợ ai, bao nhiêu) / `Hết 30 vòng` · `Hết 25 phút` (kèm tài sản người thắng và của mình) / `{tên} bỏ cuộc` · `hết giờ 3 lần liên tiếp` · `mất kết nối quá lâu` · `phá sản` / `Bạn đã bỏ cuộc` / `Bạn hết giờ 3 lần liên tiếp nên bị loại`.
 - Nút chữ `Xem lại bàn` ẩn modal để xem ô, tài sản và sổ diễn biến; dock đổi thành nút gold `Xem kết quả` để quay lại.

@@ -8380,6 +8380,157 @@ definitions:
       type:
         type: string
     type: object
+  internal_modules_ola-farm.ActionsRequest:
+    properties:
+      actions:
+        items:
+          $ref: '#/definitions/ola-chat-server_internal_game_games_farm.Action'
+        maxItems: 50
+        minItems: 1
+        type: array
+      catalogVersion:
+        maxLength: 32
+        type: string
+      commandId:
+        example: 7d0f3a8e-2f6b-4c1e-9a55-3a3e1c2b9f10
+        type: string
+      epoch:
+        example: 1
+        minimum: 1
+        type: integer
+      revision:
+        example: 12
+        minimum: 1
+        type: integer
+    required:
+    - actions
+    - catalogVersion
+    - commandId
+    - epoch
+    - revision
+    type: object
+  internal_modules_ola-farm.CommandResponse:
+    properties:
+      applied:
+        example: 1
+        type: integer
+      errorCode:
+        example: common.needCoins
+        type: string
+      snapshot:
+        $ref: '#/definitions/internal_modules_ola-farm.Snapshot'
+      status:
+        enum:
+        - ok
+        - rejected
+        - stale
+        example: ok
+        type: string
+    type: object
+  internal_modules_ola-farm.ExchangeRequest:
+    properties:
+      catalogVersion:
+        maxLength: 32
+        type: string
+      diamonds:
+        example: 10
+        maximum: 99999
+        minimum: 1
+        type: integer
+      ken:
+        example: 10000
+        minimum: 1
+        type: integer
+      orderId:
+        type: string
+    required:
+    - catalogVersion
+    - diamonds
+    - ken
+    - orderId
+    type: object
+  internal_modules_ola-farm.ExchangeResponse:
+    properties:
+      diamonds:
+        example: 10
+        type: integer
+      ken:
+        example: 10000
+        type: integer
+      kenAfter:
+        example: 45000
+        type: integer
+      orderId:
+        type: string
+      snapshot:
+        $ref: '#/definitions/internal_modules_ola-farm.Snapshot'
+    type: object
+  internal_modules_ola-farm.OpenRequest:
+    properties:
+      catalogVersion:
+        example: 5d1f0c9a77e2b410
+        maxLength: 32
+        type: string
+    required:
+    - catalogVersion
+    type: object
+  internal_modules_ola-farm.OpenResponse:
+    properties:
+      kenExchangeEnabled:
+        example: false
+        type: boolean
+      snapshot:
+        $ref: '#/definitions/internal_modules_ola-farm.Snapshot'
+    type: object
+  internal_modules_ola-farm.RestartRequest:
+    properties:
+      catalogVersion:
+        maxLength: 32
+        type: string
+      commandId:
+        type: string
+      epoch:
+        minimum: 1
+        type: integer
+      revision:
+        minimum: 1
+        type: integer
+    required:
+    - catalogVersion
+    - commandId
+    - epoch
+    - revision
+    type: object
+  internal_modules_ola-farm.SettleRequest:
+    properties:
+      catalogVersion:
+        maxLength: 32
+        type: string
+    required:
+    - catalogVersion
+    type: object
+  internal_modules_ola-farm.SettleResponse:
+    properties:
+      completed:
+        example: true
+        type: boolean
+      snapshot:
+        $ref: '#/definitions/internal_modules_ola-farm.Snapshot'
+    type: object
+  internal_modules_ola-farm.Snapshot:
+    properties:
+      epoch:
+        example: 1
+        type: integer
+      revision:
+        example: 13
+        type: integer
+      serverTime:
+        example: 1797840000000
+        type: integer
+      state:
+        type: object
+    type: object
   internal_modules_pen.CancelResponse:
     properties:
       kenBalance:
@@ -11454,6 +11605,52 @@ definitions:
         type: string
       vipUsed:
         type: string
+    type: object
+  ola-chat-server_internal_game_games_farm.Action:
+    properties:
+      animal:
+        type: integer
+      batch:
+        type: integer
+      building:
+        type: string
+      crop:
+        type: integer
+      item:
+        type: string
+      job:
+        type: integer
+      machine:
+        type: integer
+      machineType:
+        type: integer
+      maxDiamonds:
+        type: integer
+      pack:
+        type: integer
+      plot:
+        type: integer
+      position:
+        $ref: '#/definitions/ola-chat-server_internal_game_games_farm.Point'
+      quantity:
+        type: integer
+      recipe:
+        type: integer
+      slot:
+        type: integer
+      type:
+        example: plant
+        maxLength: 32
+        type: string
+    required:
+    - type
+    type: object
+  ola-chat-server_internal_game_games_farm.Point:
+    properties:
+      x:
+        type: number
+      "y":
+        type: number
     type: object
   ola-chat-server_internal_models.Announcement:
     properties:
@@ -16156,6 +16353,74 @@ definitions:
     properties:
       data:
         $ref: '#/definitions/internal_modules_notification.AppNotificationListResponse'
+      error:
+        type: string
+      path:
+        type: string
+      status:
+        type: integer
+      success:
+        type: boolean
+      timestamp:
+        type: string
+      traceId:
+        type: string
+    type: object
+  ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_CommandResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_modules_ola-farm.CommandResponse'
+      error:
+        type: string
+      path:
+        type: string
+      status:
+        type: integer
+      success:
+        type: boolean
+      timestamp:
+        type: string
+      traceId:
+        type: string
+    type: object
+  ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_ExchangeResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_modules_ola-farm.ExchangeResponse'
+      error:
+        type: string
+      path:
+        type: string
+      status:
+        type: integer
+      success:
+        type: boolean
+      timestamp:
+        type: string
+      traceId:
+        type: string
+    type: object
+  ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_OpenResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_modules_ola-farm.OpenResponse'
+      error:
+        type: string
+      path:
+        type: string
+      status:
+        type: integer
+      success:
+        type: boolean
+      timestamp:
+        type: string
+      traceId:
+        type: string
+    type: object
+  ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_SettleResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_modules_ola-farm.SettleResponse'
       error:
         type: string
       path:
@@ -27546,6 +27811,170 @@ paths:
       summary: Count my unread app notifications
       tags:
       - notifications
+  /ola-farm/actions:
+    post:
+      consumes:
+      - application/json
+      description: 'Chạy lần lượt, dừng ở thao tác đầu tiên không hợp lệ (status=rejected,
+        applied là số thao tác đã nhận). status=stale khi nông trại đã được chơi ở
+        nơi khác: không áp dụng gì, dùng snapshot mới. Gửi lại đúng commandId và nội
+        dung thì trả kết quả cũ, không chạy hai lần.'
+      parameters:
+      - description: Actions
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_ola-farm.ActionsRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_CommandResponse'
+        "403":
+          description: FARM_DISABLED
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "409":
+          description: FARM_CATALOG_MISMATCH, FARM_NOT_OPENED, FARM_COMMAND_REUSED
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+      security:
+      - BearerAuth: []
+      summary: Thực hiện các thao tác trong nông trại
+      tags:
+      - ola-farm
+  /ola-farm/exchanges:
+    post:
+      consumes:
+      - application/json
+      description: Trừ KEN và cộng kim cương trong cùng một giao dịch. orderId sinh
+        một lần cho mỗi đơn; gửi lại cùng orderId thì trả kết quả cũ, không trừ thêm.
+      parameters:
+      - description: Exchange
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_ola-farm.ExchangeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_ExchangeResponse'
+        "400":
+          description: FARM_EXCHANGE_INSUFFICIENT_KEN
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "403":
+          description: FARM_DISABLED, FARM_EXCHANGE_CLOSED
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "409":
+          description: FARM_CATALOG_MISMATCH, FARM_EXCHANGE_PRICE_CHANGED, FARM_COMMAND_REUSED
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+      security:
+      - BearerAuth: []
+      summary: Đổi KEN lấy kim cương
+      tags:
+      - ola-farm
+  /ola-farm/exchanges/{orderId}/settle:
+    post:
+      consumes:
+      - application/json
+      description: Đơn đã xong thì trả completed=true. Chưa xong thì huỷ hẳn mã đơn
+        đó để không thể trừ KEN về sau.
+      parameters:
+      - description: Order ID
+        in: path
+        name: orderId
+        required: true
+        type: string
+      - description: Mã chỉ số game
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_ola-farm.SettleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_SettleResponse'
+        "409":
+          description: FARM_NOT_OPENED, FARM_CATALOG_MISMATCH
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+      security:
+      - BearerAuth: []
+      summary: Chốt một đơn đổi KEN chưa rõ kết quả
+      tags:
+      - ola-farm
+  /ola-farm/open:
+    post:
+      consumes:
+      - application/json
+      description: Tạo nông trại mới nếu tài khoản chưa có. snapshot.state là trạng
+        thái đã tính tới serverTime.
+      parameters:
+      - description: Game build
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_ola-farm.OpenRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_OpenResponse'
+        "403":
+          description: FARM_DISABLED
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+        "409":
+          description: FARM_CATALOG_MISMATCH
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.APIError'
+      security:
+      - BearerAuth: []
+      summary: Mở nông trại của người gọi
+      tags:
+      - ola-farm
+  /ola-farm/restart:
+    post:
+      consumes:
+      - application/json
+      description: Giữ số kim cương và mốc thưởng level hiện có; mọi thứ khác về như
+        nông trại mới.
+      parameters:
+      - description: Restart
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_modules_ola-farm.RestartRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/ola-chat-server_internal_utils.BaseResponse-internal_modules_ola-farm_CommandResponse'
+      security:
+      - BearerAuth: []
+      summary: Chơi lại nông trại từ đầu
+      tags:
+      - ola-farm
   /pen/history:
     get:
       parameters:

@@ -6,6 +6,7 @@ export const SEAT_TINTS = ['#FFF3C4', '#D8EEFA', '#DDF4D5', '#E9DEF9'] as const;
 export const SEAT_TEXT_COLORS = ['#946A00', '#1C7DB5', '#2A7A18', '#7A45C9'] as const;
 export const SEAT_PILLS = ['#F2B807', '#2F9BD6', '#2A7F18', '#7A45C9'] as const;
 export const SEAT_INKS = ['#1F2A44', '#1F2A44', '#FFFFFF', '#FFFFFF'] as const;
+export const SEAT_SHAPES = ['circle', 'diamond', 'triangle', 'square'] as const;
 export const SEAT_LABELS = ['Vàng', 'Xanh dương', 'Xanh lá', 'Tím'] as const;
 
 export function seatColor(seat: number): string {

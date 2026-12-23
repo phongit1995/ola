@@ -12,7 +12,7 @@ const YOU = 0;
 const TURN_MS = TURN_SECONDS * 1000;
 const BOT_REPLY_TIMEOUT_MS = 8000;
 let practiceMatchSeq = 0;
-export const BOT_DELAY_MS = { roll: 750, manage: 650, think: 950, card: 1300 };
+export const BOT_DELAY_MS = { roll: 200, manage: 140, think: 220, card: 1600 };
 
 export interface BotWorkerLike {
   postMessage(request: BotRequest): void;

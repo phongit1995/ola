@@ -6,7 +6,9 @@ import { takeoverPrice } from '../logic/engine';
 import { formatMoney } from '../helpers/format';
 import { useTycoon } from '../store/useTycoon';
 import { groupColor, rentLadder, SeatTag, TileThumb } from './DeedParts';
-import { MoneyBadge, UiButton, UiModal } from './Ui';
+import { CashAfter } from './CashAfter';
+import { DialogClock } from './DialogClock';
+import { UiButton, UiModal } from './Ui';
 
 export function BuyModal() {
   const { view, you, cash, myTurn, replaying, movePending, turnExpired, sendMove } = useTycoon(
@@ -16,7 +18,7 @@ export function BuyModal() {
       cash: s.cash,
       myTurn: s.myTurn,
       replaying: s.replaying,
-      movePending: s.movePending,
+      movePending: s.movePending || s.selfDisconnected,
       turnExpired: s.turnExpired,
       sendMove: s.sendMove,
     })),
@@ -33,11 +35,13 @@ export function BuyModal() {
   const short = myCash < price;
   const tileState = view.tiles[idx];
   const street = tile.kind === 'street';
+  const afterBuying = { ...view, tiles: view.tiles.map((state, at) => (at === idx ? { ...state, owner: you } : state)) };
 
   return (
     <UiModal
       kicker={takeover ? 'Mua lại đất' : tile.group ? GROUP_LABEL[tile.group] : 'Mua đất'}
       title={tile.name}
+      aside={<DialogClock />}
       icon={<TileThumb idx={idx} className="ty-buy-thumb" />}
       actions={
         <>
@@ -51,29 +55,28 @@ export function BuyModal() {
       }
     >
       <div className="ty-buy" style={{ '--group': groupColor(idx) } as CSSProperties}>
-        <div className="ty-buy-meta">
-          <MoneyBadge amount={price} className="ty-buy-price" />
-          {takeover ? (
+        {takeover ? (
+          <p className="ty-buy-keep">
             <span className="ty-buy-from">
               Của <SeatTag seat={tileState.owner} />
             </span>
-          ) : null}
-        </div>
-        {takeover && street ? (
-          <p className="ty-buy-keep">
-            Nhận luôn <b>{LEVEL_NAMES[tileState.houses]}</b>
+            {street ? (
+              <span>
+                Nhận luôn <b>{LEVEL_NAMES[tileState.houses]}</b>
+              </span>
+            ) : null}
           </p>
         ) : null}
-        <ul className="ty-buy-rents" aria-label="Tiền thuê">
-          {rentLadder(view, idx).map((step) => (
+        <p className="ty-buy-rents-title">Tiền thuê theo cấp</p>
+        <ul className="ty-buy-rents" aria-label="Tiền thuê theo cấp">
+          {rentLadder(afterBuying, idx).map((step) => (
             <li key={step.label} className={takeover && step.active ? 'ty-buy-rent-on' : undefined}>
               <span>{step.label}</span>
               <b>{formatMoney(step.rent)}</b>
             </li>
           ))}
         </ul>
-        <p className="ty-buy-ask">{takeover ? `Bạn có muốn mua lại ${tile.name} không?` : `Bạn có muốn mua ${tile.kind === 'station' ? 'sân bay này' : tile.name} không?`}</p>
-        {short ? <p className="ty-buy-note">Thiếu {formatMoney(price - myCash)}</p> : null}
+        <CashAfter cash={myCash} change={-price} verb="Mua xong" />
       </div>
     </UiModal>
   );

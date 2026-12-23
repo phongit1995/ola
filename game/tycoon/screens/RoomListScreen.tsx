@@ -5,6 +5,7 @@ import { CreateRoomModal } from '../components/CreateRoomModal';
 import { JoinLockedModal } from '../components/JoinLockedModal';
 import { RoomIcon } from '../components/RoomIcon';
 import { RoomRow } from '../components/RoomRow';
+import { ScrollRows } from '../components/ScrollRows';
 import { TyIcon } from '../components/TyIcon';
 import { ROOM_PAGE_SIZE, ROOM_RESYNC_JITTER_MS, ROOM_RESYNC_MIN_MS, pageCount } from '../helpers/room';
 import { useRoomList } from '../store/useRoomList';
@@ -56,6 +57,8 @@ function RoomListBody() {
     );
   }
 
+  const shown = rooms.slice(page * ROOM_PAGE_SIZE, (page + 1) * ROOM_PAGE_SIZE);
+
   if (rooms.length === 0) {
     return (
       <div className="ty-rooms-state">
@@ -66,11 +69,11 @@ function RoomListBody() {
   }
 
   return (
-    <ul className="ty-rooms-rows">
-      {rooms.slice(page * ROOM_PAGE_SIZE, (page + 1) * ROOM_PAGE_SIZE).map((room) => (
+    <ScrollRows className="ty-rooms-rows" label="Danh sách bàn" count={shown.length}>
+      {shown.map((room) => (
         <RoomRow key={room.id} room={room} pendingId={pendingId} onJoin={(item) => void join(item)} onWatch={(item) => void spectate(item)} />
       ))}
-    </ul>
+    </ScrollRows>
   );
 }
 
@@ -145,7 +148,7 @@ export function RoomListScreen() {
         <RoomListBody />
       </section>
 
-      <footer className="ty-rooms-footer">
+      <footer className={pages > 1 ? 'ty-rooms-footer' : 'ty-rooms-footer ty-rooms-footer-single'}>
         <div className="ty-rooms-nav">
           <button type="button" className="ty-rooms-round ty-rooms-page-btn" aria-label="Trang trước" disabled={atFirst} onClick={() => setPage(page - 1)}>
             <RoomIcon name={atFirst ? 'chevron-left-disabled' : 'chevron-left'} />

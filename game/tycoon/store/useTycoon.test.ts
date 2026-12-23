@@ -35,6 +35,42 @@ vi.mock('../../src/sdk', async () => {
   return { ...actual, bridge, joinGame: vi.fn(() => Promise.resolve(session)) };
 });
 
+const voiceRooms = vi.hoisted(() => [] as Array<{ connected: boolean; localParticipant: { isMicrophoneEnabled: boolean } }>);
+
+vi.mock('livekit-client', () => {
+  class Room {
+    connected = false;
+    canPlaybackAudio = true;
+    remoteParticipants = new Map();
+    activeSpeakers = [];
+    localParticipant = {
+      identity: 'me',
+      isMicrophoneEnabled: false,
+      getTrackPublication: () => undefined,
+      setMicrophoneEnabled: async (on: boolean) => {
+        this.localParticipant.isMicrophoneEnabled = on;
+      },
+    };
+    constructor() {
+      voiceRooms.push(this);
+    }
+    on() {
+      return this;
+    }
+    async connect() {
+      this.connected = true;
+    }
+    async disconnect() {
+      this.connected = false;
+    }
+    async startAudio() {
+      return undefined;
+    }
+  }
+  const names = new Proxy({}, { get: (_target, key: string) => key });
+  return { Room, RoomEvent: names, TrackEvent: names, Track: { Kind: { Audio: 'audio' }, Source: { Microphone: 'microphone' } } };
+});
+
 vi.mock('../fx/boardFx', () =>
   Object.fromEntries(
     [
@@ -99,6 +135,7 @@ describe('useTycoon online session', () => {
     sessionCalls.length = 0;
     bridgeCalls.length = 0;
     walks.length = 0;
+    voiceRooms.length = 0;
     matchCount += 1;
     currentMatch = `m${matchCount}`;
   });
@@ -171,6 +208,95 @@ describe('useTycoon online session', () => {
     expect(calls('requestVoiceToken')).toHaveLength(1);
     expect(useTycoon.getState().voice.status).toBe('connecting');
     vi.unstubAllGlobals();
+  });
+
+  describe('voice across matches', () => {
+    const voiceRoom = { roomId: 'r1', ownerId: 'me', youId: 'me', bet: 0, locked: false, voice: true, members: [{ id: 'me', name: 'test5', owner: true, ready: true }] };
+    const grant = { roomId: 'r1', url: 'wss://voice.test', token: 't', canSpeak: true };
+    const finish = async (state: GameState): Promise<void> => {
+      const over = { ...state, finished: true, winner: 1, endReason: 'rounds' as const };
+      emit('onMatchOver', { matchId: currentMatch, reason: 'win', state: view(over, 0), rankings: [{ userId: 'p2', place: 1 }, { userId: 'me', place: 2 }, { userId: 'p3', place: 3 }] } satisfies MatchOverData<TycoonView>);
+      emit('onRoomState', { ...voiceRoom, afterMatchId: currentMatch });
+      await vi.waitFor(() => expect(useTycoon.getState().result).not.toBeNull());
+    };
+    const connectVoice = async (): Promise<void> => {
+      emit('onVoiceToken', grant);
+      await vi.waitFor(() => expect(useTycoon.getState().voice.status).toBe('connected'));
+    };
+
+    beforeEach(() => {
+      vi.stubGlobal('RTCPeerConnection', class {});
+      vi.stubGlobal('document', { getElementById: () => null });
+    });
+    afterEach(() => {
+      useTycoon.getState().dispose();
+      vi.unstubAllGlobals();
+    });
+
+    it('keeps the mic on through the result screen, the waiting room and the next match', async () => {
+      await connect();
+      emit('onRoomState', voiceRoom);
+      await connectVoice();
+      useTycoon.getState().toggleMic();
+      await vi.waitFor(() => expect(useTycoon.getState().voice.micOn).toBe(true));
+
+      const state = startOn(0);
+      await startMatch(state);
+      await finish(state);
+      expect(useTycoon.getState().voice).toMatchObject({ status: 'connected', micOn: true });
+
+      useTycoon.getState().playAgain();
+      expect(useTycoon.getState().boardMode).toBe('idle');
+      expect(useTycoon.getState().voice.micOn).toBe(true);
+
+      currentMatch = `${currentMatch}-next`;
+      await startMatch(startOn(0));
+      expect(useTycoon.getState().voice).toMatchObject({ status: 'connected', micOn: true });
+      expect(calls('requestVoiceToken')).toHaveLength(1);
+      expect(voiceRooms.map((room) => room.connected)).toEqual([true]);
+    });
+
+    it('leaves voice when leaving the room from the result screen', async () => {
+      await connect();
+      emit('onRoomState', voiceRoom);
+      await connectVoice();
+      const state = startOn(0);
+      await startMatch(state);
+      await finish(state);
+      useTycoon.getState().closeResult();
+      expect(useTycoon.getState().voice.status).toBe('off');
+      expect(voiceRooms.map((room) => room.connected)).toEqual([false]);
+    });
+
+    it('leaves voice when the room closes while the result is open', async () => {
+      await connect();
+      emit('onRoomState', voiceRoom);
+      await connectVoice();
+      const state = startOn(0);
+      await startMatch(state);
+      await finish(state);
+      emit('onRoomClosed', { roomId: 'r1', reason: 'owner_left' });
+      expect(useTycoon.getState().voice.status).toBe('off');
+    });
+
+    it('asks for voice by match when the app reloads mid-match and keeps it afterwards', async () => {
+      await connect();
+      const state = startOn(0);
+      emit('onMatchFound', { matchId: currentMatch, gameId: 'tycoon', players, you: 0, state: view(state, 0), turn: 0, deadline: Date.now() + 30_000, resumed: true } satisfies MatchFoundData<TycoonView>);
+      expect(calls('requestVoiceToken')).toEqual([[{ matchId: currentMatch }]]);
+      await connectVoice();
+      await finish(state);
+      expect(useTycoon.getState().voice.status).toBe('connected');
+      expect(calls('requestVoiceToken')).toHaveLength(1);
+    });
+
+    it('hides the mic after a reload when the table has no voice', async () => {
+      await connect();
+      const state = startOn(0);
+      emit('onMatchFound', { matchId: currentMatch, gameId: 'tycoon', players, you: 0, state: view(state, 0), turn: 0, deadline: Date.now() + 30_000, resumed: true } satisfies MatchFoundData<TycoonView>);
+      emit('onVoiceToken', { roomId: 'r1', canSpeak: false, error: 'VOICE_DISABLED' });
+      expect(useTycoon.getState().voice.status).toBe('off');
+    });
   });
 
   it('walks the pawn tile by tile for card moves and jail, never jumping', async () => {

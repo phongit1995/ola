@@ -26,6 +26,7 @@ import (
 	minigame "ola-chat-server/internal/modules/mini-game"
 	"ola-chat-server/internal/modules/moment"
 	"ola-chat-server/internal/modules/notification"
+	olafarm "ola-chat-server/internal/modules/ola-farm"
 	"ola-chat-server/internal/modules/pen"
 	"ola-chat-server/internal/modules/push"
 	"ola-chat-server/internal/modules/relationships"
@@ -96,6 +97,7 @@ func CreateServer(
 	reportRouter *report.Router,
 	momentRouter *moment.Router,
 	socialLimitRouter *sociallimit.Router,
+	olaFarmRouter *olafarm.Router,
 	wsServer *websocket.Server,
 	apiGuard *middleware.ApiGuardMiddleware,
 	cfg *config.Config,
@@ -170,6 +172,7 @@ func CreateServer(
 		reportRouter.Setup(api)
 		momentRouter.Setup(api)
 		socialLimitRouter.Setup(api)
+		olaFarmRouter.Setup(api)
 	}
 
 	r.NoRoute(func(c *gin.Context) {

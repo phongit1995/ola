@@ -8,9 +8,11 @@ import { BoardCenter } from '../components/BoardCenter';
 import { BuyModal } from '../components/BuyModal';
 import { JailModal } from '../components/JailModal';
 import { DebtModal } from '../components/DebtModal';
+import { FeedBar } from '../components/FeedBar';
 import { ChatSheet, ReactionBubbles } from '../components/MatchChat';
 import { TyIcon } from '../components/TyIcon';
-import { KenBadge, UiAvatar, UiIconButton } from '../components/Ui';
+import { KenBadge, UiAvatar, UiButton, UiIconButton } from '../components/Ui';
+import { WinProgress } from '../components/WinProgress';
 import { PlayerPods } from '../components/PlayerPods';
 import { TileSheet } from '../components/TileSheet';
 import { LogSheet } from '../components/LogSheet';
@@ -18,15 +20,22 @@ import { awayOpponents, awayText } from '../helpers/awaySeats';
 import { attachParticles } from '../fx/particles';
 import { MAX_ROUNDS, TIME_LIMIT_MS } from '../logic/constants';
 import { canBuild } from '../logic/rules-hint';
-import { logLineText, turnKey, useTycoon } from '../store/useTycoon';
+import { turnKey, useTycoon } from '../store/useTycoon';
 import bgUrl from '../assets/lobby/bg-board-pixel.webp';
 import logoUrl from '../assets/lobby/logo.webp';
 
 const BOARD_MIN = 260;
 const BOARD_MAX = 600;
-const DOCK_RESERVE = 56;
-const FLOW_GAPS = 4;
-const BOARD_FRAME = 12;
+const BOARD_FRAME = 4;
+const BOARD_BLEED = 8;
+const LAYOUT_SPARE = { tall: 430, mid: 358 } as const;
+
+type BoardLayout = 'tall' | 'mid' | 'compact';
+
+function layoutFor(spare: number): BoardLayout {
+  if (spare >= LAYOUT_SPARE.tall) return 'tall';
+  return spare >= LAYOUT_SPARE.mid ? 'mid' : 'compact';
+}
 
 function ConnectionBanner() {
   const { awaySeats, selfDisconnected, players, you, view } = useTycoon(
@@ -81,26 +90,35 @@ function GameClock() {
   );
 }
 
-function useBoardFit(screen: RefObject<HTMLDivElement | null>, chrome: RefObject<(HTMLElement | null)[]>): void {
+function useBoardFit(screen: RefObject<HTMLDivElement | null>): void {
   useLayoutEffect(() => {
     const root = screen.current;
     if (!root) return;
     const fit = () => {
+      root.dataset.layout = layoutFor(root.clientHeight - root.clientWidth);
+      delete root.dataset.short;
       const style = getComputedStyle(root);
       const width = root.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const height = root.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const dock = root.querySelector<HTMLElement>('.ty-s6-dockwrap');
-      const dockReserve = dock ? parseFloat(getComputedStyle(dock).minHeight) || DOCK_RESERVE : DOCK_RESERVE;
-      const gaps = (parseFloat(style.rowGap) || 8) * FLOW_GAPS;
-      const fixed = chrome.current.reduce((sum, el) => sum + (el?.offsetHeight ?? 0), 0) + dockReserve + gaps + BOARD_FRAME;
-      const size = Math.floor(Math.max(BOARD_MIN, Math.min(width, height - fixed, BOARD_MAX)) / 2) * 2;
+      const gap = parseFloat(style.rowGap) || 0;
+      const room = () =>
+        Array.from(root.querySelectorAll<HTMLElement>(':scope > [data-chrome]'))
+          .filter((el) => el.offsetHeight > 0)
+          .reduce((left, el) => left - el.offsetHeight - gap, height - BOARD_FRAME);
+      const widest = Math.min(width + BOARD_BLEED, BOARD_MAX);
+      let free = room();
+      if (free < widest) {
+        root.dataset.short = '';
+        free = room();
+      }
+      const size = Math.floor(Math.max(BOARD_MIN, Math.min(widest, free)) / 2) * 2;
       root.style.setProperty('--b', `${size}px`);
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(root);
     return () => observer.disconnect();
-  }, [chrome, screen]);
+  }, [screen]);
 }
 
 function useCloseOnOutsidePress(onClose: () => void): void {
@@ -198,9 +216,18 @@ function BoardMenu({ onClose }: { onClose: () => void }) {
   );
 }
 
-function tapTile(idx: number): void {
+const skipGesture = { active: false };
+
+function beginBoardGesture(): void {
+  const s = useTycoon.getState();
+  skipGesture.active = s.replaying;
+  if (s.replaying) s.skipReplay();
+}
+
+function tapTile(idx: number, byKeyboard: boolean): void {
   const s = useTycoon.getState();
   const me = s.view?.players[s.you];
+  if (s.myTurn && skipGesture.active && !byKeyboard) return;
   if (s.myTurn && !s.replaying && !s.movePending && s.view?.phase === 'travel' && me && me.pos !== idx) {
     s.sendMove({ type: 'TRAVEL', tile: idx });
     return;
@@ -226,7 +253,7 @@ function useAutoUpgrade(): void {
 const AUTO_END_MS = 700;
 
 function useAutoEndTurn(): void {
-  const { view, you, myTurn, replaying, movePending, turnExpired, sheet, sendMove, acted } = useTycoon(
+  const { view, you, myTurn, replaying, movePending, turnExpired, offline, sheet, sendMove, acted } = useTycoon(
     useShallow((s) => ({
       view: s.view,
       you: s.you,
@@ -234,13 +261,14 @@ function useAutoEndTurn(): void {
       replaying: s.replaying,
       movePending: s.movePending,
       turnExpired: s.turnExpired,
+      offline: s.selfDisconnected,
       sheet: s.sheet,
       sendMove: s.sendMove,
       acted: s.actedTurn === turnKey(s.matchId, s.view),
     })),
   );
   const me = view?.players[you];
-  const ready = !!view && !!me && myTurn && acted && view.phase === 'manage' && !view.finished && !me.bankrupt && !replaying && !movePending && !turnExpired && !sheet;
+  const ready = !!view && !!me && myTurn && acted && view.phase === 'manage' && !view.finished && !me.bankrupt && !replaying && !movePending && !turnExpired && !offline && !sheet;
   const moveCount = view?.moveCount ?? -1;
   useEffect(() => {
     if (!ready) return;
@@ -254,7 +282,6 @@ export function BoardScreen() {
     useShallow((s) => ({
       view: s.view,
       you: s.you,
-      log: s.log,
       result: s.result,
       reviewing: s.reviewing,
       sheet: s.sheet,
@@ -271,20 +298,11 @@ export function BoardScreen() {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const screen = useRef<HTMLDivElement>(null);
-  const top = useRef<HTMLElement>(null);
-  const pods = useRef<HTMLDivElement>(null);
-  const dock = useRef<HTMLDivElement>(null);
-  const foot = useRef<HTMLElement>(null);
-  const chrome = useRef<(HTMLElement | null)[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const round = Math.min(state.view?.round ?? 1, MAX_ROUNDS);
-  const latest = state.log[state.log.length - 1];
   const browsable = !state.result || state.reviewing;
 
-  useLayoutEffect(() => {
-    chrome.current = [top.current, pods.current, foot.current];
-  }, []);
-  useBoardFit(screen, chrome);
+  useBoardFit(screen);
   useAutoUpgrade();
   useAutoEndTurn();
 
@@ -296,11 +314,11 @@ export function BoardScreen() {
 
   return (
     <div ref={screen} className="ty-screen ty-board-screen" style={{ '--ty-board-bg': `url(${bgUrl})` } as CSSProperties}>
-      <header ref={top} className="ty-s6-top">
+      <header className="ty-s6-top" data-chrome>
         <img className="ty-s6-logo" src={logoUrl} alt="Cờ Tỷ Phú" draggable={false} />
         <span className={`ui-chip ty-s6-roundchip${round >= MAX_ROUNDS - 2 && !state.result ? ' ty-s6-roundchip-late' : ''}`} aria-label={`Vòng ${round} trên ${MAX_ROUNDS}`}>
           <span id="ty-s6-round">
-            {round >= MAX_ROUNDS ? 'Vòng cuối' : 'Vòng'} {round}/{MAX_ROUNDS}
+            {round >= MAX_ROUNDS ? 'Vòng cuối' : `Vòng ${round}/${MAX_ROUNDS}`}
           </span>
           {state.result ? null : (
             <>
@@ -317,38 +335,47 @@ export function BoardScreen() {
         {state.result ? null : <ConnectionBanner />}
       </header>
 
-      <div className="ty-s6-boardwrap" onPointerDownCapture={state.replaying ? state.skipReplay : undefined}>
+      <div className="ty-s6-progress" data-chrome>
+        <WinProgress />
+      </div>
+
+      <div className="ty-s6-boardwrap" onPointerDownCapture={beginBoardGesture}>
         <Board onTileTap={tapTile}>
           <BoardCenter />
         </Board>
       </div>
 
-      <div ref={pods}>
+      <div data-chrome>
         <PlayerPods />
       </div>
 
-      <div ref={dock} className="ty-s6-dockwrap">
-        <ActionDock />
+      <div data-chrome>
+        <FeedBar onOpen={() => state.openSheet({ kind: 'log' })} />
       </div>
 
-      <footer ref={foot} className="ty-s6-foot">
-        <UiIconButton icon="deed" label="Tài sản" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })} />
-        <button type="button" className="ty-s6-ticker" aria-label="Xem toàn bộ diễn biến" onClick={() => state.openSheet({ kind: 'log' })}>
-          <span key={latest?.seq} className={`ty-log-${latest?.tone ?? 'neutral'}`}>
-            {latest ? logLineText(latest) : 'Ván mới bắt đầu'}
-          </span>
-        </button>
-        <UiIconButton icon="history" label="Diễn biến" onClick={() => state.openSheet({ kind: 'log' })} />
-        {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
-        {state.practice || state.spectating || state.result ? null : (
-          <UiIconButton
-            icon="chat"
-            label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
-            className={state.chatUnread ? 'ty-chat-unread' : undefined}
-            onClick={() => state.openSheet({ kind: 'chat' })}
-          />
-        )}
-      </footer>
+      <div className="ty-s6-controls" data-chrome>
+        <div className="ty-s6-dockwrap">
+          <ActionDock />
+        </div>
+
+        <footer className="ty-s6-foot">
+          <UiButton icon="deed" aria-label="Tài sản" onClick={() => state.openSheet({ kind: 'assets', seat: state.you >= 0 ? state.you : (state.view?.turn ?? 0) })}>
+            <span className="ty-s6-foot-label">Tài sản</span>
+          </UiButton>
+          <UiButton icon="history" className="ty-s6-foot-log" aria-label="Diễn biến" onClick={() => state.openSheet({ kind: 'log' })}>
+            <span className="ty-s6-foot-label">Diễn biến</span>
+          </UiButton>
+          {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
+          {state.practice || state.spectating || state.result ? null : (
+            <UiIconButton
+              icon="chat"
+              label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
+              className={state.chatUnread ? 'ty-chat-unread' : undefined}
+              onClick={() => state.openSheet({ kind: 'chat' })}
+            />
+          )}
+        </footer>
+      </div>
 
       <canvas ref={canvas} className="ty-s6-fx" aria-hidden="true" />
       <div className="ty-s6-vignette" id="ty-s6-vignette" />

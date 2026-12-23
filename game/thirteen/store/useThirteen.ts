@@ -186,7 +186,7 @@ const STEP_MS: Record<string, number> = {
 
 const MATCH_OVER_SETTLE_MS = 600;
 const CONNECT_ERROR_NOTICE_AFTER = 5;
-const REVEAL_HANDS_MS = 2800;
+const REVEAL_HANDS_MS = 3600;
 
 interface FinalSnapshot {
   present: boolean;

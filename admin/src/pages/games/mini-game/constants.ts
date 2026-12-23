@@ -51,3 +51,4 @@ export const REASON_COLOR: Record<string, string> = {
 }
 
 export const TAB_KEYS = ['list', 'history', 'levels'] as const
+

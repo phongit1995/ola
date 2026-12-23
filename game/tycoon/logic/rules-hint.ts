@@ -130,3 +130,19 @@ export function winningTiles(view: ViewState, seat: number, reason: EndReason | 
   if (reason === 'airports') return STATIONS;
   return [];
 }
+
+export interface WinProgress {
+  groups: number;
+  line: { have: number; need: number };
+  airports: number;
+}
+
+export function winProgress(tiles: TileState[], seat: number): WinProgress {
+  const have = (members: number[]) => members.filter((idx) => tiles[idx]?.owner === seat).length;
+  const sides = SIDE_STREETS.map((side) => ({ have: have(side), need: side.length })).filter((side) => side.need > 0);
+  return {
+    groups: STREET_GROUPS.filter((g) => have(tilesOfGroup(g)) === tilesOfGroup(g).length).length,
+    line: sides.reduce((best, side) => (side.have / side.need > best.have / best.need ? side : best)),
+    airports: have(STATIONS),
+  };
+}

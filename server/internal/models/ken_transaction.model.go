@@ -36,6 +36,7 @@ const (
 	KenTxTypeWordChainGuess KenTxType = "WORD_CHAIN_GUESS"
 	KenTxTypeMegaphone      KenTxType = "MEGAPHONE"
 	KenTxTypeCheckin        KenTxType = "CHECKIN"
+	KenTxTypeFarmDiamonds   KenTxType = "FARM_DIAMONDS"
 )
 
 type KenActorType string

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+
+  <title>Cocos Creator | Ola Farm</title>
+
+  <!--http://www.html5rocks.com/en/mobile/mobifying/-->
+  <meta name="viewport"
+        content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true"/>
+
+  <!--https://developer.apple.com/library/safari/documentation/AppleApplications/Reference/SafariHTMLRef/Articles/MetaTags.html-->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+
+  <!-- force webkit on 360 -->
+  <meta name="renderer" content="webkit"/>
+  <meta name="force-rendering" content="webkit"/>
+  <!-- force edge on IE -->
+  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"/>
+  <meta name="msapplication-tap-highlight" content="no">
+
+  <!-- force full screen on some browser -->
+  <meta name="full-screen" content="yes"/>
+  <meta name="x5-fullscreen" content="true"/>
+  <meta name="360-fullscreen" content="true"/>
+
+  <!--fix fireball/issues/3568 -->
+  <!--<meta name="browsermode" content="application">-->
+  <meta name="x5-page-mode" content="app">
+
+  <!--<link rel="apple-touch-icon" href=".png" />-->
+  <!--<link rel="apple-touch-icon-precomposed" href=".png" />-->
+
+  <link rel="stylesheet" type="text/css" href="style.02f4a.css"/>
+
+</head>
+<body>
+  <div id="GameDiv" cc_exact_fit_screen="true">
+      <div id="Cocos3dGameContainer">
+        <canvas id="GameCanvas" oncontextmenu="event.preventDefault()" tabindex="99"></canvas>
+      </div>
+    </div>
+  <!--
+    Ola Farm: the page's own notice, for when the game cannot draw one itself (script not loaded, loading stopped or
+    stalled, graphics context lost). An app's WebView has no reload button, so the notice carries one.
+    The game calls it through assets/farm/scripts/app/services/BootNotice.ts. Keep it in ES5: old WebViews run it.
+  -->
+  <style>
+    #FarmNotice { display: none; position: fixed; inset: 0; top: 0; right: 0; bottom: 0; left: 0; z-index: 10; align-items: center; justify-content: center; padding: 24px; background: rgba(38, 66, 33, .72); font-family: system-ui, -apple-system, Roboto, sans-serif; }
+    #FarmNotice.open { display: flex; }
+    #FarmNotice div { box-sizing: border-box; width: 100%; max-width: 340px; padding: 24px 20px 20px; border-radius: 20px; background: #fffbe6; color: #50381d; text-align: center; }
+    #FarmNotice h1 { margin: 0 0 8px; font-size: 20px; line-height: 1.3; }
+    #FarmNotice p { margin: 0 0 20px; font-size: 16px; line-height: 1.45; }
+    #FarmNotice button { display: block; width: 100%; min-height: 48px; margin: 0; border: 0; border-radius: 14px; background: #3f7d1f; color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+    #FarmNotice button + button { margin-top: 10px; background: #f0e3bd; color: #50381d; }
+  </style>
+  <div id="FarmNotice" role="alertdialog" aria-labelledby="FarmNoticeTitle" aria-describedby="FarmNoticeText">
+    <div>
+      <h1 id="FarmNoticeTitle"></h1>
+      <p id="FarmNoticeText"></p>
+      <button type="button" id="FarmNoticeReload"></button>
+      <button type="button" id="FarmNoticeWait"></button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var SILENCE_MS = 45000;
+      // Cocos fetches a failed script up to three more times, two seconds apart.
+      var ENGINE_RETRY_MS = 8000;
+      var english = /[?&]lang=en(&|$)/i.test(location.search);
+      var words = english ? {
+        reload: 'Reload', wait: 'Keep waiting',
+        failed: ['The farm could not open', 'Check your connection, then reload.'],
+        slow: ['Still loading', 'The connection seems slow. You can keep waiting or reload.'],
+        graphics: ['The farm was interrupted', 'The picture could not be drawn any more. Reload to keep playing.']
+      } : {
+        reload: 'Tải lại', wait: 'Chờ tiếp',
+        failed: ['Chưa mở được nông trại', 'Kiểm tra kết nối mạng rồi tải lại.'],
+        slow: ['Vẫn đang tải', 'Mạng có vẻ chậm. Bạn có thể chờ tiếp hoặc tải lại.'],
+        graphics: ['Nông trại bị gián đoạn', 'Hiển thị đồ họa bị gián đoạn. Tải lại để chơi tiếp.']
+      };
+      var get = function (id) { return document.getElementById(id); };
+      var notice = get('FarmNotice'), shown = '', timer = 0, guessTimer = 0, started = false, engineRuns = false, finished = false;
+      // A guess (slow, or a script the engine may still fetch again) gives way to news from the game; the rest stays.
+      var guess = false;
+      function show(kind, isGuess) {
+        if (shown === 'graphics' || (shown && kind === 'slow')) return;
+        shown = kind;
+        guess = !!isGuess;
+        clearTimeout(timer);
+        get('FarmNoticeTitle').textContent = words[kind][0];
+        get('FarmNoticeText').textContent = words[kind][1];
+        get('FarmNoticeWait').style.display = kind === 'slow' ? '' : 'none';
+        notice.className = 'open';
+        get('FarmNoticeReload').focus();
+      }
+      function hideGuess() {
+        clearTimeout(guessTimer);
+        if (!shown || !guess) return;
+        shown = '';
+        notice.className = '';
+      }
+      function watch() {
+        clearTimeout(timer);
+        if (!finished && !shown) timer = setTimeout(function () { show('slow', true); }, SILENCE_MS);
+      }
+      window.olaFarmBoot = {
+        started: function () { started = true; },
+        // An empty file loads without an error and starts nothing.
+        imported: function () { if (!started) show('failed'); },
+        progress: function () { engineRuns = true; hideGuess(); watch(); },
+        hold: function () { hideGuess(); clearTimeout(timer); },
+        ready: function () { finished = true; hideGuess(); clearTimeout(timer); },
+        fail: function () { if (!finished) show('failed'); }
+      };
+      get('FarmNoticeReload').textContent = words.reload;
+      get('FarmNoticeWait').textContent = words.wait;
+      // A plain reload keeps document.referrer, which the Ola bridge needs to recognise its host.
+      get('FarmNoticeReload').onclick = function () { location.reload(); };
+      get('FarmNoticeWait').onclick = function () { hideGuess(); watch(); };
+      // Before the engine runs nothing else can report a script that is missing or does not parse.
+      window.addEventListener('error', function (event) {
+        var target = event.target;
+        if (!engineRuns && (target === window || (target && target.tagName === 'SCRIPT'))) {
+          clearTimeout(guessTimer);
+          guessTimer = setTimeout(function () { show('slow', true); }, ENGINE_RETRY_MS);
+        }
+      }, true);
+      // Cocos 3.8.8 cannot rebuild its GPU resources, so a lost context means a frozen or black farm.
+      get('GameCanvas').addEventListener('webglcontextlost', function () { show('graphics'); });
+      watch();
+    })();
+  </script>
+  <!-- The engine's index-plugin.ejs, with a failed start reported to the notice above. -->
+
+
+<!-- Polyfills bundle. -->
+
+<script src="src/polyfills.bundle.5adbf.js" charset="utf-8"> </script>
+
+
+<!-- SystemJS support. -->
+<script src="src/system.bundle.543e6.js" charset="utf-8"> </script>
+
+<!-- Import map -->
+<script src="src/import-map.4e643.json" type="systemjs-importmap" charset="utf-8"> </script>
+
+<script>
+    // Without the SystemJS file above, the call itself throws and nothing would ever start.
+    try {
+      System.import('./index.8f3b0.js').then(function() { window.olaFarmBoot.imported(); }).catch(function(err) { console.error(err); window.olaFarmBoot.fail(); })
+    } catch (err) {
+      console.error(err);
+      window.olaFarmBoot.fail();
+    }
+</script>
+</body>
+</html>

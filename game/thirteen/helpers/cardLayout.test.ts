@@ -50,12 +50,43 @@ describe('handArc', () => {
 
 describe('trickLayout', () => {
   it('uses smaller cards in a narrow table center', () => {
-    expect(trickLayout(2, 140).cardWidth).toBeLessThan(trickLayout(2, 252).cardWidth);
+    expect(trickLayout(2, 108).cardWidth).toBeLessThan(trickLayout(2, 236).cardWidth);
   });
 
-  it('keeps a long straight inside the table center', () => {
-    const layout = trickLayout(12, 160);
-    expect(layout.lefts[0]).toBeGreaterThanOrEqual(0);
-    expect(layout.lefts[11] + layout.cardWidth).toBeLessThanOrEqual(160.01);
+  it.each([
+    [108, 46],
+    [159, 57],
+    [236, 72],
+  ])('sizes the cards from a %ipx center', (width, cardWidth) => {
+    expect(trickLayout(2, width).cardWidth).toBe(cardWidth);
+  });
+
+  it('shrinks the cards when the center is short', () => {
+    const layout = trickLayout(2, 236, 70);
+    expect(layout.cardHeight).toBeLessThanOrEqual(70);
+    expect(layout.cardWidth).toBeGreaterThanOrEqual(38);
+  });
+
+  it('keeps a short play on one row', () => {
+    const layout = trickLayout(5, 108);
+    expect(new Set(layout.tops).size).toBe(1);
+    expect(layout.height).toBe(layout.cardHeight);
+  });
+
+  it.each([108, 159, 236])('keeps every corner of a 12-card straight readable in a %ipx center', (width) => {
+    const layout = trickLayout(12, width);
+    expect(Math.min(...layout.lefts)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...layout.lefts) + layout.cardWidth).toBeLessThanOrEqual(width + 0.01);
+    for (let i = 1; i < 12; i += 1) {
+      if (layout.tops[i] !== layout.tops[i - 1]) continue;
+      expect(layout.lefts[i] - layout.lefts[i - 1]).toBeGreaterThanOrEqual(layout.cardWidth * 0.25 - 0.01);
+    }
+  });
+
+  it('stacks a long play in two rows that stay inside the given height', () => {
+    const layout = trickLayout(12, 108, 100);
+    expect(new Set(layout.tops).size).toBe(2);
+    expect(layout.height).toBeLessThanOrEqual(100);
+    expect(layout.angles).toHaveLength(12);
   });
 });

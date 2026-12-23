@@ -194,16 +194,17 @@ Owner/ready classes dùng các semantic variant của `tl-badge`, không tạo s
 | Class | Loại | Style 02 implementation |
 |---|---|---|
 | `tl-table-screen` | layout + CSS | aqua mat, cream top/bottom, festival curves |
-| `tl-table-title` | live text | 17–20 px navy 800 |
-| `tl-felt` | layout | grid `'left top right' / 'left center right'`; `.full` (4 người) đẩy 2 ghế bên sát mép, `.trio` (3 người) đưa 2 ghế bên lên trên |
+| `tl-table-title` | live text | 16–20 px navy 800, tách “Tiến Lên” / “Miền Nam”: thiếu chỗ thì chỉ còn “Tiến Lên”, không cắt ba chấm. Khi chạy trong host (`data-ola-hosted`) thanh trên chừa 60 px bên phải cho nút thu nhỏ của host |
+| `tl-felt` | layout | grid `'left top right' / 'left center right'`; `.full` (4 người) đẩy 2 ghế bên sát mép, `.trio` (3 người) đưa 2 ghế bên lên trên, `.watching` thêm hàng `bottom` trải cả ba cột, `.revealing` ẩn ô giữa lúc hạ bài |
 | `tl-seat-slot` | layout | ô lưới top/left/right của `tl-felt` |
-| `tl-opponent` | layout | pod stack without container panel |
+| `tl-opponent` | layout | pod stack without container panel; cao cố định (avatar + tên + `tl-seat-status`) nên không nhảy khi trạng thái đổi; `.away` làm xám avatar |
+| `tl-seat-status` | layout | ô trạng thái cao 22 px dưới tên, luôn giữ chỗ: hạng / “Cóng” / “Đã rời” / “Bỏ lượt” (mỗi lúc một thứ) |
 | `tl-opponent-name` | CSS + live text | cream nameplate, navy outline |
-| `tl-turn-ring` | CSS | conic sun/coral ring around avatar |
+| `tl-turn-ring` | CSS | conic sun/coral ring around avatar, rút mượt theo `--ring-elapsed` (JS cập nhật 100 ms/lần); cỡ theo `--tl-ring` |
 | `tl-seat-avatar` | layout | khung avatar + vòng lượt; `data-seat` là điểm xuất phát của bài bay |
 | `tl-count-badge` | existing + CSS | viên navy (card back + số lá) bên phải avatar, ghế phải đặt phía trong |
 | `tl-pass-chip` | CSS/live | neutral cream status pill |
-| `tl-away-badge` | CSS/live | coral danger pill with countdown |
+| `tl-away-badge` | CSS/live + icon `ic-wifi-off.svg` | viên coral nhỏ đè lên avatar: icon mất sóng + số giây còn lại (`25s`); không chiếm chỗ trong pod |
 | `tl-seat-reactions` | layout | neo ở góc trên avatar (ghế phải: góc trên trái), đè ~1/4 icon |
 | `tl-reaction-balloon` | existing + motion | `tl-reaction-pop` bật ra (0 → 1,3 → 1), lắc nhẹ, vòng sáng vàng toả ra, rồi bay lên mờ dần trong 2,6 s; nhiều biểu cảm lệch trái/phải |
 
@@ -213,22 +214,24 @@ Position modifiers `.top`, `.left`, `.right`, `.active`, `.urgent`, `.quit` rema
 
 | Class | Loại | Style 02 implementation |
 |---|---|---|
-| `tl-table-center` | layout/CSS | transparent trick zone, optional dashed cream outline |
-| `tl-trick` | layout | hàng bài giữa bàn (`trickLayout`), luôn giữ chỗ kể cả khi bàn trống |
+| `tl-table-center` | layout | ô lưới giữa bàn, giãn hết chỗ trống; chiều cao của nó quyết định cỡ lá giữa bàn |
+| `tl-table-box` | CSS | transparent trick zone, dashed cream outline (`.filled` khi có bài, `.chop` khi chặt) |
+| `tl-trick` | layout | bài giữa bàn (`trickLayout`), luôn giữ chỗ kể cả khi bàn trống; lá rộng 36% ô giữa (46–72 px, co thêm nếu ô thấp), bộ dài mà mỗi lá hở dưới 25% thì xếp hai hàng |
 | `tl-trick-card` | existing + motion | card face; lượt mới bay từ ghế người đánh (bài của mình bay từ vị trí trên tay), mỗi lá trễ 45 ms |
 | `tl-ticker` | CSS/live | thông báo 1 dòng: `.play` "@x vừa đánh" / `.pass` "@x bỏ lượt" giữ 1,1 s rồi `.turn` "Tới lượt @y" (navy, chấm vàng), `.turn.mine` "Tới lượt bạn" vàng phát sáng; bàn trống thêm "ra bài" |
 | `tl-turn-timer` | CSS/live | đồng hồ cuối dòng "Tới lượt": vòng SVG rút dần theo hạn lượt (30 s) + số giây nảy mỗi giây; ≤5 s đổi đỏ cam, viên thông báo phát sáng nhấp nháy; lượt mình là đĩa kem vòng navy |
-| `tl-table-hint` | CSS/live | "Đang chọn: …" trong vùng bài khi bàn trống |
-| `tl-finish-banner` | CSS/live | cream/sun flat banner, navy border |
+| `tl-finish-banner` | CSS/live | banner sun (về đích) hoặc coral (`.cong`) nằm giữa ô bài, không rộng quá ô giữa; tên dài cắt ba chấm (`tl-finish-name`), thiếu chỗ thì xuống hai dòng |
 | `tl-my-row` | layout | local identity anchored above hand |
-| `tl-my-info` | layout | name/place/pass stack |
+| `tl-my-info` | layout | tên và trạng thái của mình trên một hàng: hạng / “Cóng” / “Bỏ lượt” / `tl-select-note` |
+| `tl-select-note` | CSS/live | nhãn bộ bài đang chọn cạnh tên: `.ok` tên bộ (“Đôi”, “Sảnh 5”…), `.muted` “Chưa đủ bộ”, `.warn` “Phải có 3♠” / “Chưa đủ lớn” khi tới lượt mà chưa đánh được |
 | `tl-my-name` | CSS/live | local cream nameplate “Bạn” |
 | `tl-hint-btn` | CSS/live + icon `ic-hint.svg` | nút "Gợi ý" ở góc phải hàng của mình: sáng vàng nhấp nháy khi tới lượt mình và có nước đi (`hintPlays`), mờ khi không; bấm chọn sẵn bộ bài gợi ý, bấm tiếp đổi sang gợi ý kế |
 | `tl-hint-step` | CSS/live | chấm xanh navy góc trên nút "Gợi ý" ghi thứ tự gợi ý đang chọn (`2/8`), chỉ hiện khi có từ 2 gợi ý trở lên |
-| `tl-hand` | layout | hàng bài cong nhẹ (`handArc`: nghiêng tối đa 4°, hai đầu hạ 6% chiều cao lá), cỡ lá theo bề ngang (`handLayout`), chừa chỗ cho lá nhô lên |
+| `tl-hand` | layout | hàng bài cong nhẹ (`handArc`: nghiêng tối đa 4°, hai đầu hạ 6% chiều cao lá), cỡ lá theo bề ngang (`handLayout`); phần lá nhô lên nằm trọn dưới hàng của mình, không đè avatar hay nút Gợi ý (màn thấp hơn 540 px thì cho đè lại để tiết kiệm chỗ) |
 | `tl-hand-card` | existing + CSS | card face + bóng mảnh đổ sang lá bên dưới; lá chọn nhô lên 24% chiều cao, bóng đậm hơn, không viền |
-| `tl-action-bar` | layout | transparent sticky button row |
-| `tl-disconnect-overlay` | CSS/live | localized coral pill, not full-screen dark overlay |
+| `tl-action-bar` | layout | hai nửa bằng nhau (`tl-action-half`): nửa trái “Bỏ chọn” (khi có lá đang chọn) + “Bỏ lượt”, nửa phải “Đánh” nên nút Đánh không bao giờ đổi chỗ; cách bài 10 px |
+| `tl-wait-note` | CSS/live | thay hai nút khi mình đã về đích hoặc bị cóng: “Bạn đã về Nhất · chờ ván kết thúc” |
+| `tl-disconnect-overlay` | CSS/live | viên coral nằm giữa ô bài (cùng chỗ với banner), không phủ tối toàn bàn và không đè ghế |
 
 State `.selected`, `.dealing`, `.chop` are CSS/animation states. Chop uses FX-01 or CSS rays.
 
@@ -339,12 +342,12 @@ Suit marks trang trí và icon là SVG, nhưng suit trên lá bài vẫn thuộc
 Danh sách class/tên `tl-*` cần được coverage khi source thay đổi:
 
 ```text
-tl-action-bar tl-app tl-avatar tl-avatar-lg tl-avatar-md tl-avatar-sm
+tl-action-bar tl-action-half tl-app tl-avatar tl-avatar-lg tl-avatar-md tl-avatar-sm
 tl-away-badge tl-badge tl-badge-gold tl-badge-green tl-badge-red
 tl-btn tl-btn-disabled tl-btn-ghost tl-btn-gold tl-btn-sm tl-btn-wide
 tl-chat-hint tl-chat-viewer-tag tl-chat-input-row tl-count-badge
 tl-chat-btn tl-chat-bubble tl-chat-line tl-chat-overlay tl-chat-panel tl-crown tl-disconnect-overlay
-tl-felt tl-field-label tl-finish-banner tl-hand tl-hand-card tl-hint-btn tl-hint-step tl-icon-btn tl-input
+tl-felt tl-field-label tl-finish-banner tl-finish-name tl-hand tl-hand-card tl-hint-btn tl-hint-step tl-icon-btn tl-input
 tl-ken-amount tl-ken-coin tl-ken-pill tl-kick-btn tl-loading tl-loading-sub
 tl-board-caption tl-board-ken tl-board-level tl-board-main tl-board-meta tl-board-name
 tl-board-rank tl-board-row tl-board-tab tl-board-tabs tl-board-wins
@@ -368,10 +371,10 @@ tl-records-status tl-records-title
 tl-room tl-room-actions tl-room-chat tl-room-chat-log tl-room-empty
 tl-room-info tl-room-list tl-room-list-header tl-room-meta tl-room-name
 tl-room-row tl-room-title tl-screen tl-seat tl-seat-dots tl-seat-empty
-tl-seat-avatar tl-seat-grid tl-seat-name tl-seat-plus tl-seat-reactions tl-seat-slot
-tl-secondary-btn tl-table-center tl-table-hint tl-table-screen tl-table-title
+tl-seat-avatar tl-seat-grid tl-seat-name tl-seat-plus tl-seat-reactions tl-seat-slot tl-seat-status tl-select-note
+tl-secondary-btn tl-table-box tl-table-center tl-table-screen tl-table-title
 tl-ticker tl-toast tl-topbar tl-topbar-spacer tl-trick tl-trick-card tl-turn-timer
-tl-turn-ring tl-vip-icon
+tl-turn-ring tl-vip-icon tl-wait-note
 ```
 
 Animation names coverage:

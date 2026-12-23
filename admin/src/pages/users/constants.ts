@@ -24,6 +24,7 @@ export const KEN_TX_TYPE: Record<string, string> = {
   WORD_CHAIN_GUESS: 'Mua lượt nối từ',
   MEGAPHONE: 'Phát loa',
   CHECKIN: 'Điểm danh',
+  FARM_DIAMONDS: 'Đổi kim cương nông trại',
 }
 
 export const GENDER: Record<string, { label: string; color: string }> = {

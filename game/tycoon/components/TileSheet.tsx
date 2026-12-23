@@ -6,7 +6,9 @@ import { levelCost, takeoverPrice } from '../logic/engine';
 import { buildPlan, canBuild, currentRent, sellPlan } from '../logic/rules-hint';
 import { formatMoney } from '../helpers/format';
 import { BottomSheet } from './BottomSheet';
-import { groupColor, GroupTag, RentLadder, SeatTag, TileThumb, type LadderPick } from './DeedParts';
+import { CashAfter } from './CashAfter';
+import { DialogClock } from './DialogClock';
+import { groupColor, GroupTag, RentLadder, rentLadder, SeatTag, TileThumb, type LadderPick } from './DeedParts';
 import { levelArt } from './art';
 import { MoneyBadge, UiButton, UiModal } from './Ui';
 import { useTycoon } from '../store/useTycoon';
@@ -39,7 +41,7 @@ export function TileSheet({ idx }: { idx: number }) {
       view: s.view,
       you: s.you,
       myTurn: s.myTurn,
-      movePending: s.movePending,
+      movePending: s.movePending || s.selfDisconnected,
       replaying: s.replaying,
       turnExpired: s.turnExpired,
       cash: s.cash,
@@ -97,7 +99,8 @@ export function TileSheet({ idx }: { idx: number }) {
   );
   const manageReasons = (
     <>
-      {plan && short > 0 ? <p className="ty-sheet-reason">Thiếu {formatMoney(short)}</p> : null}
+      {plan ? <CashAfter cash={myCash} change={-plan.cost} verb="Nâng xong" /> : null}
+      {selling && sale ? <CashAfter cash={myCash} change={sale.cost} verb="Bán xong" /> : null}
       {!canUpgrade && buildHint && !buildHint.ok && !selling ? <p className="ty-sheet-reason">{buildHint.reason}</p> : null}
     </>
   );
@@ -136,7 +139,7 @@ export function TileSheet({ idx }: { idx: number }) {
 
   const ladder = property ? (
     <>
-      {pick ? <p className="ty-ladder-hint">Chạm vào cấp muốn nâng lên hoặc bán xuống</p> : null}
+      <p className="ty-ladder-hint">{pick ? 'Tiền thuê theo cấp · chạm để nâng hoặc bán' : 'Tiền thuê theo cấp'}</p>
       <RentLadder view={view} idx={idx} pick={pick} />
       <p className="ty-deed-facts">
         {street && (owner < 0 || owner === you) ? (
@@ -164,11 +167,11 @@ export function TileSheet({ idx }: { idx: number }) {
     const houseShort = housePlan ? Math.max(0, housePlan.cost - myCash) : 0;
     return (
       <UiModal
-        closable
         onClose={closeSheet}
         kicker={<GroupTag idx={idx} />}
         title={tile.name}
         icon={<TileThumb idx={idx} className="ty-buy-thumb" />}
+        aside={<DialogClock />}
         actions={
           <>
             <UiButton disabled={busy} onClick={closeSheet}>
@@ -182,12 +185,11 @@ export function TileSheet({ idx }: { idx: number }) {
       >
         <div className="ty-buildnow" style={{ '--accent': groupColor(idx) } as CSSProperties}>
           <img className="ty-buildnow-art" src={levelArt(1)} alt="" draggable={false} />
-          <p className="ty-buy-ask">Xây Nhà luôn không?</p>
           <p className="ty-buildnow-rent">
-            Người khác giẫm vào trả <b>{formatMoney(tile.rent?.[1] ?? 0)}</b> thay vì {formatMoney(currentRent(view, idx))}
+            Tiền thuê <span>{formatMoney(currentRent(view, idx))}</span> → <b>{formatMoney(rentLadder(view, idx)[1]?.rent ?? 0)}</b>
           </p>
+          <CashAfter cash={myCash} change={-(housePlan?.cost ?? nextCost)} verb="Xây xong" />
           <p className="ty-buildnow-note">Biệt thự, Khách sạn: lần sau đáp lại ô này mới nâng tiếp.</p>
-          {houseShort > 0 ? <p className="ty-sheet-reason">Thiếu {formatMoney(houseShort)}</p> : null}
         </div>
       </UiModal>
     );
@@ -195,7 +197,7 @@ export function TileSheet({ idx }: { idx: number }) {
 
   if (upgradeHere) {
     return (
-      <UiModal wide closable onClose={closeSheet} kicker={<GroupTag idx={idx} />} title={tile.name} icon={<TileThumb idx={idx} className="ty-buy-thumb" />} actions={manageButtons}>
+      <UiModal wide closable onClose={closeSheet} kicker={<GroupTag idx={idx} />} title={tile.name} icon={<TileThumb idx={idx} className="ty-buy-thumb" />} aside={<DialogClock />} actions={manageButtons}>
         <div className="ty-upgrade" style={{ '--accent': groupColor(idx) } as CSSProperties}>
           {festivalNote}
           {ladder}

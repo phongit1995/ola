@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tilesOfGroup } from './board';
 import { instantWin, newGame } from './engine';
-import { winningTiles, winThreats } from './rules-hint';
+import { winningTiles, winProgress, winThreats } from './rules-hint';
 import type { GameState } from './types';
 
 function withOwners(owners: Record<number, number>, houses: Record<number, number> = {}): GameState {
@@ -40,5 +40,25 @@ describe('winThreats', () => {
     const won = { ...s, tiles: s.tiles.map((t, idx) => (idx === threat?.tile ? { owner: 0, houses: 0 } : t)) };
     expect(instantWin(won, 0)).toBe('line');
     expect(winningTiles(won, 0, 'line')).toEqual([1, 3, 5, 7]);
+  });
+});
+
+describe('winProgress', () => {
+  it('starts empty', () => {
+    expect(winProgress(newGame(5, 3).tiles, 0)).toEqual({ groups: 0, line: { have: 0, need: expect.any(Number) }, airports: 0 });
+  });
+
+  it('counts full groups, the best side and the airports of one seat only', () => {
+    const [a, b, c] = tilesOfGroup('station');
+    const tiles = withOwners({ 1: 0, 3: 0, 5: 0, 9: 1, 11: 1, [a]: 0, [b]: 0, [c]: 1 }).tiles;
+    expect(winProgress(tiles, 0)).toEqual({ groups: 1, line: { have: 3, need: 4 }, airports: 2 });
+    expect(winProgress(tiles, 1).airports).toBe(1);
+  });
+
+  it('shows a full side exactly when the engine ends the game', () => {
+    const s = withOwners({ 1: 0, 3: 0, 5: 0, 7: 0 });
+    const { line } = winProgress(s.tiles, 0);
+    expect(line.have).toBe(line.need);
+    expect(instantWin(s, 0)).toBe('line');
   });
 });

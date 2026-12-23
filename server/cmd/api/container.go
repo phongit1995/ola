@@ -31,6 +31,7 @@ import (
 	"ola-chat-server/internal/modules/moderation"
 	"ola-chat-server/internal/modules/moment"
 	"ola-chat-server/internal/modules/notification"
+	olafarm "ola-chat-server/internal/modules/ola-farm"
 	"ola-chat-server/internal/modules/pen"
 	"ola-chat-server/internal/modules/push"
 	"ola-chat-server/internal/modules/relationships"
@@ -122,6 +123,7 @@ func NewContainer(opts ...dig.Option) (*dig.Container, error) {
 		report.Provider,
 		moderation.Provider,
 		moment.Provider,
+		olafarm.Provider,
 	}
 
 	for _, module := range modules {
