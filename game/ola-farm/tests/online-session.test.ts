@@ -266,8 +266,11 @@ for (const lose of ['request', 'answer'] as const)
     assert.equal(session.blockedMessage, 'Mất kết nối');
     wire.lose = null;
     session.retry();
+    assert.equal(session.online.checking, true, 'the notice shows the wait');
     await run(1500);
-    assert.deepEqual(events, ['connection:lost', 'connection:null']);
+    // Said once more when the player asks again, so the notice can show that it is trying.
+    assert.deepEqual(events, ['connection:lost', 'connection:lost', 'connection:null']);
+    assert.equal(session.online.checking, false);
     assert.deepEqual(toasts, []);
     assert.equal(server.applied, 2);
     assert.equal(session.canAct, true);
@@ -385,6 +388,14 @@ test('maintenance, a blocked account, a new build and an ended sign-in stop the 
     assert.equal(session.canAct, false);
     assert.equal(server.requests.length, 2, 'no more requests');
     assert.equal((await visit(server)).issue, issue);
+    // Still refused: the notice stays and the farm stays stopped while the server is asked.
+    session.retry();
+    assert.equal(session.online.checking, true);
+    assert.equal(session.canAct, false, 'no playing while the answer is on its way');
+    await run(1500);
+    assert.equal(session.issue, issue);
+    assert.equal(session.online.checking, false);
+    assert.equal(session.canAct, false);
     Object.assign(server, { code: '', status: 0 });
     session.retry();
     await run(1500);

@@ -22,7 +22,10 @@ import type { LevelUp } from './LevelUpBanner.types';
 
 const { ccclass } = _decorator;
 
-/** Drops in under the header when a level is reached: the new level, its diamonds and what it opened. Never blocks taps. */
+/**
+ * Drops in under the header when a level is reached: the new level, its diamonds and what it opened. A tap on it puts
+ * it away, and goes no further: what lies under the card is not what the player aimed at.
+ */
 @ccclass('LevelUpBanner')
 export class LevelUpBanner extends Component {
   private ui!: Ui;
@@ -57,6 +60,7 @@ export class LevelUpBanner extends Component {
     this.node.getComponent(UITransform)!.setContentSize(width, height);
     this.node.setScale(scale, scale, 1);
     const card = art.card(this.node, 0, 0, width, height, 'Card');
+    ui.bindButton(card, 'level-up', () => this.hide());
     const line = (name: string, value: string, x: number, y: number, w: number, size: number, color: Color): Label => {
       const label = ui.text(card, name, value, x, y, w, size + 10, size, color);
       label.horizontalAlign = Label.HorizontalAlign.LEFT;

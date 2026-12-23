@@ -65,6 +65,7 @@ import { ToastView } from '../../ui/shared/ToastView';
 import { MAX_WIDTH, TOAST_HEIGHT } from '../../ui/shared/ToastView.constants';
 import { isPanelView } from '../../ui/panels/index';
 import { t } from '../../core/i18n/I18n';
+import { REPEAT_TAP } from '../../render/constants/TapGuard.constants';
 
 const { ccclass, property } = _decorator;
 
@@ -96,7 +97,7 @@ export class GameApp extends Component implements AppFacade {
   directArrangement = false;
 
   private elapsed = 0;
-  private cancelAsked = { plot: -1, until: 0 };
+  private asked = { key: '', from: 0, until: 0 };
   private skipDelta = false;
   /** Set by the root's SIZE_CHANGED; the footer and toast are re-laid out in update(). */
   private layoutDirty = false;
@@ -277,7 +278,7 @@ export class GameApp extends Component implements AppFacade {
       bubbles: {
         harvest: id => this.act({ type: 'harvest', plot: id }, 'Chon sp', () => this.closeCell()),
         unlock: id => this.open('improve', { improveId: id }),
-        finish: id => this.act({ type: 'boost', plot: id }),
+        finish: id => this.finishCrop(id),
         cancel: id => this.cancelCrop(id),
       },
       callbacks: {
@@ -379,6 +380,7 @@ export class GameApp extends Component implements AppFacade {
       this.map.effect('-' + (this.game.farm(result.plot.crop!)?.price ?? 0), result.plot.id);
     } else if (result.message) this.toast(result.message);
     if (result.plot && result.amount) this.map.effect(`+${result.amount}`, result.plot.id);
+    this.asked.until = 0;
     this.audio.sfx(sound);
     after?.();
     this.refresh();
@@ -419,18 +421,49 @@ export class GameApp extends Component implements AppFacade {
     return this.game.state.plots.some(plot => plot.residents) ? {} : { shopTab: 'animals' };
   }
 
-  /** Digging up a crop loses most of its price, so the first tap only says what comes back. */
-  private cancelCrop(id: number): void {
-    const plot = this.game.state.plots.find(p => p.id === id),
-      now = Date.now();
-    if (!plot?.snapshot) return;
-    if (this.cancelAsked.plot === id && now < this.cancelAsked.until) {
-      this.cancelAsked.until = 0;
-      this.act({ type: 'cancel', plot: id }, 'Cuoc dat', () => this.closeCell());
-      return;
+  /**
+   * What costs something the player cannot take back is done on the second tap; the first only says what it would do.
+   * The second has to come after the message could be read, so a double tap counts as one. Anything done in between
+   * drops the question, because the same button may by then stand for a dearer job.
+   */
+  private confirmed(key: string, message: string): boolean {
+    const now = Date.now(),
+      asked = this.asked;
+    if (asked.key === key && now < asked.until) {
+      if (now < asked.from) return false;
+      asked.until = 0;
+      return true;
     }
-    this.cancelAsked = { plot: id, until: now + this.session.runtime.ui.toastSeconds * 1000 };
-    this.toast(t('cancel.again', { coins: plot.snapshot.refundCoins }));
+    this.asked = {
+      key,
+      from: now + REPEAT_TAP.milliseconds,
+      until: now + this.session.runtime.ui.toastSeconds * 1000,
+    };
+    this.toast(message);
+    return false;
+  }
+
+  /** Digging up a crop loses most of its price. */
+  private cancelCrop(id: number): void {
+    const plot = this.game.state.plots.find(p => p.id === id);
+    if (!plot?.snapshot) return;
+    if (this.confirmed('cancel:' + id, t('cancel.again', { coins: plot.snapshot.refundCoins })))
+      this.act({ type: 'cancel', plot: id }, 'Cuoc dat', () => this.closeCell());
+  }
+
+  private finishCrop(id: number): void {
+    const plot = this.game.state.plots.find(p => p.id === id);
+    if (plot) this.spendGems({ type: 'boost', plot: id }, this.game.boostPrice(plot));
+  }
+
+  /**
+   * Diamonds do not come back, and the clock can put another "finish now" under the finger, so they never leave on one
+   * tap. A player who is short of them, or cannot act at all, hears that at once instead.
+   */
+  spendGems(action: FarmAction, price: number, sound?: string): boolean {
+    const able = this.session.canDispatch(action) && this.game.state.diamonds >= price;
+    if (able && !this.confirmed(JSON.stringify(action), t('boost.again', { count: format(price) }))) return false;
+    return this.act(action, sound);
   }
 
   private clickPlot(id: number | null): void {
@@ -513,7 +546,7 @@ export class GameApp extends Component implements AppFacade {
       options = { ...options, shopTab: 'buildings' };
     }
     if (this.map.movement.active) this.finishArrangement();
-    this.panels.prepare(options);
+    this.panels.prepare(view, options);
     this.map.cancelGesture();
     this.closeCell();
     this.audio.sfx();
@@ -540,7 +573,7 @@ export class GameApp extends Component implements AppFacade {
     }
     if (this.session.online?.issue) {
       if (this.panels.view !== 'connection') return this.open('connection');
-      return this.reconnect();
+      return this.session.online.checking ? undefined : this.reconnect();
     }
     if (this.session.displaced) {
       // Leaving the notice by any way plays here, so the farm never stays stopped without a reason on screen.
@@ -614,7 +647,8 @@ export class GameApp extends Component implements AppFacade {
     }
     // End a direct hold immediately, including invalid drops. Keep both pinch pointers alive.
     if (this.directArrangement) this.finishArrangement(true);
-    else movement.cancel();
+    // A tap without a drag only chooses the building: it stays chosen for the next drag, or for "deselect".
+    else if (cancelled || movement.changed) movement.cancel();
   }
 
   restart(): void {
@@ -624,6 +658,8 @@ export class GameApp extends Component implements AppFacade {
       return;
     }
     this.close();
+    // The server is asked first; until it answers, the old farm stays on screen.
+    this.toast(t('online.restarting'));
     void done.then(restarted => {
       if (restarted && this.isValid) this.showNewFarm();
     });

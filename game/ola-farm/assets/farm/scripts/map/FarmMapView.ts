@@ -41,7 +41,8 @@ import {
 } from 'cc';
 import { Art } from '../render/Art';
 import { Ui } from '../render/Ui';
-import { herdBarTop } from '../render/Metrics';
+import { acceptTap, herdBarTop } from '../render/Metrics';
+import { MAP_TAP } from '../render/constants/TapGuard.constants';
 import { FarmGame } from '../core/FarmGame';
 import { machineSites } from '../core/FarmCatalog';
 import { FarmModel } from './FarmModel';
@@ -176,7 +177,10 @@ export class FarmMapView extends Component {
       this.art,
       options.bubbles
     );
-    this.movement = new BuildingMoveController(() => this.getGame().state);
+    this.movement = new BuildingMoveController(
+      () => this.getGame().state,
+      id => this.buildingName(id)
+    );
     this.staticRoot.addChild(this.authoredMap);
     const layout = this.authoredMap.getComponent(FarmMapLayout),
       library = this.authoredMap.getComponent(FarmItemLibrary);
@@ -392,7 +396,8 @@ export class FarmMapView extends Component {
       if (this.movement.dragging && Vec2.distance(this.startPoint, e.getUILocation()) > this.runtime.input.mapDragSlop)
         this.movement.drag(this.toWorld(e.getUILocation()));
       this.endBuildingDrag(false);
-      if (click) this.tap(e.getUILocation());
+      // A second quick tap meant for a button that has just gone must not reach the map under it.
+      if (click && acceptTap(MAP_TAP, e.getUILocation())) this.tap(e.getUILocation());
     });
     this.node.on(Node.EventType.TOUCH_CANCEL, () => this.cancelGesture());
     this.node.on(Node.EventType.MOUSE_WHEEL, (e: EventMouse) => {
@@ -440,6 +445,15 @@ export class FarmMapView extends Component {
 
   onDisable(): void {
     this.cancelGesture();
+  }
+
+  /** "Bakery 2", "Hen house 1": what the labels on the map and the dialogs call a building. */
+  private buildingName(id: string): string | null {
+    const game = this.getGame(),
+      machine = game.state.machines.find(m => m.buildingId === id);
+    if (machine) return game.machineName(machine);
+    const pen = game.catalog.residentPens?.find(site => penBuildingId(site) === id);
+    return pen ? game.penName(penPlotId(pen)) : null;
   }
 
   private toWorld(p: Vec2): Vec3 {

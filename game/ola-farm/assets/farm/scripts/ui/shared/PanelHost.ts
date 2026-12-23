@@ -24,6 +24,8 @@ import { factoryLayout } from '../production/FactoryLayout';
 import { livestockLayout } from '../livestock/LivestockLayout';
 import { formHeight, inventoryLayout } from '../inventory/InventoryLayout';
 import { ScrollCue } from '../../render/ScrollCue';
+import { endIngredientTrip } from '../production/ProductionNavigation';
+import { feedSource } from '../../core/FeedSource';
 import { fitProductionTargets, productionTargetSize } from './ProductionTouch';
 import { BACK_TITLE_MARGIN, CSS_CHROME_SCALE } from './DialogShellView.constants';
 import { AUTHORED_BODIES, FOOTER_BOTTOM, FOOTER_GAP, FOOTER_INSET, LIST_TOP } from './PanelHost.constants';
@@ -43,11 +45,14 @@ export class PanelHost extends Component implements PanelState {
   sourceRecipeId = 0;
   selectedRecipeId = 0;
   pinnedRecipeId = 0;
+  pinnedMachineId = -1;
+  sourceItemKey = '';
   recipeReturnMachineId = -1;
   recipeReturnRecipeId = 0;
   factoryRecipesExpanded = false;
   machineId = 0;
   penId = 12;
+  feedPenId: number | null = null;
   saleKey = '';
   saleQuantity = 1;
   gemAmount = 10;
@@ -74,6 +79,7 @@ export class PanelHost extends Component implements PanelState {
   /** Set by SIZE_CHANGED; the re-render runs in update() so it happens inside the engine's update phase. */
   private sizeDirty = false;
   private frameWidth = 0;
+  private stockOffset: Vec2 | null = null;
   private renderedPenId: number | null = null;
   private renderedMachineId: number | null = null;
   /** Every committed action replaces the game object, so identity alone says whether state changed. */
@@ -94,11 +100,14 @@ export class PanelHost extends Component implements PanelState {
   update(): void {
     if (!this.sizeDirty) return;
     this.sizeDirty = false;
+    // An on-screen keyboard only makes the window lower; redrawing would take the focus out of the text being typed.
+    if (this.view === 'save-text' && this.frameWidth === cocosView.getFrameSize().width) return;
     if (this.view) this.render();
   }
 
   hide(): void {
     this.view = '';
+    this.feedPenId = null;
     this.hash = '';
     this.scroll = null;
     this.timers = [];
@@ -118,17 +127,26 @@ export class PanelHost extends Component implements PanelState {
   }
 
   show(view: PanelView): void {
-    const changed = view !== this.view;
+    const changed = view !== this.view,
+      from = this.view;
     if (changed) {
+      // Selling an item leads back to the warehouse; it opens where the player left it, not at the top again.
+      if (from === 'inventory' && view === 'inventory-item' && this.scroll?.isValid)
+        this.stockOffset = this.scroll.getScrollOffset();
+      else if (!(from === 'inventory-item' && view === 'inventory')) this.stockOffset = null;
       this.scroll = null;
       if (view === 'inventory' && !['inventory-item', 'inventory-sales'].includes(this.view)) this.inventoryTab = 'raw';
     }
     this.view = view;
     this.render();
+    if (changed && view === 'inventory') {
+      this.restoreScroll(this.stockOffset);
+      this.stockOffset = null;
+    }
   }
 
   /** Store the caller's selection so the next render shows it. */
-  prepare(options: OpenOptions): void {
+  prepare(view: PanelView, options: OpenOptions): void {
     if (options.machineType !== undefined) this.machineTypeId = options.machineType;
     if (options.shopTab !== undefined && options.shopTab !== this.shopTab) {
       this.shopTab = options.shopTab;
@@ -144,9 +162,10 @@ export class PanelHost extends Component implements PanelState {
     if (options.recipeId !== undefined) {
       this.selectedRecipeId = options.recipeId;
       this.factoryRecipesExpanded = false;
-      this.recipeReturnMachineId = -1;
-      this.recipeReturnRecipeId = 0;
     }
+    // A workshop opened by hand ends an ingredient trip: its "back" would lead somewhere the player no longer expects.
+    if (view === 'factory' && !options.fromSources) endIngredientTrip(this);
+    this.feedPenId = view === 'factory' ? (options.fromPen ?? null) : null;
     if (options.saveText !== undefined) this.saveText = options.saveText;
   }
 
@@ -157,6 +176,8 @@ export class PanelHost extends Component implements PanelState {
     this.selectedRecipeId = 0;
     this.sourceRecipeId = 0;
     this.pinnedRecipeId = 0;
+    this.pinnedMachineId = -1;
+    this.sourceItemKey = '';
     this.recipeReturnMachineId = -1;
     this.recipeReturnRecipeId = 0;
     this.factoryRecipesExpanded = false;
@@ -176,28 +197,37 @@ export class PanelHost extends Component implements PanelState {
   }
 
   /**
-   * Only what the clock changes without an action: ripe plots, finished jobs and animal/machine boost prices.
-   * Everything else arrives through a committed action, which `refresh` detects by game identity.
+   * Only what the clock changes without an action, and only for the form that is open: ripe plots in the plot list,
+   * the herd and its feed in a pen, the jobs of the one workshop. Every other job on the farm would redraw the form
+   * for nothing, under the player's finger. Everything else arrives through a committed action, which `refresh`
+   * detects by game identity.
    */
   private snapshot(): string {
     const g = this.app.game,
-      s = g.state;
-    const plots = s.plots
-      .map(p => {
-        const herd = p.residents?.animals.map(a =>
-          a.job ? (a.job.ready <= s.time ? 'r' : g.animalBoostPrice(p.id, a.id)) : '-'
-        );
-        return (g.isReady(p) ? 'r' : '.') + (herd?.join(',') ?? '');
-      })
-      .join('|');
-    const machines = s.machines.map(m => `${m.job?.id ?? '-'}:${m.tray.length}:${g.machineBoostPrice(m.id)}`).join('|');
-    const field = this.view === 'improve' && g.simple ? g.fieldUnlockOffer(this.improveId ?? -1) : null;
+      s = g.state,
+      view = this.view;
+    let clock = '';
+    if (view === 'plots') clock = s.plots.map(p => (g.isReady(p) ? 'r' : '.')).join('');
+    else if (view === 'livestock') {
+      const pen = s.plots.find(p => p.id === this.penId),
+        herd = pen?.residents,
+        feed = herd && g.catalog.livestock?.find(type => type.key === herd.species)?.feed,
+        source = feed ? feedSource(g, feed) : null;
+      clock =
+        (herd?.animals
+          .map(a => (a.job ? (a.job.ready <= s.time ? 'r' : g.animalBoostPrice(pen!.id, a.id)) : '-'))
+          .join(',') ?? '') + `|${source?.machineId}:${source?.ready}:${source?.making}`;
+    } else if (view === 'factory') {
+      const m = s.machines.find(machine => machine.id === this.machineId) ?? s.machines[0];
+      clock = m ? `${m.job?.id ?? '-'}:${m.tray.length}:${g.machineBoostPrice(m.id)}` : '';
+    }
+    const field = view === 'improve' && g.simple ? g.fieldUnlockOffer(this.improveId ?? -1) : null;
     // The open land offer must reflect wallet, level and sequential eligibility on every refresh.
     const land = field ? `${s.coins}:${g.progress.level}:${field.unlocked}:${field.price}:${field.reason}` : '';
     // The server can open or close the KEN exchange, and finish a transfer, while the form is on screen.
-    const online = this.view === 'gems' ? this.app.session.online : null,
+    const online = view === 'gems' ? this.app.session.online : null,
       exchange = online ? `${online.exchangeOpen}:${online.arriving}` : '';
-    return `${plots}#${machines}#${this.app.session.paused}#${this.app.session.canAct}#${land}#${exchange}`;
+    return `${clock}#${this.app.session.paused}#${this.app.session.canAct}#${land}#${exchange}`;
   }
 
   private markRendered(): void {

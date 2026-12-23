@@ -6,6 +6,7 @@ import type { PanelContext } from '../shared/PanelContext.types';
 import { stockIcon } from '../../render/Icons';
 import { STOCK_NAME } from './InventoryLayout.constants';
 import { PANEL_BROWN, PANEL_MUTED } from '../shared/PanelPalette.constants';
+import { t } from '../../core/i18n/I18n';
 
 const FULL = new Color(255, 255, 255, 255),
   FADED = new Color(255, 255, 255, 110);
@@ -33,6 +34,11 @@ export class StockCardView extends AuthoredUiView {
     this.begin(ctx.ui);
     this.place(this.node, x, y, columnWidth - 6, rowHeight - 6, unit);
     this.bind(ctx.ui, this.node, 'stock-' + item.key, () => {
+      // Nothing to sell: say so instead of opening a form full of zeroes.
+      if (!ctx.game.quantity(item.key)) {
+        ctx.app.toast(t('stock.none', { name: item.name }));
+        return;
+      }
       ctx.state.saleKey = item.key;
       ctx.state.saleQuantity = 1;
       ctx.app.open('inventory-item');
@@ -55,11 +61,13 @@ export class StockCardView extends AuthoredUiView {
     // Items not in stock stay visible for discovery but fade out and drop their badge.
     const count = ctx.game.quantity(item.key),
       digits = format(count).length,
-      badgeWidth = Math.max(26, 14 + digits * 8);
+      badgeWidth = Math.max(26, 14 + digits * (digits > 3 ? 7 : 8)),
+      // A long count grows towards the middle, never over the edge of the card.
+      badgeX = Math.min(columnWidth * 0.22, (columnWidth - 6) / 2 - 2 - badgeWidth / 2);
     this.product.color = count > 0 ? FULL : FADED;
     this.badge.active = this.count.node.active = count > 0;
-    this.place(this.badge, columnWidth * 0.22, badgeY, badgeWidth, 26, unit);
-    this.text(this.count, format(count), columnWidth * 0.22, badgeY, badgeWidth, 22, digits > 3 ? 11 : 13, unit);
+    this.place(this.badge, badgeX, badgeY, badgeWidth, 26, unit);
+    this.text(this.count, format(count), badgeX, badgeY, badgeWidth, 22, digits > 3 ? 11 : 13, unit);
     this.text(
       this.itemName,
       // A note in brackets takes the second line whole.

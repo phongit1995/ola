@@ -42,7 +42,7 @@ function verifyLocked(s, plotId) {
   assert.ok(visible.every(v=>v.cell.l >= s.viewport.l-.2 && v.cell.r <= s.viewport.r+.2), 'initial cards fit without clipped text');
   for (let slot = 1; slot < 5; slot++) {
     const v = s.slots[slot], small = v.cell.h < 176;
-    assert.equal(v.status, 'Chưa đủ cấp');
+    assert.equal(v.status, 'Chưa đủ level');
     assert.equal(v.price, `Level ${slot + 1}`);
     assert.equal(v.enabled, false); assert.equal(v.lockVisible, true);
     assert.equal(v.coinVisible, false); assert.equal(v.gemVisible, false);

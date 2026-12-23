@@ -83,7 +83,7 @@ function layout(s) {
         }, id);
         s = await inspect(page, id); layout(s);
         await page.screenshot({ path: path.join(out, `boost-${width}x${height}.png`) });
-        await tap(page, 'boost-animal-' + id, true);
+        await tap(page, 'boost-animal-' + id, true); await page.waitForTimeout(600); await tap(page, 'boost-animal-' + id, true);
         s = await inspect(page, id);
         assert.equal(s.diamonds, 0); assert.equal(s.eggs, 0); assert.equal(s.ready, true);
         assert.equal(s.action, 'Nhận trứng'); assert.equal(s.status, 'Có trứng');

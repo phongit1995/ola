@@ -74,7 +74,8 @@ export function assertLayoutShape(
 export function groundError(
   layout: BuildingLayout,
   manifest: FarmLayoutManifest = FARM_LAYOUT,
-  only?: string
+  only?: string,
+  name: (building: { id: string; name: string }) => string = building => contentName(building.name)
 ): string | null {
   const groups = manifest.buildings.map(b => ({
     b,
@@ -84,22 +85,22 @@ export function groundError(
     const { b, polygons } = groups[i];
     if (only && b.id !== only) continue;
     if (polygons.some(poly => !poly.every(p => insideClearing(p, manifest.bounds))))
-      return t('place.outsideClearing', { name: contentName(b.name) });
+      return t('place.outsideClearing', { name: name(b) });
     const obstacle = manifest.obstacles.find(o =>
       polygons.some(p => tooClose(p, o.polygon, manifest.roadPlan && /^R\d/.test(o.id) ? FIELD_CLEARANCE : 0))
     );
     if (obstacle)
       return t(/^R\d/.test(obstacle.id) ? 'place.tooCloseToField' : 'place.blockedByDecor', {
-        name: contentName(b.name),
+        name: name(b),
       });
     if (
       manifest.roadPlan &&
       roadFootprints(manifest).some(road => polygons.some(p => tooClose(p, road, ROAD_CLEARANCE)))
     )
-      return t('place.onRoad', { name: contentName(b.name) });
+      return t('place.onRoad', { name: name(b) });
     for (let j = 0; j < groups.length; j++)
       if (j !== i && polygons.some(p => groups[j].polygons.some(q => overlaps(p, q))))
-        return t('place.overlaps', { name: contentName(b.name), other: contentName(groups[j].b.name) });
+        return t('place.overlaps', { name: name(b), other: name(groups[j].b) });
   }
   return null;
 }
@@ -117,6 +118,21 @@ export function checkLayout(layout: BuildingLayout, state?: FarmState): { error:
   if (cache.size >= 64) cache.delete(cache.keys().next().value!);
   cache.set(key, result);
   return result;
+}
+/**
+ * The same check told from the building being moved: it is the one the sentence is about, and both go by the names
+ * the map shows ("Bakery 2"), which the manifest does not know.
+ */
+export function moveError(
+  layout: BuildingLayout,
+  state: FarmState,
+  id: string,
+  label: (id: string) => string | null
+): string | null {
+  const full = checkLayout(layout, state).error;
+  if (!full) return null;
+  const manifest = { ...FARM_LAYOUT, buildings: FARM_LAYOUT.buildings.filter(b => canMoveBuilding(state, b.id)) };
+  return groundError(layout, manifest, id, b => label(b.id) ?? contentName(b.name)) ?? full;
 }
 export function assertBuildingLayout(value: unknown, state: FarmState): void {
   assertLayoutShape(value);

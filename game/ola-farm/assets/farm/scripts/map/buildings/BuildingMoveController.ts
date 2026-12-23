@@ -4,7 +4,7 @@ import {
   FARM_LAYOUT,
   buildingPosition,
   canMoveBuilding,
-  checkLayout,
+  moveError,
   movedLayout,
   snapPosition,
 } from '../../core/BuildingPlacement';
@@ -19,7 +19,11 @@ export class BuildingMoveController {
   candidate: BuildingPosition | null = null;
   error: string | null = null;
   private offset: BuildingPosition | null = null;
-  constructor(private state: () => FarmState) {}
+  /** `label`: the name the map shows for a building, where it has one of its own. */
+  constructor(
+    private state: () => FarmState,
+    private label: (id: string) => string | null = () => null
+  ) {}
   position(id: string): BuildingPosition {
     return this.active && this.selected === id && this.candidate
       ? this.candidate
@@ -62,7 +66,7 @@ export class BuildingMoveController {
     if (p.x === this.candidate?.x && p.y === this.candidate?.y) return;
     this.candidate = p;
     const state = this.state();
-    this.error = checkLayout(movedLayout(state.buildingLayout!, this.selected, p), state).error;
+    this.error = moveError(movedLayout(state.buildingLayout!, this.selected, p), state, this.selected, this.label);
   }
   get changed(): boolean {
     if (!this.selected || !this.candidate) return false;
@@ -78,6 +82,6 @@ export class BuildingMoveController {
   }
   get title(): string {
     const name = FARM_LAYOUT.buildings.find(b => b.id === this.selected)?.name;
-    return name ? contentName(name) : t('move.title');
+    return (this.selected && this.label(this.selected)) || (name ? contentName(name) : t('move.title'));
   }
 }

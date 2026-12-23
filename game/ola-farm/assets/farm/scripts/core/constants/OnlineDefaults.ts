@@ -20,6 +20,8 @@ export const ISSUE_OF_CODE = {
 
 export const FARM_NOT_OPENED = 'FARM_NOT_OPENED';
 export const EXCHANGE_SHORT = 'FARM_EXCHANGE_INSUFFICIENT_KEN';
+/** Ola closed the exchange while the game was open. */
+export const EXCHANGE_CLOSED = 'FARM_EXCHANGE_CLOSED';
 
 /** State fields that hold a farm time; they shift by the length of a request when the server confirms an action. */
 export const TIME_FIELDS: readonly string[] = ['time', 'started', 'ready'];

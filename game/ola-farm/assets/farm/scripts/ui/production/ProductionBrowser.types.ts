@@ -2,5 +2,7 @@
 export interface SourceRow {
   name: string;
   image?: string;
+  /** An ingredient line the warehouse does not cover. */
+  missing?: boolean;
   act?: () => void;
 }

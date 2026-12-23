@@ -19,6 +19,10 @@ export interface OpenOptions {
   /** Jump straight to a recipe: the list collapses and any pending return target is consumed. */
   recipeId?: number;
   saveText?: string;
+  /** Following an ingredient source to the workshop that makes it: the way back to the recipe is kept. */
+  fromSources?: boolean;
+  /** The pen that sent the player to this workshop for feed; the workshop's back button leads there again. */
+  fromPen?: number;
 }
 
 /** What panels and the footer may ask of the application shell. UI modules depend on this, never on GameApp. */
@@ -35,6 +39,8 @@ export interface AppFacade {
 
   /** Apply a player action with feedback; returns whether it was committed. */
   act(action: FarmAction, sound?: string, after?: () => void): boolean;
+  /** The same for an action that costs `price` diamonds: the first tap names the price, the second pays. */
+  spendGems(action: FarmAction, price: number, sound?: string): boolean;
   open(view: PanelView, options?: OpenOptions): void;
   close(): void;
   beginArrangement(): void;

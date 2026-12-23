@@ -6,6 +6,7 @@ import { BuildingMoveToolbar } from '../../ui/shared/BuildingMoveToolbar';
 import { HEADER_HEIGHT } from '../../ui/hud/HudView.constants';
 import { PlotFooter } from '../../ui/crops/PlotFooter';
 import { fitProductionTarget } from '../../ui/shared/ProductionTouch';
+import { returnTarget } from '../../ui/production/ProductionNavigation';
 import { PANEL_BROWN } from '../../ui/shared/PanelPalette.constants';
 import { RETURN_BUTTON } from './ContextualFooter.constants';
 import { t } from '../../core/i18n/I18n';
@@ -80,6 +81,8 @@ export class ContextualFooter {
     }
     if (p.crop !== null) {
       if (this.menu.children.length) app.clearCell();
+      // Its bubble can reach under the column of map buttons, which would then take the taps on "cancel".
+      app.hud.setNavigationVisible(false);
       return;
     }
     const state = game.state,
@@ -95,7 +98,8 @@ export class ContextualFooter {
     this.moveToolbar = null;
     this.plotFooter = new PlotFooter(this.menu, app.ui, app.art, game, p, app.width, app.session.speed, {
       enabled,
-      plant: crop => app.act({ type: 'plant', plot: p.id, crop }, 'Cuoc dat'),
+      // The bed is let go once sown: its bubble would hang over the neighbours with a "ripen now" nobody asked for.
+      plant: crop => app.act({ type: 'plant', plot: p.id, crop }, 'Cuoc dat', () => app.closeCell()),
       livestock: () => app.open('livestock', { penId: p.id }),
       rescue: () => app.act({ type: 'rescue' }, 'Cuoc dat', () => app.closeCell()),
     });
@@ -133,11 +137,12 @@ export class ContextualFooter {
     app.hud.setHint('');
   }
 
-  /** A pinned production target stays reachable after visiting an ingredient's plot or pen. */
+  /** The recipe an ingredient trip started from, or the pinned one, stays one tap away from the map. */
   private renderProductionReturn(): void {
     const app = this.app;
-    const machine = app.panels.recipeReturnMachineId,
-      recipe = app.panels.recipeReturnRecipeId;
+    const where = returnTarget(app.panels),
+      machine = where?.machineId ?? -1,
+      recipe = where?.recipeId ?? 0;
     const product = app.game.product(recipe),
       target = app.game.state.machines.find(m => m.id === machine);
     const show =
@@ -180,7 +185,10 @@ export class ContextualFooter {
       width - RETURN_BUTTON.margin
     );
     title.color = PANEL_BROWN;
-    app.ui.align(button, { top: HEADER_HEIGHT + 10, right: 20 });
+    // Beside the settings gear, which hangs under the header at the right edge.
+    app.ui.align(button, { top: HEADER_HEIGHT + 10, right: app.hud.settingsReach + 12 });
+    // Under the dialogs, the level-up card and the toast, which all come later among the root's children.
+    button.setSiblingIndex(this.menu.getSiblingIndex() + 1);
     this.productionReturn = button;
   }
 }

@@ -93,10 +93,11 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .1, `${message}: ${a
         const button = await position('controls', 'plant-1'), preDrag = await state();
         await drag(button, { x: button.x + 20, y: button.y - 20 }); assert.equal((await state()).coins, preDrag.coins, 'dragging a choice does not plant');
         await tap('controls', 'plant-1'); const planted = await state(); d = await inspect();
-        assert.equal(planted.coins, preDrag.coins - 20); assert.equal(planted.plots.find(p => p.id === 49).crop, 1); assert.equal(d.ui.selected, 49);
+        assert.equal(planted.coins, preDrag.coins - 20); assert.equal(planted.plots.find(p => p.id === 49).crop, 1); assert.equal(d.ui.selected, null);
         assert.ok(await page.evaluate(() => footerApp.map.world.getComponentsInChildren(footerCc.Label).some(l => l.node.name === 'PlotFeedback' && l.string === '-20' && l.font instanceof footerCc.BitmapFont)), 'Unity-style seed cost feedback');
         // Planting hands the plot over to its own bubble: the footer closes and the navigation comes back.
         assert.equal(d.box, null, 'no footer over a growing plot'); assert.ok(d.navigation);
+        await tap('targets', 49); d = await inspect(); assert.equal(d.ui.selected, 49);
         const bubble = d.bubbles.find(b => b.id === 49);
         assert.equal(bubble.kind, 'growing'); assert.match(bubble.time, /^\d\d:\d\d$/); assert.equal(bubble.price, '2');
         assert.ok(d.controls.some(c => c.id === 'finish-49') && d.controls.some(c => c.id === 'cancel-49'));
@@ -107,14 +108,16 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) < .1, `${message}: ${a
         await drag({ x: width * .5, y: height * .4 }, { x: width * .5 - 45, y: height * .4 + 15 });
         await page.setViewportSize({ width: height, height: width }); await page.waitForTimeout(650); d = await inspect(); assert.equal(d.ui.selected, 49);
         await page.setViewportSize({ width, height }); await page.waitForTimeout(650);
-        await tap('controls', 'finish-49'); assert.equal((await state()).diamonds, planted.diamonds - 2);
+        await tap('controls', 'finish-49'); assert.equal((await state()).diamonds, planted.diamonds, 'the first tap only asks');
+        await page.waitForTimeout(600); await tap('controls', 'finish-49'); assert.equal((await state()).diamonds, planted.diamonds - 2);
         await page.waitForFunction(() => farmCocos.controls().some(c => c.id === 'harvest-49'), undefined, { timeout: 5000 });
         d = await inspect(); assert.equal(d.bubbles.find(b => b.id === 49).kind, 'ready');
         await page.screenshot({ path: path.join(out, name + '-ready.png') });
         const preHarvest = await state(); await tap('controls', 'harvest-49'); const harvested = await state();
         assert.equal(harvested.inventory['raw:1'], (preHarvest.inventory['raw:1'] || 0) + 3); assert.equal(harvested.plots.find(p => p.id === 49).crop, null);
         assert.equal(await page.evaluate(() => farmCocos.ui().selected), null); await tap('controls', 'pause-menu'); await tap('controls', 'home');
-        await tap('targets', 0); await tap('controls', 'plant-10'); const preCancel = await state(); await tap('controls', 'cancel-0');
+        await tap('targets', 0); await tap('controls', 'plant-10'); const preCancel = await state(); await tap('targets', 0);
+        await tap('controls', 'cancel-0'); await page.waitForTimeout(600); await tap('controls', 'cancel-0');
         assert.equal((await state()).plots[0].crop, null); assert.equal((await state()).coins, preCancel.coins + 3);
         // Digging the crop out closes the cell by itself, so the next tap goes straight to the resident pen.
         assert.equal(await page.evaluate(() => farmCocos.ui().selected), null); await tap('targets', 12);

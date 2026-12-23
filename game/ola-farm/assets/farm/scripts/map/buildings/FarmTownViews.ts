@@ -2,7 +2,8 @@ import type { BuildingView, YardView, AnimalView, Site, HerdBadge, MachineBadge 
 import { TAG_COLORS, YARD_PREFABS, HERD_STYLE, HERD_TAG, TAG_SCALE, TAG_TEXT_X } from './FarmTownViews.constants';
 import { PEN_CAPACITY_LIMIT } from '../../core/constants/HusbandryDefaults';
 import { penDefinition, machineSites } from '../../core/FarmCatalog';
-import { Node, instantiate, Color, UIOpacity, UITransform } from 'cc';
+import { Node, instantiate, Color, UIOpacity, UITransform, view } from 'cc';
+import { stripScale } from '../../render/Metrics';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
 import { FarmGame } from '../../core/FarmGame';
@@ -19,10 +20,14 @@ const dispose = (node: Node): void => {
   node.destroy();
 };
 
-/** Tags keep a readable size on screen while the map is zoomed out, without growing past the building they belong to. */
+/**
+ * Tags keep a readable size on screen while the map is zoomed out, without growing past the building they belong to.
+ * A phone narrower than 390 shows fewer pixels per design unit, so they grow with it like every strip over the map.
+ */
 function tagScale(displayScale: number, expanded: boolean): number {
-  const { least, most, onScreen } = expanded ? TAG_SCALE.open : TAG_SCALE.closed;
-  return Math.min(most, Math.max(least, onScreen / displayScale));
+  const { least, most, onScreen } = expanded ? TAG_SCALE.open : TAG_SCALE.closed,
+    strip = stripScale(view.getVisibleSize().width);
+  return Math.min(most * strip, Math.max(least, (onScreen * strip) / displayScale));
 }
 
 /** Separate yard front fences and stable residents share the map's ground-based painter order. */

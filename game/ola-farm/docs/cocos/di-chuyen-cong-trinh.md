@@ -8,7 +8,9 @@ Vùng xanh cho biết đặt được. Vùng đỏ báo sát/đè ruộng, công
 
 Ngón thứ hai hủy vị trí đang kéo và chuyển sang zoom. Escape, hủy cảm ứng, cuộn chuột, xoay màn hình, ẩn tab, mở bảng và thay phiên chơi cũng bỏ thao tác chưa thả. Các vị trí đã thả và lưu trước đó vẫn được giữ.
 
-Menu → **Sắp xếp** là lối vào phụ để chọn công trình bằng mũi tên. Trong menu này, thả vẫn lưu ngay; **Bỏ chọn** bỏ lựa chọn hiện tại, **Xong** thoát chế độ. Không có nút xác nhận vị trí.
+Menu → **Sắp xếp** là lối vào phụ để chọn công trình bằng mũi tên hoặc **chạm vào công trình** (chạm không kéo thì công trình vẫn được chọn). Trong menu này, thả vẫn lưu ngay; **Bỏ chọn** bỏ lựa chọn hiện tại, **Xong** thoát chế độ. Không có nút xác nhận vị trí.
+
+Câu báo vướng luôn nói về công trình đang kéo và gọi cả hai theo tên trên bản đồ, ví dụ "Lò bánh 2: vướng Lò bánh 1." (`moveError` trong `core/BuildingPlacement.ts`).
 
 **Chạm trúng ô ruộng thì ruộng luôn thắng chuồng** (`map/PlotPicking.ts`, từ 22/12/2026). Vùng chạm của chuồng là hình chữ nhật nên lấn sang bãi cỏ trống ở góc; trước đó Chuồng gà 2 ở chỗ mặc định nuốt gần hết ruộng 13 và 17. Nhấn giữ trên ruộng cũng không nhấc chuồng lên. `tests/plot-picking.test.ts` thử đủ 40 ruộng và 8 chuồng ở vị trí mặc định.
 

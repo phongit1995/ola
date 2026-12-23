@@ -23,5 +23,15 @@ export const NAVIGATION_TOP = 520;
 export const HUD_TOUCH = {
   coins: [168, 96, -58, 0],
   gems: [160, 96, -57, 0],
-  pause: [80, 96, 2, 0],
 } as const;
+
+/**
+ * Ola floats its own "minimise" button over the top right corner of every arcade game: 36 CSS pixels across, 12 from
+ * the top and from the right. Nothing of ours can be pressed there, so the settings gear hangs right under it.
+ */
+export const HOST_HANDLE = { bottom: 48, middleFromRight: 30 } as const;
+/** Gap under that button and the gear's finger target, in CSS pixels. */
+export const SETTINGS_GEAR = { gap: 3, touch: 44 } as const;
+
+/** A level that needs this much experience writes both numbers of the bar short: 235K/260K. */
+export const XP_SHORT_FROM = 100_000;

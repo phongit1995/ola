@@ -3,6 +3,7 @@ import { Color, instantiate, Label, Node, UITransform, view } from 'cc';
 import { FactoryBodyView } from './FactoryBodyView';
 import { FactoryQueueSlotView } from './FactoryQueueSlotView';
 import { recipeInputs, recipeOutputs } from '../../core/FarmCatalog';
+import type { FarmAction } from '../../core/types/ActionTypes';
 import type { Machine } from '../../core/types/ProductionTypes';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { rememberProductionTarget, returnToProduction } from './ProductionNavigation';
@@ -93,8 +94,10 @@ export const factoryPanel: PanelDefinition = {
       u
     );
     v.skin(v.element(all, 'ButtonFace'), 0, 0, BACK_BUTTON.width, BACK_BUTTON.faceHeight, u);
-    v.bind(ui, all, 'all-buildings', () => app.open('industries'));
-    text(all, 'Title', t('factory.back'), 0, 0, 46, 28, 12);
+    // Sent here by a pen that ran out of feed: the way back is the pen, not the list of workshops.
+    const pen = s.plots.find(plot => plot.id === state.feedPenId && plot.residents);
+    v.bind(ui, all, 'all-buildings', () => (pen ? app.open('livestock', { penId: pen.id }) : app.open('industries')));
+    text(all, 'Title', pen ? t('factory.backToPen') : t('factory.back'), 0, 0, 54, 28, 12);
     const wait = (seconds: number): string =>
       countdown(seconds / ctx.speed) + (ctx.speed === 1 ? '' : ` · ${ctx.speed}×`);
     const product = (id: number) => {
@@ -198,7 +201,11 @@ export const factoryPanel: PanelDefinition = {
                   id: 'boost-job-' + job.id,
                   price: boostPrice,
                   look: grid.boost,
-                  action: () => app.act({ type: 'boostMachine', machine: selected.id, job: job.id }, 'Chon sp'),
+                  action: () => {
+                    const boost: FarmAction = { type: 'boostMachine', machine: selected.id, job: job.id };
+                    if (running || game.trayHasRoomForQueued(selected)) app.spendGems(boost, boostPrice, 'Chon sp');
+                    else app.act(boost, 'Chon sp');
+                  },
                   enabled: ctx.canAct && s.diamonds >= boostPrice && (running || game.trayHasRoomForQueued(selected)),
                 },
               }),
@@ -363,7 +370,7 @@ export const factoryPanel: PanelDefinition = {
         stopped ? PANEL_ERROR : muted,
         Label.HorizontalAlign.LEFT
       );
-      const pinned = state.pinnedRecipeId === r.id;
+      const pinned = state.pinnedRecipeId === r.id && state.pinnedMachineId === selected.id;
       button(
         content,
         hasReturn ? 'factory-production-return' : 'pin-recipe',
@@ -378,13 +385,7 @@ export const factoryPanel: PanelDefinition = {
             return;
           }
           state.pinnedRecipeId = pinned ? 0 : r.id;
-          if (!pinned) {
-            state.recipeReturnMachineId = selected.id;
-            state.recipeReturnRecipeId = r.id;
-          } else if (state.recipeReturnMachineId === selected.id && state.recipeReturnRecipeId === r.id) {
-            state.recipeReturnMachineId = -1;
-            state.recipeReturnRecipeId = 0;
-          }
+          state.pinnedMachineId = pinned ? -1 : selected.id;
           ctx.render();
         }
       );
@@ -413,6 +414,7 @@ export const factoryPanel: PanelDefinition = {
           () => {
             rememberProductionTarget(ctx, selected.id, r.id);
             state.sourceRecipeId = r.id;
+            state.sourceItemKey = ingredient.key;
             app.open('ingredients');
           }
         );
@@ -445,7 +447,7 @@ export const factoryPanel: PanelDefinition = {
         ctx.render();
       }
     );
-    button(
+    const produce = button(
       card,
       'produce-' + r.id,
       !unlock.unlocked
@@ -463,6 +465,7 @@ export const factoryPanel: PanelDefinition = {
         if (!enough && unlock.unlocked) {
           rememberProductionTarget(ctx, selected.id, r.id);
           state.sourceRecipeId = r.id;
+          state.sourceItemKey = '';
           app.open('ingredients');
         } else app.act({ type: 'produce', recipe: r.id, machine: selected.id }, 'Lo vi Song');
       },
@@ -470,5 +473,7 @@ export const factoryPanel: PanelDefinition = {
       'green',
       true
     );
+    // The batch that used up the last ingredients turns this button into "find ingredients": another control.
+    if (!enough && unlock.unlocked) ui.guardAs(produce, 'find-inputs-' + r.id);
   },
 };

@@ -17,13 +17,19 @@ export interface PanelState {
   machineTypeId: number;
   sourceRecipeId: number;
   selectedRecipeId: number;
+  /** The recipe the player pinned and the machine it was pinned on; 0 and -1 without one. */
   pinnedRecipeId: number;
+  pinnedMachineId: number;
+  /** The ingredient whose sources were asked for; they are listed first. Empty for the whole recipe. */
+  sourceItemKey: string;
   /** -1 means no return target; machine 0 is a valid persistent machine. */
   recipeReturnMachineId: number;
   recipeReturnRecipeId: number;
   factoryRecipesExpanded: boolean;
   machineId: number;
   penId: number;
+  /** The pen the open workshop was reached from, for its back button; null when it was opened any other way. */
+  feedPenId: number | null;
   saleKey: string;
   saleQuantity: number;
   /** Diamonds chosen in the KEN exchange form. */

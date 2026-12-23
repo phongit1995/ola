@@ -310,9 +310,16 @@ export class Ui {
     button.transition = Button.Transition.NONE;
     button.interactable = enabled || answers;
     button.waiting = !enabled;
+    button.guardKey = id;
     n.on(Button.EventType.CLICK, () => action());
     this.controls.set(id, n);
     return n;
+  }
+
+  /** Another name for the tap guard, for a control that does something else than its ID says. */
+  guardAs(control: Node, key: string): void {
+    const button = control.getComponent(FarmButton);
+    if (button) button.guardKey = key;
   }
 
   /**
@@ -326,6 +333,7 @@ export class Ui {
       const button = area.addComponent(FarmButton);
       button.dragSlop = runtimeConfig(this.art.data?.data).input.buttonDragSlop;
       button.transition = Button.Transition.NONE;
+      button.guardFor = control;
       area.on(Button.EventType.CLICK, () => {
         if (control.getComponent(Button)?.interactable ?? true) control.emit(Button.EventType.CLICK);
       });

@@ -4,14 +4,17 @@ import { recipeInputs, recipeOutputs, cropItemKey, firstPenSite, penShopItem } f
 import { ink } from '../../render/constants/Ui.constants';
 import type { PanelContext, PanelDefinition } from '../shared/PanelContext.types';
 import { productionReturnLabel, returnToProduction } from './ProductionNavigation';
-import { INDUSTRIES, INDUSTRY_LOCKED, SOURCES, SOURCES_SIZE, TIGHT_SOURCES } from './ProductionBrowser.constants';
+import { INDUSTRIES, INDUSTRY_LOCKED } from './ProductionBrowser.constants';
+import { SOURCES_SIZE } from './SourcesLayout.constants';
 import { FOOTER_ROOM, LIST_CHROME } from '../shared/PanelHost.constants';
-import { PANEL_BROWN } from '../shared/PanelPalette.constants';
+import { PANEL_BROWN, PANEL_ERROR, PANEL_GREEN } from '../shared/PanelPalette.constants';
 import { rowColumns, rowsHeight, rowText } from '../shared/PanelRows';
 import { PANEL_ROW } from '../shared/PanelRows.constants';
 import { TOUCH_TARGET } from '../shared/ProductionTouch.constants';
 import type { SourceRow } from './ProductionBrowser.types';
 import type { Recipe } from '../../core/types/ProductionTypes';
+import type { ItemAmount } from '../../core/types/ItemTypes';
+import { sourcesFit } from './SourcesLayout';
 import { softFace } from '../inventory/SoftUi';
 import { BACK_BUTTON, CSS_CHROME_SCALE, CSS_TITLE_TOP } from '../shared/DialogShellView.constants';
 import { stockIcon } from '../../render/Icons';
@@ -238,12 +241,22 @@ export const industryPanel: PanelDefinition = {
 function sourceRows(ctx: PanelContext, r: Recipe): SourceRow[] {
   const { app, state, game, farm: s } = ctx;
   const rows: SourceRow[] = [];
-  for (const ingredient of recipeInputs(r)) {
+  const lacking = (ingredient: ItemAmount): boolean => game.quantity(ingredient.key) < ingredient.quantity,
+    // The ingredient the player asked about first, then what is missing, then the rest.
+    rank = (ingredient: ItemAmount): number =>
+      ingredient.key === state.sourceItemKey ? 0 : lacking(ingredient) ? 1 : 2,
+    inputs = recipeInputs(r)
+      .map((ingredient, index) => ({ ingredient, index }))
+      .sort((a, b) => rank(a.ingredient) - rank(b.ingredient) || a.index - b.index);
+  for (const { ingredient } of inputs) {
     const item = game.item(ingredient.key);
     if (!item) continue;
     rows.push({
-      name: t('sources.stock', { name: item.name, have: game.quantity(item.key), need: ingredient.quantity }),
+      name:
+        t('sources.stock', { name: item.name, have: game.quantity(item.key), need: ingredient.quantity }) +
+        (lacking(ingredient) ? t('ingredient.missing') : ''),
       image: stockIcon(ctx.art, item),
+      missing: lacking(ingredient),
     });
     for (const f of game.catalog.farm.filter(crop => cropItemKey(crop) === item.key))
       rows.push({
@@ -274,7 +287,7 @@ function sourceRows(ctx: PanelContext, r: Recipe): SourceRow[] {
             state.machineId = machine.id;
             state.selectedRecipeId = source.id;
             state.factoryRecipesExpanded = false;
-            app.open('factory');
+            app.open('factory', { fromSources: true });
           },
         });
     }
@@ -306,7 +319,7 @@ export const ingredientsPanel: PanelDefinition = {
   size: SOURCES_SIZE,
   fitHeight: ctx => {
     const r = ctx.game.product(ctx.state.sourceRecipeId);
-    return r ? LIST_CHROME + FOOTER_ROOM + SOURCES.head + sourceRows(ctx, r).length * SOURCES.row : Infinity;
+    return r ? sourcesFit(ctx.height, sourceRows(ctx, r).length).height : Infinity;
   },
   render(ctx: PanelContext): void {
     const { app, state, game, farm: s, ui } = ctx,
@@ -314,8 +327,7 @@ export const ingredientsPanel: PanelDefinition = {
     const r = game.product(state.sourceRecipeId);
     if (!r) return;
     const rows = sourceRows(ctx, r);
-    const room = ctx.height - LIST_CHROME - FOOTER_ROOM,
-      size = room < SOURCES.head + rows.length * SOURCES.row ? TIGHT_SOURCES : SOURCES,
+    const { size } = sourcesFit(ctx.height, rows.length),
       content = ctx.list(size.head + rows.length * size.row, true);
     ui.text(
       content,
@@ -334,13 +346,23 @@ export const ingredientsPanel: PanelDefinition = {
         ui.button(content, 'ingredient-source-' + i, row.name, w / 2, y, w - 50, Math.min(98, size.row - 4), row.act);
       else {
         if (row.image) ui.item(content, row.image, 52, y, 67);
-        const heading = ui.text(content, 'IngredientHeading', row.name, w / 2 + 44, y, w - 112, 96, 26, ink);
+        const heading = ui.text(
+          content,
+          'IngredientHeading',
+          row.name,
+          w / 2 + 44,
+          y,
+          w - 112,
+          96,
+          26,
+          row.missing ? PANEL_ERROR : PANEL_GREEN
+        );
         heading.horizontalAlign = Label.HorizontalAlign.LEFT;
       }
     });
     ctx.footer(
       'ingredients-back',
-      productionReturnLabel(ctx),
+      state.recipeReturnMachineId >= 0 ? productionReturnLabel(ctx) : t('factory.backTo', { name: r.name }),
       () => {
         if (state.recipeReturnMachineId >= 0) returnToProduction(ctx);
         else {

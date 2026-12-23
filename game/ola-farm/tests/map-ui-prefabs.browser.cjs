@@ -91,7 +91,7 @@ const near=(a,b,message)=>assert.ok(Math.abs(a-b)<.02,`${message}: ${a} / ${b}`)
    await page.screenshot({path:path.join(out,'bubble-edited-'+viewport.width+'x'+viewport.height+'.png')});
   }
   const beforeBoost=await page.evaluate(()=>({diamonds:testApp.game.state.diamonds,price:testApp.game.boostPrice(testApp.game.state.plots.find(p=>p.id===49))}));
-  await tap(page,'finish-49',true);await bubble('ready','ready-edited');
+  await tap(page,'finish-49',true);await page.waitForTimeout(600);await tap(page,'finish-49',true);await bubble('ready','ready-edited');
   assert.deepEqual(await page.evaluate(()=>({diamonds:testApp.game.state.diamonds,calls:mapUiActionLog.filter(t=>t==='boost').length})),{diamonds:beforeBoost.diamonds-beforeBoost.price,calls:1});
   const beforeHarvest=await page.evaluate(()=>testApp.game.quantity('raw:1'));await tap(page,'harvest-49',true);
   assert.deepEqual(await page.evaluate(()=>({stock:testApp.game.quantity('raw:1'),crop:testApp.game.state.plots.find(p=>p.id===49).crop,calls:mapUiActionLog.filter(t=>t==='harvest').length})),{stock:beforeHarvest+3,crop:null,calls:1});

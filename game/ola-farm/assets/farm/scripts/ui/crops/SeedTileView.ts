@@ -1,6 +1,6 @@
 import { format } from '../../core/Format';
 import { SEED_COST_COLOR, SEED_FADED_COLOR, SEED_LOCKED_COLOR, SEED_TRAY } from './SeedTileView.constants';
-import { _decorator, Color, instantiate, Label, Sprite } from 'cc';
+import { _decorator, Color, instantiate, Label, Sprite, UITransform } from 'cc';
 import { AuthoredUiView } from '../shared/AuthoredUiView';
 import { PANEL_BROWN } from '../shared/PanelPalette.constants';
 import { Art } from '../../render/Art';
@@ -61,5 +61,10 @@ export class SeedTileView extends AuthoredUiView {
     this.icon(this.coin, art, art.data.ui.widgets.dollar.texture, span / 2 + 2, SEED_TRAY.priceY, 26);
     this.coin.node.active = !requiredLevel;
     this.bind(ui, this.node, id, action, enabled, true);
+    // The name under the tile belongs to it: a tap there is a tap on the seed.
+    const box = this.node.getComponent(UITransform)!,
+      top = box.height / 2,
+      bottom = nameY - nameHeight / 2;
+    ui.touchArea(this.node, box.width, top - bottom, 0, (top + bottom) / 2);
   }
 }

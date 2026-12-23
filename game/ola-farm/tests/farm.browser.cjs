@@ -65,7 +65,7 @@ const server = http.createServer((req,res) => {
         assert.equal(await page.evaluate(legacy=>localStorage.getItem(legacy),legacyKey),'keep-original');
         await tap('targets',last);
         // The bubble over the selected plot carries the gem button; it costs one gem per started minute of waiting.
-        await tap('controls','finish-'+last);assert.equal((await state()).diamonds,8);
+        await tap('controls','finish-'+last);await page.waitForTimeout(600);await tap('controls','finish-'+last);assert.equal((await state()).diamonds,8);
         await page.waitForFunction(id=>{const s=farmCocos.snapshot();return s.time>=s.plots.find(p=>p.id===id).ready;},last,{timeout:40000});
         const harvested=(await state()).harvested;
         await tap('targets',last);assert.equal((await state()).plots.find(p=>p.id===last).crop,null);assert.ok((await state()).harvested>harvested);

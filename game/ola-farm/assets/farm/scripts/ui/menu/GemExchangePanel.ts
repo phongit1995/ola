@@ -1,4 +1,5 @@
-import { EditBox, Label, Node, UITransform } from 'cc';
+import { Button, EditBox, Label, Node, Sprite, UITransform } from 'cc';
+import { Ui } from '../../render/Ui';
 import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import { PANEL_ERROR, PANEL_MUTED } from '../shared/PanelPalette.constants';
@@ -156,8 +157,11 @@ export const gemsPanel: PanelDefinition = {
     fitLine(note);
     // Why no transfer can start at all; the button then says so instead of looking ready.
     const online = app.session.online,
+      // Inside Ola (it reports the KEN) but on the farm of the device: "open the Ola app" would send the player nowhere.
       closed: { button: string; note?: string } | null = !online
-        ? { button: t('gems.openInOlaButton') }
+        ? ken === null
+          ? { button: t('gems.openInOlaButton') }
+          : { button: t('gems.deviceFarmButton'), note: t('gems.deviceFarm') }
         : !online.exchangeOpen
           ? { button: t('gems.closedButton'), note: t('gems.closed') }
           : null;
@@ -184,40 +188,52 @@ export const gemsPanel: PanelDefinition = {
     };
     describe(gems);
     const typedGems = (): number => Math.min(MAX_GEMS, Math.floor(typedKen(edit.string) / rate));
-    // Typing updates the preview live; leaving the field rounds to whole diamonds and redraws the button.
-    edit.node.on(EditBox.EventType.TEXT_CHANGED, () => describe(typedGems()));
-    edit.node.on(EditBox.EventType.EDITING_DID_ENDED, () => {
-      state.gemAmount = typedGems();
-      // Removing the focused field also ends the editing; a redraw is then already under way.
-      if (edit.node.activeInHierarchy && state.view === 'gems') ctx.render();
-    });
-
-    const cost = gems * rate,
-      arriving = online?.arriving ?? 0,
-      missingKen = ken !== null && ken < cost,
-      ready = !closed && gems > 0 && !arriving && !missingKen;
-    softButton(
+    const arriving = online?.arriving ?? 0,
+      lacking = (amount: number): boolean => ken !== null && ken < amount * rate,
+      ready = (amount: number): boolean => !closed && amount > 0 && !arriving && !lacking(amount),
+      titleFor = (amount: number): string =>
+        closed
+          ? closed.button
+          : arriving
+            ? t('gems.transferring')
+            : lacking(amount)
+              ? t('gems.shortButton')
+              : amount > 0
+                ? t('gems.transferAmount', { ken: format(amount * rate) })
+                : t('gems.transfer');
+    const transfer = softButton(
       ctx,
       card,
       'gem-transfer',
-      closed
-        ? closed.button
-        : arriving
-          ? t('gems.transferring')
-          : missingKen
-            ? t('gems.shortButton')
-            : gems > 0
-              ? t('gems.transferAmount', { ken: format(cost) })
-              : t('gems.transfer'),
+      titleFor(gems),
       0,
       layout.buttonY,
       layout.buttonWidth,
       layout.buttonHeight,
       () => {
-        if (online?.buyDiamonds(gems)) state.gemAmount = 0;
+        // What the field says now: the form may not have been redrawn since the last key.
+        const amount = edit.isValid ? typedGems() : gems;
+        if (ready(amount) && online?.buyDiamonds(amount)) state.gemAmount = 0;
       },
-      { primary: true, size: 16, enabled: ready }
+      { primary: true, size: 16, enabled: ready(gems) }
     );
+    const transferTitle = transfer.getChildByName('Title')!.getComponent(Label)!,
+      transferFace = transfer.getChildByName('Face')!.getComponent(Sprite)!;
+    // Typing updates the preview and the button live, so the button never names an amount other than the one typed;
+    // leaving the field rounds to whole diamonds and redraws the form.
+    edit.node.on(EditBox.EventType.TEXT_CHANGED, () => {
+      const amount = typedGems();
+      describe(amount);
+      transferTitle.string = titleFor(amount);
+      transferFace.grayscale = !ready(amount);
+      Ui.outline(transferTitle, ready(amount));
+      transfer.getComponent(Button)!.interactable = ready(amount);
+    });
+    edit.node.on(EditBox.EventType.EDITING_DID_ENDED, () => {
+      state.gemAmount = typedGems();
+      // Removing the focused field also ends the editing; a redraw is then already under way.
+      if (edit.node.activeInHierarchy && state.view === 'gems') ctx.render();
+    });
     goldenIsland(ctx, card);
   },
 };

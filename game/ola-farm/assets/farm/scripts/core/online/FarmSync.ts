@@ -1,5 +1,6 @@
 import { Emitter } from '../Emitter';
 import {
+  EXCHANGE_CLOSED,
   FARM_NOT_OPENED,
   ISSUE_OF_CODE,
   LOST_AFTER,
@@ -48,6 +49,8 @@ export class FarmSync extends Emitter<SyncEvents> {
   snapshot: FarmSnapshot | null = null;
   kenExchangeEnabled = false;
   issue: ConnectionIssue | null = null;
+  /** The player asked to try again and the server has not answered yet; the notice stays until it does. */
+  checking = false;
   /** Actions shown on screen that no request carries yet. */
   queue: SentAction[] = [];
   command: FarmCommand | null = null;
@@ -127,7 +130,11 @@ export class FarmSync extends Emitter<SyncEvents> {
   retry(): void {
     this.stale = true;
     this.failures = 0;
-    if (this.issue !== 'lost') this.setIssue(null);
+    // The notice stays, and the farm stopped, until the server says otherwise; only its button shows the wait.
+    if (this.issue) {
+      this.checking = true;
+      this.emit('issue', this.issue);
+    }
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     this.schedule(0);
@@ -237,6 +244,7 @@ export class FarmSync extends Emitter<SyncEvents> {
 
   private async sendOrder(order: KenOrder): Promise<void> {
     const reply = await this.call<OrderReply>('/exchanges', order);
+    if (!reply.ok && reply.code === EXCHANGE_CLOSED) this.kenExchangeEnabled = false;
     if (reply.ok) {
       this.order = null;
       const { snapshot } = reply.data;
@@ -307,7 +315,7 @@ export class FarmSync extends Emitter<SyncEvents> {
 
   /** The last answer needs the player; the work stays as it is until then. */
   private stops(): boolean {
-    return this.issue !== null && this.issue !== 'lost';
+    return this.issue !== null && this.issue !== 'lost' && !this.checking;
   }
 
   private async call<T>(path: string, body: object, keepalive = false): Promise<FarmReply<T>> {
@@ -318,6 +326,8 @@ export class FarmSync extends Emitter<SyncEvents> {
     if (reply.ok) {
       const { snapshot } = reply.data as { snapshot?: FarmSnapshot };
       if (snapshot) clock.observe(snapshot.serverTime, clock.elapsed() - sent);
+      // The answer the player was waiting for: whatever stopped the game is over.
+      if (this.checking && this.issue !== 'lost') this.setIssue(null);
       return reply;
     }
     if (reply.status === 401) this.setIssue('signedOut');
@@ -326,7 +336,10 @@ export class FarmSync extends Emitter<SyncEvents> {
   }
 
   private setIssue(issue: ConnectionIssue | null): void {
-    if (this.issue === issue) return;
+    // The same answer after a check is news too: the notice goes back from waiting to asking.
+    const checked = this.checking;
+    this.checking = false;
+    if (this.issue === issue && !checked) return;
     this.issue = issue;
     // Not started over later behind the player's back, unless a request may already be doing it.
     if (this.stops() && !this.restartLost) this.restarting = null;

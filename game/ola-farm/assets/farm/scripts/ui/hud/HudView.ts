@@ -1,10 +1,20 @@
-import { _decorator, Component, Graphics, Label, Node, Sprite, SpriteFrame, UITransform, Widget } from 'cc';
+import { _decorator, Component, Graphics, Label, Node, Sprite, SpriteFrame, UITransform, view, Widget } from 'cc';
+import { EDITOR } from 'cc/env';
 import { GameSession } from '../../core/GameSession';
-import { format } from '../../core/Format';
+import { format, shortNumber } from '../../core/Format';
 import { Ui } from '../../render/Ui';
 import { stripScale } from '../../render/Metrics';
 import type { HudActions } from './HudView.types';
-import { HUD_TOUCH, MAP_HINT, NAVIGATION_TITLE, NAVIGATION_WIDTH } from './HudView.constants';
+import {
+  HEADER_HEIGHT,
+  HOST_HANDLE,
+  HUD_TOUCH,
+  MAP_HINT,
+  NAVIGATION_TITLE,
+  NAVIGATION_WIDTH,
+  SETTINGS_GEAR,
+  XP_SHORT_FROM,
+} from './HudView.constants';
 import { t } from '../../core/i18n/I18n';
 
 const { ccclass, property, executeInEditMode } = _decorator;
@@ -35,6 +45,7 @@ export class HudView extends Component {
   @property(Node) factoryButton: Node = null!;
 
   private hintPill: Node | null = null;
+  private ui: Ui | null = null;
 
   setup(ui: Ui, actions: HudActions): void {
     if (
@@ -57,6 +68,7 @@ export class HudView extends Component {
       ].every(Boolean)
     )
       throw Error('HUD chưa liên kết đủ node trong scene.');
+    this.ui = ui;
     ui.bindButton(this.pauseButton, 'pause-menu', actions.pause);
     ui.bindButton(this.coinsPlusButton, 'coins-plus', () => actions.open('coins'));
     ui.bindButton(this.gemsPlusButton, 'gems-plus', () => actions.open('gems'));
@@ -66,7 +78,6 @@ export class HudView extends Component {
     // Small artwork, full finger targets: a whole wallet opens its top-up. The three stop where the next one starts.
     ui.touchArea(this.coinsPlusButton, ...HUD_TOUCH.coins);
     ui.touchArea(this.gemsPlusButton, ...HUD_TOUCH.gems);
-    ui.touchArea(this.pauseButton, ...HUD_TOUCH.pause);
     // The prefab carries the Vietnamese titles; the stock button's title is rewritten on every refresh.
     for (const [button, key] of [
       [this.shopButton, 'hud.shop'],
@@ -94,7 +105,30 @@ export class HudView extends Component {
       title.getComponent(Label)!.fontSize = title.getComponent(Label)!.lineHeight = NAVIGATION_TITLE.size * scale;
       title.getComponent(UITransform)!.height = NAVIGATION_TITLE.height * scale;
     }
+    this.layoutGear();
     this.layoutHint();
+  }
+
+  /** Design units per CSS pixel. */
+  private get unit(): number {
+    return this.header.getComponent(UITransform)!.width / Math.max(1, view.getFrameSize().width);
+  }
+
+  /** From the right edge of the screen to the left of the gear's finger target; what stands beside it starts there. */
+  get settingsReach(): number {
+    return (HOST_HANDLE.middleFromRight + SETTINGS_GEAR.touch / 2) * this.unit;
+  }
+
+  /** Under Ola's own button, in line with it, with a whole finger target on every phone. */
+  private layoutGear(): void {
+    const widget = this.pauseButton?.getComponent(Widget);
+    if (EDITOR || !this.ui || !widget) return;
+    const unit = this.unit,
+      touch = SETTINGS_GEAR.touch * unit;
+    widget.right = HOST_HANDLE.middleFromRight * unit - this.pauseButton.getComponent(UITransform)!.width / 2;
+    widget.verticalCenter = HEADER_HEIGHT / 2 - (HOST_HANDLE.bottom + SETTINGS_GEAR.gap) * unit - touch / 2;
+    widget.updateAlignment();
+    this.ui.touchArea(this.pauseButton, touch, touch);
   }
 
   /** The hint on a dark pill of its own width, clear of the map buttons: over a building bare letters cannot be read. */
@@ -142,10 +176,12 @@ export class HudView extends Component {
     const s = session.game.state,
       p = session.game.progress,
       last = p.level >= (session.game.catalog.economy?.experience.curve.maxLevel ?? Infinity);
-    this.coins.string = format(s.coins);
-    this.diamonds.string = format(s.diamonds);
+    // The boxes are as wide as six digits read well; a million and more is written short, and whole in the dialogs.
+    this.coins.string = shortNumber(s.coins);
+    this.diamonds.string = shortNumber(s.diamonds);
     this.level.string = String(p.level);
-    this.xp.string = last ? t('hud.maxLevel') : `${format(p.current)}/${format(p.need)}`;
+    const xp = (value: number): string => shortNumber(value, p.need >= XP_SHORT_FROM ? XP_SHORT_FROM : Infinity);
+    this.xp.string = last ? t('hud.maxLevel') : `${xp(p.current)}/${xp(p.need)}`;
     this.fillXp(last ? 1 : p.current / p.need);
     this.stock.string = t('hud.stock', { count: format(Object.values(s.inventory).reduce((n, v) => n + v, 0)) });
   }

@@ -122,9 +122,12 @@ export class PlotFooter {
     });
   }
 
-  /** Press and hold to read the seed; the touch that ends the hold must not plant it. */
+  /**
+   * Press and hold to read the seed; the touch that ends the hold must not plant it. The tile's finger target also
+   * covers its name, so both are watched.
+   */
   private watchHold(tile: Node, seed: FarmItem): void {
-    tile.on(Node.EventType.TOUCH_START, (e: EventTouch) => {
+    const begin = (e: EventTouch): void => {
       const p = e.getUILocation();
       this.held = {
         start: new Vec3(p.x, p.y, 0),
@@ -138,15 +141,21 @@ export class PlotFooter {
           runtimeConfig(this.game.catalog).input.longPressSeconds * 1000
         ),
       };
-    });
-    tile.on(Node.EventType.TOUCH_MOVE, (e: EventTouch) => {
+    };
+    const move = (e: EventTouch): void => {
       const start = this.held.start,
         p = e.getUILocation();
       if (start && Math.hypot(p.x - start.x, p.y - start.y) > runtimeConfig(this.game.catalog).input.seedDragSlop)
         this.release();
-    });
-    tile.on(Node.EventType.TOUCH_END, () => this.release());
-    tile.on(Node.EventType.TOUCH_CANCEL, () => this.release());
+    };
+    const end = (): void => this.release();
+    for (const node of [tile, tile.getChildByName('TouchArea')]) {
+      if (!node) continue;
+      node.on(Node.EventType.TOUCH_START, begin);
+      node.on(Node.EventType.TOUCH_MOVE, move);
+      node.on(Node.EventType.TOUCH_END, end);
+      node.on(Node.EventType.TOUCH_CANCEL, end);
+    }
   }
 
   private peek(tile: Node, seed: FarmItem): void {

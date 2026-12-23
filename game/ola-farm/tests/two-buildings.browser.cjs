@@ -66,7 +66,7 @@ async function panel(page) { return page.evaluate(() => ({ view: testApp.panels.
         await tap(page, 'unlock-pen-slot-1', true);
         assert.equal(await page.evaluate(() => testApp.panels.card.getComponentsInChildren(testCc.Label).find(l => l.node.name === 'HerdCount').string), '2/5 con');
         const animal = await page.evaluate(() => testApp.game.residentPlot(50).residents.animals[0].id);
-        await tap(page, 'animal-' + animal, true); await tap(page, 'boost-animal-' + animal, true); await tap(page, 'animal-' + animal, true);
+        await tap(page, 'animal-' + animal, true); await tap(page, 'boost-animal-' + animal, true); await page.waitForTimeout(600); await tap(page, 'boost-animal-' + animal, true); await tap(page, 'animal-' + animal, true);
         assert.equal(await page.evaluate(() => JSON.stringify(testApp.game.residentPlot(12).residents)), first);
         await page.screenshot({ path: path.join(out, `chicken-2-${width}x${height}.png`) });
         // Built list exposes both instances and routes by saved machine ID.

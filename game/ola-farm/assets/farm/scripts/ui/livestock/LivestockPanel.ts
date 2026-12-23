@@ -397,15 +397,11 @@ export const livestockPanel: PanelDefinition = {
           actionY,
           actionWidth,
           RESIDENT_CARD.actionHeight,
-          () =>
-            app.act(
-              isReady
-                ? { type: 'collectAnimals', plot: p.id, animal: animal.id }
-                : boosting
-                  ? { type: 'boostAnimal', plot: p.id, animal: animal.id }
-                  : { type: 'feedAnimals', plot: p.id, animal: animal.id },
-              'Chon sp'
-            ),
+          () => {
+            if (isReady) app.act({ type: 'collectAnimals', plot: p.id, animal: animal.id }, 'Chon sp');
+            else if (boosting) app.spendGems({ type: 'boostAnimal', plot: p.id, animal: animal.id }, price, 'Chon sp');
+            else app.act({ type: 'feedAnimals', plot: p.id, animal: animal.id }, 'Chon sp');
+          },
           enabled && (isReady || (boosting ? s.diamonds >= price : feedStock >= feedPerAnimal)),
           true,
           true
@@ -437,16 +433,20 @@ export const livestockPanel: PanelDefinition = {
         card,
         'feed-all',
         source
-          ? t(source.ready ? 'livestock.takeFeed' : 'livestock.makeFeed', { name: feed?.name.toLowerCase() ?? '' })
-          : fed < hungry
-            ? t('livestock.feedSome', { count: fed, hungry, missing: hungry * feedPerAnimal - feedStock })
-            : t('livestock.feedAll', { count: hungry * feedPerAnimal }),
+          ? t(source.ready ? 'livestock.takeFeed' : source.making ? 'livestock.waitFeed' : 'livestock.makeFeed', {
+              name: feed?.name.toLowerCase() ?? '',
+            })
+          : !hungry
+            ? t('livestock.noneHungry')
+            : fed < hungry
+              ? t('livestock.feedSome', { count: fed, hungry, missing: hungry * feedPerAnimal - feedStock })
+              : t('livestock.feedAll', { count: hungry * feedPerAnimal }),
         -(bw / 2 + 4),
         footerY,
         bw,
         44,
         () => {
-          if (source) app.open('factory', { machineId: source.machineId, recipeId: source.recipeId });
+          if (source) app.open('factory', { machineId: source.machineId, recipeId: source.recipeId, fromPen: p.id });
           else if (fed === hungry) app.act({ type: 'feedAnimals', plot: p.id });
           else if (
             waiting.slice(0, fed).every(animal => app.act({ type: 'feedAnimals', plot: p.id, animal }, 'Chon sp'))

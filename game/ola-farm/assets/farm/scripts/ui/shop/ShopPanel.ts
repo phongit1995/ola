@@ -23,7 +23,10 @@ function construction(
     description: full
       ? ''
       : !offer.unlocked
-        ? offer.reason
+        ? // The level is the longer wait; a first egg or burger asked for before it would only hide that.
+          ctx.game.progress.level < offer.requiredLevel
+          ? t('common.needLevel', { level: offer.requiredLevel })
+          : offer.reason
         : price !== null && ctx.farm.coins < price
           ? t('shop.needMoreCoins', { coins: price - ctx.farm.coins })
           : detail,

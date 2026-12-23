@@ -1,6 +1,7 @@
 import type { BubbleActions, BubbleKind, BubbleView } from './PlotBubbles.types';
 import { penDefinition } from '../../core/FarmCatalog';
-import { instantiate, Node } from 'cc';
+import { instantiate, Node, view as screen } from 'cc';
+import { stripScale } from '../../render/Metrics';
 import { Art } from '../../render/Art';
 import { Ui } from '../../render/Ui';
 import { FarmGame } from '../../core/FarmGame';
@@ -59,15 +60,17 @@ export class PlotBubbles {
         this.views.set(plot.id, view);
       }
       const onScreen = p.x >= viewport.left && p.x <= viewport.right,
+        // Its two buttons are pressed, so on a narrow phone it grows like every strip over the map.
+        strip = kind === 'growing' ? stripScale(screen.getVisibleSize().width) : 1,
         // The growing bubble is wide and "Hủy" hangs off its right side; beds near an edge push it back inside.
         x =
           kind === 'growing' && onScreen
             ? Math.min(
-                Math.max(p.x, viewport.left + GROWING_BUBBLE.left / scale),
-                viewport.right - GROWING_BUBBLE.right / scale
+                Math.max(p.x, viewport.left + (GROWING_BUBBLE.left * strip) / scale),
+                viewport.right - (GROWING_BUBBLE.right * strip) / scale
               )
             : p.x;
-      const fit = kind === 'ready' ? readyFit(p.w * scale) : 1;
+      const fit = kind === 'ready' ? readyFit(p.w * scale) : strip;
       // A ripe bubble stays on its own bed: one hanging above it would take the taps meant for the bed behind.
       view.root.setPosition(
         x,

@@ -2,7 +2,7 @@ import { applyAction } from '../FarmActions';
 import type { FarmGame } from '../FarmGame';
 import { FarmSave, farmPack } from '../FarmSave';
 import { GameSession } from '../GameSession';
-import { EXCHANGE_SHORT, ONLINE_KEYS } from '../constants/OnlineDefaults';
+import { EXCHANGE_CLOSED, EXCHANGE_SHORT, ONLINE_KEYS } from '../constants/OnlineDefaults';
 import { SIMPLE_FARM_KEY } from '../constants/SaveKeys';
 import { t } from '../i18n/I18n';
 import { format } from '../Format';
@@ -63,6 +63,9 @@ export class OnlineSession extends GameSession implements OnlineFarm {
   }
   get issue(): ConnectionIssue | null {
     return this.sync.issue;
+  }
+  get checking(): boolean {
+    return this.sync.checking;
   }
   get arriving(): number {
     return this.sync.order?.diamonds ?? 0;
@@ -211,7 +214,9 @@ export class OnlineSession extends GameSession implements OnlineFarm {
         ? t('gems.done', { count: format(order.diamonds) })
         : code === EXCHANGE_SHORT
           ? t('gems.short')
-          : t('gems.refused')
+          : code === EXCHANGE_CLOSED
+            ? t('gems.closedNow')
+            : t('gems.refused')
     );
   }
 }

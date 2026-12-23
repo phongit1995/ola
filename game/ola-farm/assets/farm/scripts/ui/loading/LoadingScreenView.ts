@@ -2,7 +2,7 @@ import type { AccountQuestion, LoadingContentScale } from './LoadingScreenView.t
 import { _decorator, Component, Label, Node, Sprite, UITransform, Widget } from 'cc';
 import type { ConnectionIssue } from '../../core/types/OnlineTypes';
 import type { ArtLoadProgress } from '../../render/types/Art.types';
-import { STATUS } from './LoadingScreenView.constants';
+import { ASK_AGAIN_SECONDS, STATUS } from './LoadingScreenView.constants';
 import { t } from '../../core/i18n/I18n';
 import type { Ui } from '../../render/Ui';
 import { UI_THEMES } from '../../render/enums/UiTheme.enum';
@@ -74,7 +74,16 @@ export class LoadingScreenView extends Component {
   askAccount(ui: Ui, question: AccountQuestion): void {
     const box = this.ask(ui, t('loading.noAccount'), t('loading.deviceNote'));
     if (!box) return;
-    ui.button(box, 'account-retry', t('loading.askAgain'), -153, -36, 294, 100, () => question.retry());
+    // The host answers by itself or not at all; the button at least shows that it was asked.
+    const retry = ui.button(box, 'account-retry', t('loading.askAgain'), -153, -36, 294, 100, () => {
+      question.retry();
+      const title = retry.getChildByName('Title')?.getComponent(Label);
+      if (!title) return;
+      title.string = t('loading.asking');
+      this.scheduleOnce(() => {
+        if (title.isValid) title.string = t('loading.askAgain');
+      }, ASK_AGAIN_SECONDS);
+    });
     ui.button(box, 'account-device', t('loading.playDevice'), 153, -36, 294, 100, () => question.device(), {
       variant: 'blue',
     });

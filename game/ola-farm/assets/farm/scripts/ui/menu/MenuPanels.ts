@@ -13,6 +13,7 @@ import {
 import { EditBox, Label, Node, UITransform } from 'cc';
 import { countdown, remainingSeconds } from '../../core/Countdown';
 import { orderedCrops } from '../../core/FarmGame';
+import { penDefinition } from '../../core/FarmCatalog';
 import { format } from '../../core/Format';
 import { ink } from '../../render/constants/Ui.constants';
 import type { QuestionAnswer } from './MenuPanels.types';
@@ -126,11 +127,13 @@ export const welcomePanel: PanelDefinition = {
   },
 };
 
+/** Fields in the order they are numbered and bought, then the pens. */
 function listedPlots({ game, farm }: PanelContext) {
-  const nextField = game.nextLockedCrop();
-  return farm.plots.filter(
-    p => game.isActivePlot(p) && (!game.simple || p.group !== 'crop' || p.unlocked || p.id === nextField?.id)
-  );
+  const nextField = game.nextLockedCrop(),
+    listed = farm.plots.filter(
+      p => game.isActivePlot(p) && (!game.simple || p.group !== 'crop' || p.unlocked || p.id === nextField?.id)
+    );
+  return orderedCrops(listed).concat(listed.filter(p => p.group !== 'crop'));
 }
 
 export const plotsPanel: PanelDefinition = {
@@ -151,42 +154,56 @@ export const plotsPanel: PanelDefinition = {
       // Against the row's right edge, with the same margin as above and below.
       const buttonX = x + cardWidth / 2 - PANEL_ROW.edge - 75,
         textLeft = x - cardWidth / 2 + 24;
-      const number =
+      // A pen goes by the name it has on the map and in the Shop; one that is not built leads to its Shop card.
+      const pen = penDefinition(game.catalog, p),
+        unbuilt = !!pen && !p.residents,
+        number =
           p.group === 'crop' ? orderedCrops(s.plots).findIndex(plot => plot.id === p.id) + 1 : (p.cell ?? p.id) + 1,
-        title = `${t(GROUP_NAMES[p.group])} #${number}${p.cell === null ? t('plots.extension') : ''}`;
+        title = pen ? game.penName(p.id) : `${t(GROUP_NAMES[p.group])} #${number}`;
       const text = rowText(ui, content, 'PlotText', title, '', textLeft, y, buttonX - 75 - 12 - textLeft);
       ctx.timer(() => {
         if (!text.title.isValid) return;
         const field = game.simple && p.group === 'crop' && !p.unlocked ? game.fieldUnlockOffer(p.id) : null;
-        const status = field
-          ? field.unlocked
-            ? t('plots.buyLand', { coins: field.price ?? 0 })
-            : field.reason
-          : !p.unlocked
-            ? t('plots.notImproved')
-            : p.crop
-              ? `${game.farm(p.crop)?.name ?? ''} · ${game.isReady(p) ? t('plots.ripe') : countdown(remainingSeconds(p.ready, s.time, app.session.speed))}`
-              : p.residents
-                ? (game.catalog.livestock?.find(t => t.key === p.residents?.species)?.name ?? t('plots.pen'))
-                : t('plots.empty');
+        const access = unbuilt ? game.penUnlockStatus(p.id) : null;
+        const status = access
+          ? access.unlocked
+            ? t('plots.notBuilt')
+            : game.progress.level < (pen?.requiredLevel ?? 1)
+              ? t('common.needLevel', { level: pen?.requiredLevel ?? 1 })
+              : access.reason
+          : field
+            ? field.unlocked
+              ? t('plots.buyLand', { coins: field.price ?? 0 })
+              : field.reason
+            : !p.unlocked
+              ? t('plots.notImproved')
+              : p.crop
+                ? `${game.farm(p.crop)?.name ?? ''} · ${game.isReady(p) ? t('plots.ripe') : countdown(remainingSeconds(p.ready, s.time, app.session.speed))}`
+                : p.residents
+                  ? (game.catalog.livestock?.find(t => t.key === p.residents?.species)?.name ?? t('plots.pen'))
+                  : t('plots.empty');
         text.note.string = status;
       });
       ui.button(
         content,
         `plot-${p.id}`,
-        !p.unlocked
-          ? game.simple && p.group === 'crop'
-            ? t('plots.viewField')
-            : t('plots.improve')
-          : game.isReady(p)
-            ? t('plots.harvest')
-            : t('plots.select'),
+        unbuilt
+          ? t('plots.viewShop')
+          : !p.unlocked
+            ? game.simple && p.group === 'crop'
+              ? t('plots.viewField')
+              : t('plots.improve')
+            : game.isReady(p)
+              ? t('plots.harvest')
+              : t('plots.select'),
         buttonX,
         y,
         150,
         BUTTON,
         () => {
           app.close();
+          // The field may be off screen: its strip or bubble would open over a map that does not show it.
+          if (p.group === 'crop') app.focusHome();
           app.tapPlot(p.id);
         },
         { enabled: canSelect }
@@ -394,10 +411,17 @@ export const connectionPanel: PanelDefinition = {
   title: ({ app }) => t(`online.${app.session.online?.issue ?? 'lost'}`),
   size: QUESTION_SIZE,
   render(ctx: PanelContext): void {
-    const issue = ctx.app.session.online?.issue ?? 'lost',
-      reload = issue === 'outdated' || issue === 'signedOut';
+    const online = ctx.app.session.online,
+      issue = online?.issue ?? 'lost',
+      reload = issue === 'outdated' || issue === 'signedOut',
+      checking = !!online?.checking;
     question(ctx, t(`online.${issue}Body`), [
-      { id: 'reconnect', title: t(reload ? 'online.reload' : 'online.retry'), action: () => ctx.app.reconnect() },
+      {
+        id: 'reconnect',
+        title: checking ? t('online.checking') : t(reload ? 'online.reload' : 'online.retry'),
+        action: () => ctx.app.reconnect(),
+        enabled: !checking,
+      },
     ]);
   },
 };

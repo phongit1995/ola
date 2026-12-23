@@ -25,6 +25,25 @@ export function localNumber(n: number): string {
   return Math.floor(n).toLocaleString(current === 'en' ? 'en-US' : 'vi-VN');
 }
 
+/**
+ * A large amount in the room of a small one: 1,23 Tr in Vietnamese, 1.23M in English. Cut, never rounded up, so it
+ * never shows more than there is. Amounts under `from` stay whole.
+ */
+export function shortNumber(n: number, from = 1_000_000): string {
+  const whole = Math.floor(n);
+  if (whole < from || whole < 1000) return localNumber(whole);
+  const [size, key] =
+      whole >= 1e9
+        ? ([1e9, 'number.billion'] as const)
+        : whole >= 1e6
+          ? ([1e6, 'number.million'] as const)
+          : ([1e3, 'number.thousand'] as const),
+    scaled = whole / size,
+    digits = scaled >= 100 ? 0 : scaled >= 10 ? 1 : 2,
+    cut = Math.floor(scaled * 10 ** digits + 1e-9) / 10 ** digits;
+  return t(key, { value: cut.toLocaleString(current === 'en' ? 'en-US' : 'vi-VN', { maximumFractionDigits: digits }) });
+}
+
 /** A number in a sentence reads like every other number on screen. */
 const written = (value: string | number): string => (typeof value === 'number' ? localNumber(value) : value);
 

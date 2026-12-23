@@ -32,6 +32,8 @@ export interface Dispatch {
 /** What the UI needs to know about a farm the server keeps. */
 export interface OnlineFarm {
   readonly issue: ConnectionIssue | null;
+  /** A retry the server has not answered yet. */
+  readonly checking: boolean;
   /** Diamonds on their way from a KEN exchange; 0 when none is running. */
   readonly arriving: number;
   readonly exchangeOpen: boolean;

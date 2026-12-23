@@ -11,3 +11,6 @@ export const STATUS: Record<ArtLoadProgress['phase'], StringKey> = {
   'island-ui': 'loading.islandUi',
   ready: 'loading.ready',
 };
+
+/** How long "asking Ola again" stays on the button after a tap. */
+export const ASK_AGAIN_SECONDS = 3;
