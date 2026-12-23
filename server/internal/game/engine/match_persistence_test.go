@@ -175,6 +175,7 @@ type memoryActiveMatchStore struct {
 	mu         sync.Mutex
 	matches    map[string]ActiveMatchSnapshot
 	spectators map[string]map[string]spectatorEntry
+	kicked     map[string]map[string]bool
 	failSave   bool
 	failDelete bool
 	joinSeq    int64
@@ -237,6 +238,14 @@ func (s *blockingActiveMatchStore) AddSpectator(gameID, matchID, spectatorID str
 	return s.base.AddSpectator(gameID, matchID, spectatorID, viewer, limit)
 }
 
+func (s *blockingActiveMatchStore) KickSpectator(gameID, matchID, userID string) error {
+	return s.base.KickSpectator(gameID, matchID, userID)
+}
+
+func (s *blockingActiveMatchStore) SpectatorKicked(gameID, matchID, userID string) (bool, error) {
+	return s.base.SpectatorKicked(gameID, matchID, userID)
+}
+
 func (s *blockingActiveMatchStore) RemoveSpectator(gameID, matchID, userID string) error {
 	return s.base.RemoveSpectator(gameID, matchID, userID)
 }
@@ -257,6 +266,7 @@ func newMemoryActiveMatchStore() *memoryActiveMatchStore {
 	return &memoryActiveMatchStore{
 		matches:    make(map[string]ActiveMatchSnapshot),
 		spectators: make(map[string]map[string]spectatorEntry),
+		kicked:     make(map[string]map[string]bool),
 	}
 }
 
@@ -266,6 +276,9 @@ func (s *memoryActiveMatchStore) AddSpectator(gameID, matchID, spectatorID strin
 	key := activeSnapshotKey(gameID, matchID)
 	if snapshot, exists := s.matches[key]; !exists || snapshot.Status != matchStatusPlaying {
 		return 0, SpectatorMatchNotFound, nil
+	}
+	if s.kicked[key][viewer.ID] {
+		return 0, SpectatorBanned, nil
 	}
 	set := s.spectators[key]
 	if set == nil {
@@ -309,7 +322,30 @@ func (s *memoryActiveMatchStore) ClearSpectators(gameID, matchID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.spectators, activeSnapshotKey(gameID, matchID))
+	delete(s.kicked, activeSnapshotKey(gameID, matchID))
 	return nil
+}
+
+func (s *memoryActiveMatchStore) KickSpectator(gameID, matchID, userID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := activeSnapshotKey(gameID, matchID)
+	if s.kicked[key] == nil {
+		s.kicked[key] = make(map[string]bool)
+	}
+	s.kicked[key][userID] = true
+	for spectatorID, entry := range s.spectators[key] {
+		if entry.ID == userID {
+			delete(s.spectators[key], spectatorID)
+		}
+	}
+	return nil
+}
+
+func (s *memoryActiveMatchStore) SpectatorKicked(gameID, matchID, userID string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.kicked[activeSnapshotKey(gameID, matchID)][userID], nil
 }
 
 func activeSnapshotKey(gameID, matchID string) string { return gameID + ":" + matchID }

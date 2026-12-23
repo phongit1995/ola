@@ -6,7 +6,11 @@ import (
 	"unicode/utf8"
 
 	"ola-chat-server/internal/game/protocol"
+
+	"github.com/google/uuid"
 )
+
+const maxChatMessageIDLength = 64
 
 func (e *Engine) Chat(gameID, userID, matchID, text string) {
 	m := e.matchForUser(gameID, userID)
@@ -39,6 +43,7 @@ func (e *Engine) Chat(gameID, userID, matchID, text string) {
 	}
 	m.lastChatAt[senderIdx] = now
 	data := protocol.ChatMessageData{
+		ID:      uuid.NewString(),
 		MatchID: m.ID,
 		UserID:  userID,
 		Name:    m.players[senderIdx].Name,
@@ -81,6 +86,9 @@ func (e *Engine) roomChat(gameID string, sender protocol.PlayerInfo, roomID, tex
 	case watcher && !spectatorsAllowed(&room), !watcher && !room.hasMember(userID):
 		e.sendError(gameID, userID, protocol.ErrorCodeNotRoomMember, "only room members can chat")
 		return
+	case watcher && !viewerChatAllowed(&room):
+		e.sendError(gameID, userID, protocol.ErrorCodeViewerChatOff, "this room does not let viewers chat")
+		return
 	case !watcher && len(room.guestList()) == 0:
 		e.sendError(gameID, userID, protocol.ErrorCodeRoomNotFull, "another player is required to chat")
 		return
@@ -104,6 +112,7 @@ func (e *Engine) roomChat(gameID string, sender protocol.PlayerInfo, roomID, tex
 		senderName = room.guestList()[idx].Name
 	}
 	data := protocol.ChatMessageData{
+		ID:        uuid.NewString(),
 		RoomID:    room.ID,
 		UserID:    userID,
 		Name:      senderName,
@@ -123,13 +132,22 @@ func (e *Engine) roomChat(gameID string, sender protocol.PlayerInfo, roomID, tex
 }
 
 func (e *Engine) SpectatorChat(gameID string, viewer protocol.PlayerInfo, matchID, text string) {
-	players, playing := e.playingMatchPlayers(gameID, matchID)
+	table, playing := e.playingMatchTable(gameID, matchID)
 	if !playing {
 		e.sendError(gameID, viewer.ID, protocol.ErrorCodeNoMatch, "no active match")
 		return
 	}
+	players := table.players
 	if isPlayer(players, viewer.ID) {
 		e.Chat(gameID, viewer.ID, matchID, text)
+		return
+	}
+	if !table.viewerChat {
+		e.sendError(gameID, viewer.ID, protocol.ErrorCodeViewerChatOff, "this room does not let viewers chat")
+		return
+	}
+	if e.SpectatorKicked(gameID, matchID, viewer.ID) {
+		e.sendError(gameID, viewer.ID, protocol.ErrorCodeSpectateKicked, "the room owner removed you from this match")
 		return
 	}
 	text, code, message := validateChatText(text)
@@ -150,6 +168,7 @@ func (e *Engine) SpectatorChat(gameID string, viewer protocol.PlayerInfo, matchI
 	envelope := protocol.OutEnvelope{
 		Type: protocol.S2CChatMessage,
 		Data: protocol.ChatMessageData{
+			ID:        uuid.NewString(),
 			MatchID:   matchID,
 			UserID:    viewer.ID,
 			Name:      viewer.Name,
@@ -159,6 +178,30 @@ func (e *Engine) SpectatorChat(gameID string, viewer protocol.PlayerInfo, matchI
 		},
 	}
 	for _, player := range players {
+		e.toUser(gameID, player.ID, envelope)
+	}
+	e.toMatch(gameID, matchID, envelope)
+}
+
+func (e *Engine) DeleteChat(gameID, userID, matchID, messageID string) {
+	if messageID == "" || len(messageID) > maxChatMessageIDLength {
+		e.sendError(gameID, userID, protocol.ErrorCodeInvalidChatMessage, "chat message id is invalid")
+		return
+	}
+	table, playing := e.playingMatchTable(gameID, matchID)
+	if !playing {
+		e.sendError(gameID, userID, protocol.ErrorCodeNoMatch, "no active match")
+		return
+	}
+	if table.ownerID == "" || table.ownerID != userID {
+		e.sendError(gameID, userID, protocol.ErrorCodeNotRoomOwner, "only the room owner can delete messages")
+		return
+	}
+	envelope := protocol.OutEnvelope{
+		Type: protocol.S2CChatDeleted,
+		Data: protocol.ChatDeletedData{MatchID: matchID, MessageID: messageID},
+	}
+	for _, player := range table.players {
 		e.toUser(gameID, player.ID, envelope)
 	}
 	e.toMatch(gameID, matchID, envelope)

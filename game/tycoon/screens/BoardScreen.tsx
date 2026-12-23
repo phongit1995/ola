@@ -16,6 +16,7 @@ import { WinProgress } from '../components/WinProgress';
 import { PlayerPods } from '../components/PlayerPods';
 import { TileSheet } from '../components/TileSheet';
 import { LogSheet } from '../components/LogSheet';
+import { ViewersSheet } from '../components/ViewersSheet';
 import { awayOpponents, awayText } from '../helpers/awaySeats';
 import { attachParticles } from '../fx/particles';
 import { MAX_ROUNDS, TIME_LIMIT_MS } from '../logic/constants';
@@ -134,7 +135,7 @@ function useCloseOnOutsidePress(onClose: () => void): void {
 
 function BoardMenu({ onClose }: { onClose: () => void }) {
   useCloseOnOutsidePress(onClose);
-  const { speed, spectating, practice, matchBet, spectators, setSpeed, setRulesOpen, exitMatch, forfeitMatch } = useTycoon(
+  const { speed, spectating, practice, matchBet, spectators, setSpeed, setRulesOpen, exitMatch, forfeitMatch, openSheet } = useTycoon(
     useShallow((s) => ({
       speed: s.speed,
       spectating: s.spectating,
@@ -145,6 +146,7 @@ function BoardMenu({ onClose }: { onClose: () => void }) {
       setRulesOpen: s.setRulesOpen,
       exitMatch: s.exitMatch,
       forfeitMatch: s.forfeitMatch,
+      openSheet: s.openSheet,
     })),
   );
   return (
@@ -160,14 +162,20 @@ function BoardMenu({ onClose }: { onClose: () => void }) {
               'Giao lưu'
             )}
           </span>
-          {spectators > 0 ? (
-            <span className="ty-popover-info-item">
-              <TyIcon name="eye" size={14} />
-              {spectators} người đang xem
-            </span>
-          ) : null}
         </p>
       )}
+      {!practice && spectators > 0 ? (
+        <button
+          type="button"
+          role="menuitem"
+          onClick={() => {
+            onClose();
+            openSheet({ kind: 'viewers' });
+          }}
+        >
+          <TyIcon name="eye" size={16} /> {spectators} người đang xem
+        </button>
+      ) : null}
       <div className="ty-popover-row">
         <span>Tốc độ</span>
         <span className="ui-segmented" role="radiogroup" aria-label="Tốc độ hiệu ứng">
@@ -289,6 +297,7 @@ export function BoardScreen() {
       replaying: s.replaying,
       practice: s.practice,
       spectating: s.spectating,
+      viewerChat: s.viewerChat,
       chatUnread: s.chatUnread,
       toggleSound: s.toggleSound,
       openSheet: s.openSheet,
@@ -366,7 +375,7 @@ export function BoardScreen() {
             <span className="ty-s6-foot-label">Diễn biến</span>
           </UiButton>
           {state.practice || state.spectating ? null : <SelfMicButton userId={state.selfId} />}
-          {state.practice || state.spectating || state.result ? null : (
+          {state.practice || state.result || (state.spectating && !state.viewerChat) ? null : (
             <UiIconButton
               icon="chat"
               label={state.chatUnread ? 'Trò chuyện, có tin mới' : 'Trò chuyện'}
@@ -386,6 +395,7 @@ export function BoardScreen() {
       {browsable && state.sheet?.kind === 'assets' ? <AssetsSheet seat={state.sheet.seat} /> : null}
       {browsable && state.sheet?.kind === 'log' ? <LogSheet /> : null}
       {!state.result && state.sheet?.kind === 'chat' ? <ChatSheet /> : null}
+      {!state.result && state.sheet?.kind === 'viewers' ? <ViewersSheet /> : null}
       <ReactionBubbles />
       {!state.result ? <BuyModal /> : null}
       {!state.result ? <JailModal /> : null}

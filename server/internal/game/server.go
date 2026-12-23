@@ -242,10 +242,20 @@ func (s *Server) spectateJoin(client *socket.Socket, data *SocketData, matchID s
 	previous := s.spectating[client.Id()]
 	s.connMu.Unlock()
 
+	if s.engine.SpectatorKicked(data.GameID, matchID, data.UserID) {
+		s.dropKickedSpectator(client, data, matchID, previous)
+		client.Emit(messageEvent, protocol.OutEnvelope{
+			Type: protocol.S2CError,
+			Data: protocol.ErrorData{Code: protocol.ErrorCodeSpectateKicked, Message: "the room owner removed you from this match"},
+		})
+		return
+	}
 	client.Join(socket.Room(matchRoom(data.GameID, matchID)))
 	if !s.engine.SpectateJoin(data.GameID, s.socketPlayer(data), matchID, string(client.Id()), socketDeliver(client)) {
 		if previous != matchID {
 			client.Leave(socket.Room(matchRoom(data.GameID, matchID)))
+		} else if s.engine.SpectatorKicked(data.GameID, matchID, data.UserID) {
+			s.dropKickedSpectator(client, data, matchID, previous)
 		}
 		return
 	}
@@ -256,6 +266,16 @@ func (s *Server) spectateJoin(client *socket.Socket, data *SocketData, matchID s
 		client.Leave(socket.Room(matchRoom(data.GameID, previous)))
 		s.engine.SpectateLeave(data.GameID, previous, string(client.Id()), nil)
 	}
+}
+
+func (s *Server) dropKickedSpectator(client *socket.Socket, data *SocketData, matchID, previous string) {
+	if previous != matchID {
+		return
+	}
+	s.connMu.Lock()
+	delete(s.spectating, client.Id())
+	s.connMu.Unlock()
+	client.Leave(socket.Room(matchRoom(data.GameID, matchID)))
 }
 
 func (s *Server) spectateLeave(client *socket.Socket, data *SocketData, matchID string, notify bool) {
@@ -350,6 +370,12 @@ func (s *Server) handleMessage(client *socket.Socket, data *SocketData, raw any)
 			return
 		}
 		s.chat(client, data, d)
+	case protocol.C2SChatDelete:
+		var d protocol.ChatDeleteData
+		if err := json.Unmarshal(env.Data, &d); err != nil {
+			return
+		}
+		s.engine.DeleteChat(data.GameID, data.UserID, d.MatchID, d.MessageID)
 	case protocol.C2SReactionSend:
 		var d protocol.ReactionSendData
 		if err := json.Unmarshal(env.Data, &d); err != nil {
@@ -373,6 +399,7 @@ func (s *Server) handleMessage(client *socket.Socket, data *SocketData, raw any)
 		}
 		s.engine.CreateRoomWithOptions(data.GameID, s.socketPlayer(data), d.Bet, d.Password, d.MaxPlayers, engine.RoomOptions{
 			AllowSpectators: d.AllowSpectators,
+			ViewerChat:      d.ViewerChat,
 			Voice:           d.Voice,
 		})
 	case protocol.C2SRoomJoin:
@@ -441,6 +468,14 @@ func (s *Server) handleMessage(client *socket.Socket, data *SocketData, raw any)
 			}
 		}
 		s.spectateLeave(client, data, d.MatchID, true)
+	case protocol.C2SSpectateKick:
+		var d protocol.SpectateKickData
+		if err := json.Unmarshal(env.Data, &d); err != nil {
+			return
+		}
+		if s.engine.SpectateKick(data.GameID, data.UserID, d.MatchID, d.UserID) {
+			s.io.In(socket.Room(userRoom(data.GameID, d.UserID))).SocketsLeave(socket.Room(matchRoom(data.GameID, d.MatchID)))
+		}
 	case protocol.C2SRoomWatch:
 		var d protocol.RoomActionData
 		if err := json.Unmarshal(env.Data, &d); err != nil {

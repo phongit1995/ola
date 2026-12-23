@@ -477,6 +477,11 @@ describe('useTycoon online session', () => {
     expect(chatAttention()).toHaveLength(0);
     emit('onChat', { matchId: currentMatch, userId: 'p2', name: 'test2', text: 'chào', sentAt: 2 });
     expect(chatAttention()).toHaveLength(1);
+    useTycoon.getState().closeSheet();
+    emit('onChat', { matchId: currentMatch, userId: 'w1', name: 'khachxem', text: 'hay quá', sentAt: 3, spectator: true });
+    expect(chatAttention()).toHaveLength(1);
+    expect(useTycoon.getState().chatUnread).toBe(true);
+    expect(useTycoon.getState().matchChat.at(-1)?.spectator).toBe(true);
   });
 
   it('keeps the board and result when ROOM_SYNC follows a MATCH_OVER on reconnect', async () => {
@@ -581,5 +586,119 @@ describe('useTycoon spectating', () => {
     emit('onMatchOver', { matchId: currentMatch, reason: 'win', state: view(over, -1), rankings: [{ userId: 'p3', place: 1 }, { userId: 'me', place: 2 }, { userId: 'p2', place: 3 }] } satisfies MatchOverData<TycoonView>);
     await vi.waitFor(() => expect(useTycoon.getState().result).not.toBeNull());
     expect(useTycoon.getState().result).toMatchObject({ spectator: true, myPlace: 0 });
+  });
+
+  it('lets a viewer chat only while the table allows it', async () => {
+    await connect();
+    useTycoon.getState().watchMatch(currentMatch);
+    const watchers = players.filter((p) => p.id !== 'me');
+    emit('onSpectateJoined', { matchId: currentMatch, gameId: 'tycoon', players: watchers, state: view(startOn(0), -1), turn: 0, deadline: 0, spectators: 1, viewerChat: true } satisfies SpectateJoinedData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().replaying).toBe(false));
+    expect(useTycoon.getState().viewerChat).toBe(true);
+
+    useTycoon.getState().sendMatchChat('  hay quá  ');
+    expect(calls('sendChat')).toEqual([[currentMatch, 'hay quá']]);
+    useTycoon.getState().sendReaction('like');
+    expect(calls('sendReaction')).toEqual([]);
+
+    emit('onChat', { matchId: currentMatch, userId: 'me', name: 'test5', text: 'hay quá', sentAt: 1, spectator: true });
+    expect(useTycoon.getState().chatUnread).toBe(false);
+    emit('onChat', { matchId: currentMatch, userId: 'p2', name: 'test2', text: 'chào', sentAt: 2 });
+    expect(useTycoon.getState().chatUnread).toBe(true);
+    expect(useTycoon.getState().matchChat).toHaveLength(2);
+    expect(bridgeCalls.filter(([key, args]) => key === 'attention' && (args[0] as { reason: string }).reason === ARCADE_ATTENTION_REASON.NewChat)).toHaveLength(0);
+
+    useTycoon.getState().openSheet({ kind: 'chat' });
+    emit('onError', { code: 'VIEWER_CHAT_OFF', message: 'this room does not let viewers chat' });
+    expect(useTycoon.getState().viewerChat).toBe(false);
+    expect(useTycoon.getState().sheet).toBeNull();
+    useTycoon.getState().sendMatchChat('nữa');
+    expect(calls('sendChat')).toHaveLength(1);
+  });
+
+  it('keeps a viewer silent when the table did not turn viewer chat on', async () => {
+    await connect();
+    useTycoon.getState().watchMatch(currentMatch);
+    emit('onSpectateJoined', { matchId: currentMatch, gameId: 'tycoon', players, state: view(startOn(0), -1), turn: 0, deadline: 0, spectators: 1 } satisfies SpectateJoinedData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().replaying).toBe(false));
+    expect(useTycoon.getState().viewerChat).toBe(false);
+    useTycoon.getState().sendMatchChat('alo');
+    expect(calls('sendChat')).toEqual([]);
+  });
+
+  it('lets only the table owner delete chat and remove viewers', async () => {
+    await connect();
+    emit('onMatchFound', { matchId: currentMatch, gameId: 'tycoon', players, you: 0, state: view(startOn(1), 0), turn: 1, deadline: Date.now() + 30_000, roomOwnerId: 'me' } satisfies MatchFoundData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().replaying).toBe(false));
+    emit('onSpectators', { matchId: currentMatch, spectators: [{ id: 'w1', name: 'khachxem' }] });
+    expect(useTycoon.getState().viewerList).toEqual([{ id: 'w1', name: 'khachxem' }]);
+
+    emit('onChat', { id: 'c1', matchId: currentMatch, userId: 'w1', name: 'khachxem', text: 'spam', sentAt: 1, spectator: true });
+    emit('onChat', { id: 'c2', matchId: currentMatch, userId: 'p2', name: 'test2', text: 'chào', sentAt: 2 });
+    useTycoon.getState().deleteMatchChat('c1');
+    expect(calls('deleteChat')).toEqual([[currentMatch, 'c1']]);
+    emit('onChatDeleted', { matchId: 'other', messageId: 'c2' });
+    expect(useTycoon.getState().matchChat).toHaveLength(2);
+    emit('onChatDeleted', { matchId: currentMatch, messageId: 'c1' });
+    expect(useTycoon.getState().matchChat.map((msg) => msg.id)).toEqual(['c2']);
+
+    useTycoon.getState().kickViewer('w1', 'khachxem');
+    expect(calls('kickSpectator')).toEqual([]);
+    const notice = useTycoon.getState().notice;
+    expect(notice).toMatchObject({ kind: 'confirm', okLabel: 'Mời ra' });
+    notice?.onOk?.();
+    expect(calls('kickSpectator')).toEqual([[currentMatch, 'w1']]);
+
+    useTycoon.getState().openSheet({ kind: 'viewers' });
+    emit('onSpectators', { matchId: currentMatch, spectators: [] });
+    expect(useTycoon.getState().viewerList).toEqual([]);
+    expect(useTycoon.getState().sheet).toBeNull();
+  });
+
+  it('keeps guests and viewers from moderating the table', async () => {
+    await connect();
+    emit('onMatchFound', { matchId: currentMatch, gameId: 'tycoon', players, you: 0, state: view(startOn(1), 0), turn: 1, deadline: Date.now() + 30_000, roomOwnerId: 'p2' } satisfies MatchFoundData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().replaying).toBe(false));
+    useTycoon.getState().deleteMatchChat('c1');
+    useTycoon.getState().kickViewer('w1', 'khachxem');
+    expect(calls('deleteChat')).toEqual([]);
+    expect(useTycoon.getState().notice).toBeNull();
+  });
+
+  it('sends a kicked viewer back to the table list with a notice', async () => {
+    await connect();
+    useTycoon.getState().watchMatch(currentMatch);
+    emit('onSpectateJoined', { matchId: currentMatch, gameId: 'tycoon', players, state: view(startOn(0), -1), turn: 0, deadline: 0, spectators: 1, viewerChat: true, roomOwnerId: 'p2' } satisfies SpectateJoinedData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().replaying).toBe(false));
+    useTycoon.getState().deleteMatchChat('c1');
+    expect(calls('deleteChat')).toEqual([]);
+
+    emit('onSpectateLeft', { matchId: currentMatch, reason: 'kicked' });
+    const s = useTycoon.getState();
+    expect(s.spectating).toBe(false);
+    expect(s.boardMode).toBe('idle');
+    expect(s.roomsOpen).toBe(true);
+    expect(s.notice).toMatchObject({ title: 'Đã bị mời ra' });
+  });
+
+  it('leaves the board when a rejoin is refused because the viewer was kicked', async () => {
+    await connect();
+    useTycoon.getState().watchMatch(currentMatch);
+    emit('onSpectateJoined', { matchId: currentMatch, gameId: 'tycoon', players, state: view(startOn(0), -1), turn: 0, deadline: 0, spectators: 1, viewerChat: true, roomOwnerId: 'p2' } satisfies SpectateJoinedData<TycoonView>);
+    await vi.waitFor(() => expect(useTycoon.getState().replaying).toBe(false));
+
+    emit('onError', { code: 'SPECTATE_KICKED', message: 'the room owner removed you from this match' });
+    const s = useTycoon.getState();
+    expect(s.spectating).toBe(false);
+    expect(s.boardMode).toBe('idle');
+    expect(s.roomsOpen).toBe(true);
+    expect(s.notice).toMatchObject({ title: 'Đã bị mời ra' });
+  });
+
+  it('forgets the viewer chat permission when a played match starts', async () => {
+    await connect();
+    useTycoon.setState({ viewerChat: true });
+    await startMatch(startOn(1));
+    expect(useTycoon.getState().viewerChat).toBe(false);
   });
 });

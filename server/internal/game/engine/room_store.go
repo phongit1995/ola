@@ -43,6 +43,7 @@ type Room struct {
 	Bet             int         `json:"bet"`
 	Password        string      `json:"password"`
 	AllowSpectators *bool       `json:"allowSpectators,omitempty"`
+	ViewerChat      *bool       `json:"viewerChat,omitempty"`
 	VoiceEnabled    bool        `json:"voiceEnabled,omitempty"`
 	LastWinnerID    string      `json:"lastWinnerId,omitempty"`
 	SeatOrder       []string    `json:"seatOrder,omitempty"`

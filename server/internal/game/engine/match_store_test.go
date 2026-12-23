@@ -280,3 +280,50 @@ func TestMatchStoreSpectatorsKeepViewerInfo(t *testing.T) {
 		t.Fatal("viewers hash remains after the match is deleted")
 	}
 }
+
+func TestMatchStoreKickedSpectatorLosesEverySeatAndCannotReturn(t *testing.T) {
+	store, server, _ := newRedisMatchStoreTest(t)
+	if err := store.Save(redisStoreSnapshot("tycoon", "match-1")); err != nil {
+		t.Fatalf("save snapshot: %v", err)
+	}
+	lan := protocol.PlayerInfo{ID: "lan", Name: "lan"}
+	minh := protocol.PlayerInfo{ID: "minh", Name: "minh"}
+	for socketID, viewer := range map[string]protocol.PlayerInfo{"sock-1": lan, "sock-2": minh, "sock-3": lan} {
+		if _, status, err := store.AddSpectator("tycoon", "match-1", socketID, viewer, 5); err != nil || status != SpectatorAdded {
+			t.Fatalf("add %s: status=%v err=%v", socketID, status, err)
+		}
+	}
+	if kicked, err := store.SpectatorKicked("tycoon", "match-1", "lan"); err != nil || kicked {
+		t.Fatalf("nobody is kicked yet, got %v %v", kicked, err)
+	}
+
+	if err := store.KickSpectator("tycoon", "match-1", "lan"); err != nil {
+		t.Fatalf("kick: %v", err)
+	}
+	list, err := store.Spectators("tycoon", "match-1")
+	if err != nil || len(list) != 1 || list[0].ID != "minh" {
+		t.Fatalf("only minh should remain, got %+v %v", list, err)
+	}
+	if kicked, err := store.SpectatorKicked("tycoon", "match-1", "lan"); err != nil || !kicked {
+		t.Fatalf("lan should be marked kicked, got %v %v", kicked, err)
+	}
+	if kicked, _ := store.SpectatorKicked("tycoon", "match-1", "minh"); kicked {
+		t.Fatal("minh was not kicked")
+	}
+	if _, status, err := store.AddSpectator("tycoon", "match-1", "sock-9", lan, 5); err != nil || status != SpectatorBanned {
+		t.Fatalf("a kicked viewer must not return, got %v %v", status, err)
+	}
+	if _, status, _ := store.AddSpectator("tycoon", "match-1", "sock-2", minh, 5); status != SpectatorAdded {
+		t.Fatalf("other viewers keep their seat, got %v", status)
+	}
+	if ttl := server.TTL("GAME:tycoon:MATCH:match-1:VIEWER_BANS"); ttl != activeMatchTTL {
+		t.Fatalf("ban list should expire with the match, got %s", ttl)
+	}
+
+	if err := store.ClearSpectators("tycoon", "match-1"); err != nil {
+		t.Fatalf("clear: %v", err)
+	}
+	if server.Exists("GAME:tycoon:MATCH:match-1:VIEWER_BANS") {
+		t.Fatal("ban list must go away with the spectators")
+	}
+}

@@ -55,6 +55,9 @@ const ERROR_TEXT: Record<string, string> = {
   REACTION_RATE_LIMITED: 'Bạn thả cảm xúc quá nhanh',
   CHAT_TOO_LONG: 'Tin nhắn tối đa 120 ký tự',
   INVALID_CHAT: 'Tin nhắn không hợp lệ',
+  VIEWER_CHAT_OFF: 'Bàn này không cho người xem trò chuyện',
+  SPECTATE_KICKED: 'Chủ bàn đã mời bạn ra khỏi ván này',
+  SPECTATOR_NOT_FOUND: 'Người này không còn xem nữa',
   USER_INFO_FAILED: 'Không tải được thông tin người chơi',
   MATCH_NOT_FOUND: 'Ván đã kết thúc',
 };

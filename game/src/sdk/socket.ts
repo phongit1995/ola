@@ -7,6 +7,7 @@ import {
 import {
   C2S,
   S2C,
+  type ChatDeletedData,
   type ChatMessageData,
   type Envelope,
   type ErrorData,
@@ -47,9 +48,10 @@ export interface GameSession<TState = unknown, TMove = unknown> {
   sendMove(matchId: string, move: TMove): void;
   sendChat(matchId: string, text: string): void;
   sendRoomChat(roomId: string, text: string): void;
+  deleteChat(matchId: string, messageId: string): void;
   sendReaction(matchId: string, type: GameReactionType): void;
   forfeit(matchId: string, leaveAfter?: boolean): void;
-  createRoom(bet: number, password?: string, maxPlayers?: number, allowSpectators?: boolean, voice?: boolean): void;
+  createRoom(bet: number, password?: string, maxPlayers?: number, allowSpectators?: boolean, voice?: boolean, viewerChat?: boolean): void;
   joinRoom(roomId: string, password?: string): void;
   leaveRoom(roomId?: string): void;
   kickRoomMember(roomId: string, userId: string): void;
@@ -62,6 +64,7 @@ export interface GameSession<TState = unknown, TMove = unknown> {
   spectateList(): void;
   spectateJoin(matchId: string): void;
   spectateLeave(matchId?: string): void;
+  kickSpectator(matchId: string, userId: string): void;
   roomWatch(roomId: string): void;
   roomUnwatch(): void;
   requestVoiceToken(request: VoiceTokenRequest): void;
@@ -78,6 +81,7 @@ export interface GameSession<TState = unknown, TMove = unknown> {
   onMatchFound(handler: (data: MatchFoundData<TState>) => void): () => void;
   onState(handler: (data: StateData<TState, TMove>) => void): () => void;
   onChat(handler: (data: ChatMessageData) => void): () => void;
+  onChatDeleted(handler: (data: ChatDeletedData) => void): () => void;
   onReaction(handler: (data: ReactionData) => void): () => void;
   onMatchOver(handler: (data: MatchOverData<TState>) => void): () => void;
   onError(handler: (data: ErrorData) => void): () => void;
@@ -153,14 +157,16 @@ export async function joinGame<TState = unknown, TMove = unknown>(gameId: string
     sendMove: (matchId, move) => send(C2S.Move, { matchId, move }),
     sendChat: (matchId, text) => send(C2S.ChatSend, { matchId, text }),
     sendRoomChat: (roomId, text) => send(C2S.ChatSend, { roomId, text }),
+    deleteChat: (matchId, messageId) => send(C2S.ChatDelete, { matchId, messageId }),
     sendReaction: (matchId, type) => send(C2S.ReactionSend, { matchId, type }),
     forfeit: (matchId, leaveAfter = false) => send(C2S.Forfeit, { matchId, leaveAfter }),
-    createRoom: (bet, password, maxPlayers, allowSpectators, voice) =>
+    createRoom: (bet, password, maxPlayers, allowSpectators, voice, viewerChat) =>
       send(C2S.RoomCreate, {
         bet,
         password,
         ...(maxPlayers ? { maxPlayers } : {}),
         ...(allowSpectators === undefined ? {} : { allowSpectators }),
+        ...(viewerChat === undefined ? {} : { viewerChat }),
         ...(voice ? { voice } : {}),
       }),
     joinRoom: (roomId, password) => send(C2S.RoomJoin, { roomId, password }),
@@ -175,6 +181,7 @@ export async function joinGame<TState = unknown, TMove = unknown>(gameId: string
     spectateList: () => send(C2S.SpectateList),
     spectateJoin: (matchId) => send(C2S.SpectateJoin, { matchId }),
     spectateLeave: (matchId) => send(C2S.SpectateLeave, matchId ? { matchId } : undefined),
+    kickSpectator: (matchId, userId) => send(C2S.SpectateKick, { matchId, userId }),
     roomWatch: (roomId) => send(C2S.RoomWatch, { roomId }),
     roomUnwatch: () => send(C2S.RoomUnwatch),
     requestVoiceToken: (request) => send(C2S.VoiceToken, request),
@@ -191,6 +198,7 @@ export async function joinGame<TState = unknown, TMove = unknown>(gameId: string
     onMatchFound: (handler) => on(S2C.MatchFound, handler as Handler),
     onState: (handler) => on(S2C.State, handler as Handler),
     onChat: (handler) => on(S2C.ChatMessage, handler as Handler),
+    onChatDeleted: (handler) => on(S2C.ChatDeleted, handler as Handler),
     onReaction: (handler) => on(S2C.Reaction, handler as Handler),
     onMatchOver: (handler) => on(S2C.MatchOver, handler as Handler),
     onError: (handler) => on(S2C.Error, handler as Handler),

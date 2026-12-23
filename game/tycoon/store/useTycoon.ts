@@ -27,7 +27,7 @@ import { hold, setTempo, sleep } from '../fx/runtime';
 type TycoonSession = GameSession<TycoonView, Move>;
 
 export type BoardMode = 'idle' | 'playing';
-export type Sheet = { kind: 'tile'; idx: number } | { kind: 'assets'; seat: number } | { kind: 'log' } | { kind: 'chat' } | null;
+export type Sheet = { kind: 'tile'; idx: number } | { kind: 'assets'; seat: number } | { kind: 'log' } | { kind: 'chat' } | { kind: 'viewers' } | null;
 
 export interface SeatInfo {
   id: string;
@@ -108,7 +108,7 @@ export interface RankRow {
   kenDelta?: number;
 }
 
-type MatchEntry = Pick<MatchFoundData<TycoonView>, 'matchId' | 'state' | 'deadline' | 'you' | 'resumed' | 'bet'>;
+type MatchEntry = Pick<MatchFoundData<TycoonView>, 'matchId' | 'state' | 'deadline' | 'you' | 'resumed' | 'bet' | 'roomOwnerId'>;
 
 export interface MatchResultState {
   matchId: string;
@@ -157,6 +157,9 @@ interface TycoonState {
   selfDisconnected: boolean;
   spectating: boolean;
   spectators: number;
+  viewerList: PlayerInfo[];
+  matchOwnerId: string;
+  viewerChat: boolean;
   soundOn: boolean;
   speed: 1 | 2;
   rulesOpen: boolean;
@@ -220,6 +223,8 @@ interface TycoonState {
   kickMember(userId: string): void;
   sendRoomChat(text: string): void;
   sendMatchChat(text: string): void;
+  deleteMatchChat(messageId: string): void;
+  kickViewer(userId: string, name: string): void;
   sendReaction(type: GameReactionType): void;
   toggleSound(): void;
   setSpeed(speed: 1 | 2): void;
@@ -421,6 +426,8 @@ export const useTycoon = create<TycoonState>((set, get) => {
   const matchSession = (): TycoonSession | null => refs.practice ?? refs.session;
 
   const matchEnded = (): boolean => Boolean(get().matchId) && refs.handledMatches.includes(`over:${get().matchId}`);
+
+  const selfUserId = (): string | undefined => (get().spectating ? get().profile?.id : get().players[get().you]?.id);
 
   const iQuit = (): boolean => {
     const me = get().view?.players[get().you];
@@ -1062,6 +1069,9 @@ export const useTycoon = create<TycoonState>((set, get) => {
       sheet: null,
       spectating,
       spectators: spectating ? get().spectators : 0,
+      viewerList: sameMatch ? get().viewerList : [],
+      matchOwnerId: data.roomOwnerId ?? '',
+      viewerChat: spectating && get().viewerChat,
       matchBet: data.bet ?? 0,
       betFloat: 0,
       ...(sameMatch ? {} : { matchChat: [], chatUnread: false, reactionFx: null }),
@@ -1090,6 +1100,13 @@ export const useTycoon = create<TycoonState>((set, get) => {
     });
   };
 
+  const leaveKickedMatch = () => {
+    resetBoard();
+    set({ roomsOpen: true });
+    get().showNotice({ kind: 'notice', tone: 'warning', title: 'Đã bị mời ra', body: 'Chủ bàn đã mời bạn ra khỏi ván này.', okLabel: 'Đã hiểu' });
+    refs.session?.listRooms();
+  };
+
   const handleError = (data: ErrorData) => {
     refs.pendingMoves = [];
     refs.batchLevels = new Map();
@@ -1101,6 +1118,11 @@ export const useTycoon = create<TycoonState>((set, get) => {
       get().showToast('Ván đã kết thúc');
       return;
     }
+    if (s.spectating && !s.result && data.code === GAME_ERROR_CODE.SpectateKicked) {
+      leaveKickedMatch();
+      return;
+    }
+    if (s.spectating && data.code === GAME_ERROR_CODE.ViewerChatOff) set({ viewerChat: false, ...(s.sheet?.kind === 'chat' ? { sheet: null } : {}) });
     if (s.boardMode === 'playing' || s.room) get().showToast(errorText(data.code, data.message));
   };
 
@@ -1177,6 +1199,9 @@ export const useTycoon = create<TycoonState>((set, get) => {
       selfDisconnected: false,
       spectating: false,
       spectators: 0,
+      viewerList: [],
+      matchOwnerId: '',
+      viewerChat: false,
       matchChat: [],
       chatUnread: false,
       reactionFx: null,
@@ -1240,9 +1265,13 @@ export const useTycoon = create<TycoonState>((set, get) => {
       session.onChat((data) => {
         if (data.roomId && data.roomId === get().room?.roomId) set((s) => ({ roomChat: [...s.roomChat.slice(-49), data] }));
         if (data.matchId && data.matchId === get().matchId && !get().practice) {
-          set((s) => ({ matchChat: [...s.matchChat.slice(-49), data], chatUnread: s.chatUnread || (s.sheet?.kind !== 'chat' && data.userId !== s.players[s.you]?.id) }));
-          if (!get().spectating && data.userId !== get().players[get().you]?.id) bridge.attention({ reason: ARCADE_ATTENTION_REASON.NewChat });
+          const mine = data.userId === selfUserId();
+          set((s) => ({ matchChat: [...s.matchChat.slice(-49), data], chatUnread: s.chatUnread || (s.sheet?.kind !== 'chat' && !mine) }));
+          if (!get().spectating && !mine && !data.spectator) bridge.attention({ reason: ARCADE_ATTENTION_REASON.NewChat });
         }
+      }),
+      session.onChatDeleted((data) => {
+        if (data.matchId === get().matchId) set((s) => ({ matchChat: s.matchChat.filter((msg) => msg.id !== data.messageId) }));
       }),
       session.onReaction((data) => {
         const s = get();
@@ -1282,15 +1311,21 @@ export const useTycoon = create<TycoonState>((set, get) => {
           session.spectateLeave(data.matchId);
           return;
         }
-        set({ spectators: data.spectators, room: null, roomChat: [] });
-        handleMatchFound({ matchId: data.matchId, state: data.state, deadline: data.deadline, you: -1, resumed: true, bet: data.bet }, onlineSeats(data.players), true);
+        set({ spectators: data.spectators, viewerChat: data.viewerChat === true, room: null, roomChat: [] });
+        handleMatchFound({ matchId: data.matchId, state: data.state, deadline: data.deadline, you: -1, resumed: true, bet: data.bet, roomOwnerId: data.roomOwnerId }, onlineSeats(data.players), true);
       }),
       session.onSpectators((data) => {
-        if (data.matchId === get().matchId) set({ spectators: data.spectators.length });
+        if (data.matchId !== get().matchId) return;
+        const viewersOpen = get().sheet?.kind === 'viewers';
+        set({ spectators: data.spectators.length, viewerList: data.spectators, ...(viewersOpen && data.spectators.length === 0 ? { sheet: null } : {}) });
       }),
       session.onSpectateLeft((data) => {
         const s = get();
         if (!s.spectating || data.matchId !== s.matchId || s.result || data.reason === SPECTATE_LEFT_REASON.MatchOver) return;
+        if (data.reason === SPECTATE_LEFT_REASON.Kicked) {
+          leaveKickedMatch();
+          return;
+        }
         resetBoard();
         set({ roomsOpen: true });
         get().showToast(SPECTATE_ENDED_TEXT);
@@ -1326,6 +1361,9 @@ export const useTycoon = create<TycoonState>((set, get) => {
     selfDisconnected: false,
     spectating: false,
     spectators: 0,
+    viewerList: [],
+    matchOwnerId: '',
+    viewerChat: false,
     matchChat: [],
     chatUnread: false,
     reactionFx: null,
@@ -1559,8 +1597,29 @@ export const useTycoon = create<TycoonState>((set, get) => {
 
     sendMatchChat(text: string) {
       const trimmed = text.trim();
-      const { matchId, practice, spectating } = get();
-      if (trimmed && matchId && !practice && !spectating) refs.session?.sendChat(matchId, trimmed);
+      const { matchId, practice, spectating, viewerChat } = get();
+      if (trimmed && matchId && !practice && (!spectating || viewerChat)) refs.session?.sendChat(matchId, trimmed);
+    },
+
+    deleteMatchChat(messageId: string) {
+      const s = get();
+      if (messageId && s.matchId && !s.practice && !s.spectating && s.matchOwnerId === selfUserId()) refs.session?.deleteChat(s.matchId, messageId);
+    },
+
+    kickViewer(userId: string, name: string) {
+      const s = get();
+      if (!userId || !s.matchId || s.practice || s.spectating || s.result || s.matchOwnerId !== selfUserId()) return;
+      const matchId = s.matchId;
+      get().showNotice({
+        kind: 'confirm',
+        tone: 'danger',
+        title: 'Mời người xem ra',
+        body: `@${name} sẽ không xem tiếp được ván này.`,
+        okLabel: 'Mời ra',
+        onOk: () => {
+          if (get().matchId === matchId && !get().result) refs.session?.kickSpectator(matchId, userId);
+        },
+      });
     },
 
     sendReaction(type: GameReactionType) {

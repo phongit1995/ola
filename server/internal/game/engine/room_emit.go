@@ -107,6 +107,7 @@ func roomStateData(room Room, youID, matchID string) protocol.RoomStateData {
 		RoomID: room.ID, OwnerID: room.OwnerID, YouID: youID, Bet: room.Bet,
 		Locked: room.Password != "", MaxPlayers: room.capacity(), Members: members, AfterMatchID: matchID,
 		AllowSpectators: cloneBool(room.AllowSpectators),
+		ViewerChat:      cloneBool(room.ViewerChat),
 		Voice:           room.VoiceEnabled,
 	}
 }

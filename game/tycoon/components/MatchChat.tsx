@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { GAME_REACTION_TYPE, type GameReactionType } from '../../src/sdk';
+import { GAME_REACTION_TYPE, type ChatMessageData, type GameReactionType } from '../../src/sdk';
 import likeUrl from '../../caro/assets/reactions/like.webp';
 import loveUrl from '../../caro/assets/reactions/love.webp';
 import hahaUrl from '../../caro/assets/reactions/haha.webp';
 import wowUrl from '../../caro/assets/reactions/wow.webp';
 import sadUrl from '../../caro/assets/reactions/sad.webp';
 import angryUrl from '../../caro/assets/reactions/angry.webp';
-import { chatAuthor } from '../helpers/chat';
+import { CHAT_TOOL_ICONS, VIEWER_CHAT_PLACEHOLDER, chatAuthor } from '../helpers/chat';
 import { seatColor, seatTextColor } from '../helpers/player';
 import { useTycoon } from '../store/useTycoon';
 import { BottomSheet } from './BottomSheet';
-import { ChatInput, ChatLog } from './ChatLog';
+import { ChatInput, ChatLog, type ChatAction } from './ChatLog';
 
 const BUBBLE_MS = 2200;
 
@@ -27,12 +27,31 @@ export const REACTIONS: ReadonlyArray<{ type: GameReactionType; label: string; s
 const REACTION_SRC = new Map(REACTIONS.map((item) => [item.type, item.src]));
 
 export function ChatSheet() {
-  const { matchChat, players, you, readyAt, closeSheet, sendMatchChat, sendReaction } = useTycoon(
-    useShallow((s) => ({ matchChat: s.matchChat, players: s.players, you: s.you, readyAt: s.reactionReadyAt, closeSheet: s.closeSheet, sendMatchChat: s.sendMatchChat, sendReaction: s.sendReaction })),
+  const { matchChat, players, meId, spectating, owner, viewerList, readyAt, closeSheet, sendMatchChat, sendReaction, deleteMatchChat, kickViewer } = useTycoon(
+    useShallow((s) => ({
+      matchChat: s.matchChat,
+      players: s.players,
+      meId: s.spectating ? s.profile?.id : s.players[s.you]?.id,
+      spectating: s.spectating,
+      owner: !s.spectating && Boolean(s.matchOwnerId) && s.matchOwnerId === s.players[s.you]?.id,
+      viewerList: s.viewerList,
+      readyAt: s.reactionReadyAt,
+      closeSheet: s.closeSheet,
+      sendMatchChat: s.sendMatchChat,
+      sendReaction: s.sendReaction,
+      deleteMatchChat: s.deleteMatchChat,
+      kickViewer: s.kickViewer,
+    })),
   );
+  const actionsFor = (msg: ChatMessageData): ChatAction[] => {
+    const messageId = msg.id;
+    if (!owner || !messageId || !msg.spectator) return [];
+    const remove: ChatAction = { icon: CHAT_TOOL_ICONS.delete, label: 'Xoá tin', onPick: () => deleteMatchChat(messageId) };
+    if (!viewerList.some((viewer) => viewer.id === msg.userId)) return [remove];
+    return [{ icon: CHAT_TOOL_ICONS.kick, label: `Mời @${msg.name} ra`, onPick: () => kickViewer(msg.userId, msg.name) }, remove];
+  };
   const [now, setNow] = useState(() => Date.now());
   const cooling = now < readyAt;
-  const meId = players[you]?.id;
 
   useEffect(() => {
     if (!cooling) return;
@@ -49,28 +68,35 @@ export function ChatSheet() {
   return (
     <BottomSheet title="Trò chuyện trong ván" onClose={closeSheet} tall>
       <h2 className="ui-title ty-sheet-head">Trò chuyện</h2>
-      <div className="ty-chat-reactions" role="group" aria-label="Thả cảm xúc">
-        {REACTIONS.map((item) => (
-          <button key={item.type} type="button" aria-label={item.label} title={item.label} disabled={cooling} onClick={() => react(item.type)}>
-            <img src={item.src} alt="" draggable={false} />
-          </button>
-        ))}
-      </div>
+      {spectating ? null : (
+        <div className="ty-chat-reactions" role="group" aria-label="Thả cảm xúc">
+          {REACTIONS.map((item) => (
+            <button key={item.type} type="button" aria-label={item.label} title={item.label} disabled={cooling} onClick={() => react(item.type)}>
+              <img src={item.src} alt="" draggable={false} />
+            </button>
+          ))}
+        </div>
+      )}
       <ChatLog
         messages={matchChat}
         className="ty-chat-log"
         empty={<p className="ty-sheet-desc">Chưa có tin nhắn nào.</p>}
+        actionsFor={actionsFor}
         renderLine={(msg) => {
           const seat = players.findIndex((p) => p.id === msg.userId);
           return (
             <p className="ty-chat-line">
               <i className="ty-seat-badge" style={{ background: seat >= 0 ? seatColor(seat) : undefined }} aria-hidden="true" />
-              <b style={{ color: seat >= 0 ? seatTextColor(seat) : undefined }}>{chatAuthor(msg, meId)}:</b> {msg.text}
+              <b style={{ color: seat >= 0 ? seatTextColor(seat) : undefined }}>
+                {chatAuthor(msg, meId)}
+                {msg.spectator ? <span className="ty-chat-viewer">xem</span> : null}:
+              </b>{' '}
+              {msg.text}
             </p>
           );
         }}
       />
-      <ChatInput className="ty-wait-input ty-chat-input" onSend={sendMatchChat} />
+      <ChatInput className="ty-wait-input ty-chat-input" onSend={sendMatchChat} placeholder={spectating ? VIEWER_CHAT_PLACEHOLDER : undefined} />
     </BottomSheet>
   );
 }
