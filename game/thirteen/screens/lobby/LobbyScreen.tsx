@@ -3,6 +3,7 @@ import type { RoomInfo } from '../../../src/sdk';
 import backIcon from '../../assets/icons/ic-back.svg';
 import botIcon from '../../assets/icons/ic-bot.svg';
 import cardsEmptyIcon from '../../assets/icons/ic-cards-empty.svg';
+import checkIcon from '../../assets/icons/ic-check.svg';
 import eyeIcon from '../../assets/icons/ic-eye.svg';
 import historyIcon from '../../assets/icons/ic-history.svg';
 import lockIcon from '../../assets/icons/ic-lock.svg';
@@ -55,6 +56,8 @@ function CreateRoomModal({ onClose }: { onClose: () => void }) {
   const [password, setPassword] = useState('');
   const canVoice = user?.vipType != null;
   const [voice, setVoice] = useState(() => readVoiceFlag(VOICE_CREATE_ROOM_KEY));
+  const [viewerChat, setViewerChat] = useState(true);
+  const watchable = password.trim() === '';
   const bet = parseBetInput(betInput);
   const createError = roomCreationError(bet, password, user?.ken ?? null, user?.maxBet ?? null);
   const betHint =
@@ -63,7 +66,7 @@ function CreateRoomModal({ onClose }: { onClose: () => void }) {
   const submit = () => {
     if (createError) return;
     if (canVoice) writeVoiceFlag(VOICE_CREATE_ROOM_KEY, voice);
-    createRoom(password.trim(), bet, canVoice && voice);
+    createRoom(password.trim(), bet, canVoice && voice, viewerChat);
     onClose();
   };
   return (
@@ -125,6 +128,19 @@ function CreateRoomModal({ onClose }: { onClose: () => void }) {
           placeholder="Không đặt mật khẩu"
           onChange={(e) => setPassword(e.target.value)}
         />
+        <button
+          type="button"
+          role="checkbox"
+          className="tl-check-line"
+          aria-checked={watchable && viewerChat}
+          disabled={!watchable}
+          onClick={() => setViewerChat((on) => !on)}
+        >
+          <span className="tl-check-box" aria-hidden="true">
+            <img src={checkIcon} alt="" />
+          </span>
+          <span>Người xem được trò chuyện</span>
+        </button>
         <div className={'tl-voice-option' + (canVoice ? '' : ' locked')}>
           <span className="tl-voice-option-icon" aria-hidden="true">
             <MicIcon />

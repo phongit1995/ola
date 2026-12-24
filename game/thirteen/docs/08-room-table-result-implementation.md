@@ -116,13 +116,14 @@ Giao diện người xem:
 - ghế 0 ngồi ở giữa phía dưới bàn (`.tl-seat-slot.bottom`, lưới `.tl-felt.watching` thêm hàng `bottom` trải cả ba cột để hai ghế bên không tụt xuống ngang dòng thông báo lượt), vẽ y như ghế đối diện: avatar, badge số lá, tên, hạng/bỏ lượt/mất kết nối. Không vẽ bài úp;
 - thanh dưới thay cho “Bỏ lượt / Đánh”: ghi chú “Bạn đang xem ván này” và nút “Rời xem”;
 - chat được (từ 18/11/2026): có câu nhanh và ô nhập (placeholder “Nhắn với bàn (bạn đang xem)...”), không có hàng cảm xúc vì cảm xúc gắn với ghế. Client gửi `CHAT_SEND { matchId }` như người chơi; server nhận ra socket đang xem ván đó (`spectating` theo socket) và gọi `SpectatorChat`, phát `CHAT_MESSAGE` kèm `spectator: true` cho người chơi và người xem. Tin người xem có nhãn “xem” sau tên, không hiện bong bóng trên ghế, không kêu `bridge.attention` của người chơi. Giới hạn 1 tin/0,5 s mỗi người, tối đa 120 ký tự như người chơi;
+- bàn tắt “Người xem được trò chuyện” (từ 23/12/2026, xem mục “Tuỳ chọn trò chuyện của người xem” bên dưới): người xem vẫn mở được bảng trò chuyện để đọc tin của người chơi, nhưng chỗ câu nhanh và ô nhập thay bằng một dòng “Bàn này không cho người xem trò chuyện”;
 - hết ván: không mở modal kết quả. Chờ bước đánh cuối phát xong (600 ms) và hạ bài (3,6 s) như người chơi, rồi chuyển sang bàn chờ của chính bàn đó (xem dưới). Nếu bàn đã giải tán thì về sảnh kèm toast “Ván đấu bạn đang xem đã kết thúc.”;
 - mất kết nối rồi có lại thì tự gửi lại yêu cầu xem; ván đã xong thì về sảnh kèm thông báo.
 
 Bàn chờ của người xem (giữa hai ván):
 - cùng lưới ghế với bàn chờ của người chơi (chủ bàn, đã/chưa sẵn sàng, ghế trống) nhưng không có nút mời ra; tiêu đề “Đang xem bàn chờ” kèm icon mắt;
 - thẻ trạng thái: “Đang chờ N người sẵn sàng” hoặc “Chờ chủ bàn bắt đầu ván mới”, dòng phụ “Ván mới bắt đầu bạn sẽ được xem tiếp”;
-- chat được với bàn: gửi `CHAT_SEND { roomId }`, server thấy socket đang `ROOM_WATCH` đúng bàn thì gọi `WatcherRoomChat` (bàn phải cho xem), tin có `spectator: true`. Nếu người đó đã thành thành viên bàn thì tính là tin của thành viên;
+- chat được với bàn: gửi `CHAT_SEND { roomId }`, server thấy socket đang `ROOM_WATCH` đúng bàn thì gọi `WatcherRoomChat` (bàn phải cho xem), tin có `spectator: true`. Nếu người đó đã thành thành viên bàn thì tính là tin của thành viên. Bàn tắt trò chuyện của người xem (`ROOM_STATE.viewerChat === false`) thì ô nhập thay bằng dòng “Bàn này không cho người xem trò chuyện”, server trả `VIEWER_CHAT_OFF` nếu vẫn gửi;
 - nút “Rời xem” về sảnh; còn ghế trống thì có “Vào chơi” (gửi `ROOM_JOIN`, vào được thì thành người chơi của bàn), đủ người thì nút xám “Bàn đã đủ người”;
 - chủ bàn bắt đầu ván mới: sảnh nhận `ROOM_UPSERT` bàn `playing` kèm `matchId` mới, client tự gửi `SPECTATE_JOIN` và quay lại màn bàn đang xem;
 - bàn giải tán (`ROOM_CLOSED` hoặc `ROOM_REMOVED`) khi đang ở bàn chờ: về sảnh kèm toast “Bàn bạn đang xem đã giải tán.”. Nếu giải tán khi đang xem ván thì xem nốt ván rồi về sảnh.
@@ -133,14 +134,31 @@ Danh sách người xem (cả người chơi lẫn người xem đều thấy):
 - panel đóng được ẩn hẳn (`visibility: hidden` sau 260 ms, `inert`) để không lộ bóng ở mép màn và không nhận focus;
 - số người xem tính theo tài khoản: một người mở 2 tab chỉ hiện 1 lần.
 
+Tuỳ chọn trò chuyện của người xem (từ 23/12/2026):
+- hộp “Tạo bàn mới” có một ô chọn nhỏ một dòng “Người xem được trò chuyện” (`.tl-check-line`, chữ 13 px, ô 18 px, vùng chạm cao 44) ngay dưới ô mật khẩu, mặc định đã chọn. Gõ mật khẩu thì ô chọn mờ và khoá, vì bàn có mật khẩu không ai xem được;
+- client chỉ gửi `viewerChat: false` trong `ROOM_CREATE` khi người tạo bỏ chọn; không gửi gì nghĩa là cho phép, giống bàn tạo từ bản cũ;
+- người xem biết thiết lập qua `SPECTATE_JOINED.viewerChat` (ở bàn đang chơi) và `ROOM_STATE.viewerChat` (ở bàn chờ). Thiếu trường này (server cũ) thì coi như được trò chuyện. Server trả `VIEWER_CHAT_OFF` thì client cũng tắt ô nhập;
+- thiết lập không đổi được sau khi tạo bàn và giữ tới hết ván kể cả khi chủ bàn rời giữa chừng.
+
+Chủ bàn xoá tin và mời người xem ra (từ 23/12/2026, chỉ ở bàn đang chơi):
+- chỉ chủ bàn đang ngồi chơi mới thấy: `roomOwnerId` của ván trùng tài khoản mình, không phải ván tập, không phải người xem, ván chưa có kết quả (`canModerateTable` trong `helpers/chat.ts`);
+- trong bảng trò chuyện, **chỉ tin của người xem** có hai icon nhỏ ở bên phải, cùng dòng với tin (`.tl-chat-row` + `.tl-chat-tools`): mời ra (`ic-user-minus`) rồi xoá tin (`ic-close`). Icon vẽ 16 px trong nút 28 × 28, cách nhau 8 px. Tin của người chơi không có icon nào. Người gửi đã thôi xem thì chỉ còn icon xoá. Hai icon lấy từ `CHAT_TOOL_ICONS` trong `helpers/chat.ts`, đổi hình thì sửa ở đó;
+- trong panel “Người đang xem”, mỗi dòng có thêm icon mời ra ở mép phải;
+- xoá tin: gửi `CHAT_DELETE { matchId, messageId }`, không hỏi lại. Server phát `CHAT_DELETED { matchId, messageId }` cho người chơi và người xem, client gỡ tin có `id` đó khỏi danh sách. Mọi `CHAT_MESSAGE` có `id`;
+- mời ra: mở hộp xác nhận “Mời người xem ra?” với dòng “@tên sẽ không xem tiếp được ván này.” và hai nút “Thôi” / “Mời ra”; đồng ý mới gửi `SPECTATE_KICK { matchId, userId }`. Người đó tự thôi xem trước khi chủ bàn trả lời thì hộp tự đóng;
+- người bị mời ra nhận `SPECTATE_LEFT { reason: "kicked" }`: về sảnh, thôi theo dõi bàn, kèm thông báo “Chủ bàn đã mời bạn ra khỏi ván này.”. Bấm “Xem” lại bàn đó trong cùng ván thì server trả `SPECTATE_KICKED`, client ở lại sảnh và hiện toast. Mất mạng đúng lúc bị mời ra thì lần nối lại cũng nhận `SPECTATE_KICKED` và được đưa về sảnh;
+- lệnh chặn tính theo **ván**: ván sau của cùng bàn người đó xem lại được;
+- bàn chờ chưa có xoá tin hay mời người xem ra.
+
 Phía server:
 - game giấu thông tin chỉ được xem khi cài `logic.SpectatorViewer`. Tiến Lên trả `PlayerView` với `you = -1` (`SpectatorSeat`, sinh sang client thành `SPECTATOR_SEAT`) và `yourHand` rỗng;
 - mọi thứ gửi cho người xem đều đi qua view này: `SPECTATE_JOINED`, kể cả khi đọc lại snapshot từ Redis, và từng `STATE`;
 - bàn có mật khẩu bị từ chối với `SPECTATE_NOT_ALLOWED` và không có trong `SPECTATE_LIST`;
-- người xem không gửi được nước đi hay chat. Tối đa 20 chỗ xem mỗi trận (`MaxSpectators`), mỗi socket một chỗ;
+- người xem không gửi được nước đi. Tối đa 20 chỗ xem mỗi trận (`MaxSpectators`), mỗi socket một chỗ;
 - người xem lưu trong hash Redis `GAME:<g>:MATCH:<id>:VIEWERS` (socket → tên, VIP, cấp, lúc vào). Mỗi lần có người vào/ra, server gửi `SPECTATORS { matchId, spectators }` cho từng người chơi và cho phòng xem của trận; người chơi kết nối lại nhận danh sách ngay sau `MATCH_FOUND`. Trận đã xong thì không gửi nữa;
 - Cờ Tỷ Phú vẫn giấu thông tin mà chưa có view cho người xem nên vẫn không xem được;
 - bàn Tiến Lên đang chơi nằm trong danh sách bàn ở sảnh (`listsPlayingRooms`, giống War God) với `status: playing` và `matchId`; trước đây bàn bị gỡ khỏi sảnh lúc bắt đầu nên nút “Xem” không bao giờ hiện;
+- xoá tin và mời ra chỉ nhận từ chủ bàn còn ngồi trong ván (`NOT_ROOM_OWNER` nếu sai). Chủ bàn đã rời ván giữa chừng thì ván đó không còn ai có quyền này. Danh sách chặn nằm ở Redis SET `GAME:<g>:MATCH:<id>:VIEWER_BANS`, xoá cùng danh sách người xem khi hết ván; người bị mời ra cũng bị gỡ khỏi phòng voice của bàn;
 - theo dõi bàn: `ROOM_WATCH { roomId }` / `ROOM_UNWATCH`. Socket vào kênh `game:<g>:roomwatch:<roomId>`, nhận `ROOM_STATE` có `watcher: true` và `youId` rỗng mỗi khi bàn chờ đổi (kể cả ngay sau ván, có `afterMatchId`), chat của bàn và `ROOM_CLOSED`. Bàn có mật khẩu, bàn mình là thành viên hoặc bàn không còn thì server trả `ROOM_CLOSED { reason: "unavailable" }` cho riêng socket đó. Client gửi `ROOM_WATCH` cùng lúc với `SPECTATE_JOIN` khi bấm “Xem”, và gửi lại khi kết nối lại.
 
 ## 6. Chat và kết quả

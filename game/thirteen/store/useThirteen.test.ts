@@ -423,7 +423,17 @@ describe('Thirteen room seats', () => {
   it('creates every room with four seats', async () => {
     await connect();
     useThirteen.getState().createRoom('', 0, false);
-    expect(calls('createRoom')).toEqual([[0, undefined, 4, undefined, false]]);
+    expect(calls('createRoom')).toEqual([[0, undefined, 4, undefined, false, undefined]]);
+  });
+
+  it('tells the server only when viewers may not chat', async () => {
+    await connect();
+    useThirteen.getState().createRoom('', 0, false, true);
+    useThirteen.getState().createRoom('', 0, false, false);
+    expect(calls('createRoom')).toEqual([
+      [0, undefined, 4, undefined, false, undefined],
+      [0, undefined, 4, undefined, false, false],
+    ]);
   });
 
   it('lets the owner close and reopen empty seats', async () => {
@@ -1028,5 +1038,154 @@ describe('Thirteen spectating', () => {
     useThirteen.getState().sendRoomChatText('cho mình vào với');
 
     expect(calls('sendRoomChat')).toEqual([['room-w', 'cho mình vào với']]);
+  });
+
+  it('keeps a spectator quiet at a table that turned viewer chat off', async () => {
+    await connect();
+    useThirteen.setState({ phase: 'lobby', user: me });
+    useThirteen.getState().watchRoom(playingRoom);
+    emit('onSpectateJoined', { ...joined(), viewerChat: false });
+    await vi.waitFor(() => expect(useThirteen.getState().handCounts).toEqual([10, 12, 13]));
+
+    useThirteen.getState().sendChat('xin chào');
+
+    expect(useThirteen.getState().viewerChat).toBe(false);
+    expect(calls('sendChat')).toEqual([]);
+  });
+
+  it('stops offering chat once the server refuses a spectator', async () => {
+    vi.stubGlobal('window', globalThis);
+    await startWatching();
+    expect(useThirteen.getState().viewerChat).toBe(true);
+
+    emit('onError', { code: 'VIEWER_CHAT_OFF', message: 'viewer chat is off' });
+    useThirteen.getState().sendChat('xin chào');
+
+    expect(useThirteen.getState()).toMatchObject({ spectating: true, viewerChat: false });
+    expect(calls('sendChat')).toEqual([]);
+  });
+
+  it('keeps a room watcher quiet when the table turned viewer chat off', async () => {
+    await watchUntilWaitingRoom();
+    const watched = useThirteen.getState().watchedRoom;
+    emit('onRoomState', { ...watched, viewerChat: false });
+
+    useThirteen.getState().sendRoomChatText('cho mình vào với');
+
+    expect(calls('sendRoomChat')).toEqual([]);
+  });
+
+  it('sends a kicked spectator back to the lobby with a notice', async () => {
+    await startWatching();
+
+    emit('onSpectateLeft', { matchId: 'match-w', reason: 'kicked' });
+
+    expect(useThirteen.getState()).toMatchObject({
+      phase: 'lobby',
+      spectating: false,
+      watchingRoomId: '',
+      notice: 'Chủ bàn đã mời bạn ra khỏi ván này.',
+    });
+    expect(calls('roomUnwatch')).toEqual([[]]);
+  });
+
+  it('leaves the table when a reconnect is refused because of a kick', async () => {
+    await startWatching();
+
+    emit('onError', { code: 'SPECTATE_KICKED', message: 'kicked' });
+
+    expect(useThirteen.getState()).toMatchObject({ phase: 'lobby', spectating: false, notice: 'Chủ bàn đã mời bạn ra khỏi ván này.' });
+  });
+
+  it('stays in the lobby when a kicked viewer tries to watch again', async () => {
+    vi.stubGlobal('window', globalThis);
+    await connect();
+    useThirteen.setState({ phase: 'lobby', user: me });
+    useThirteen.getState().watchRoom(playingRoom);
+
+    emit('onError', { code: 'SPECTATE_KICKED', message: 'kicked' });
+
+    expect(useThirteen.getState()).toMatchObject({ phase: 'lobby', watchPendingId: '', watchingRoomId: '', toast: 'Chủ bàn đã mời bạn ra khỏi ván này' });
+  });
+});
+
+describe('Thirteen table moderation', () => {
+  const calls = (name: string) => sessionCalls.filter(([key]) => key === name).map(([, args]) => args);
+  const viewer = { id: 'v1', name: 'Lan' };
+  const viewerLine = { id: 'msg-1', matchId: 'match-1', userId: 'v1', name: 'Lan', text: 'hello', sentAt: 1, spectator: true };
+
+  const seatOwner = async (ownerId = 'me'): Promise<void> => {
+    vi.stubGlobal('window', globalThis);
+    await connect();
+    useThirteen.setState({ phase: 'table', matchId: 'match-1', roomOwnerId: ownerId, user: me, players });
+    emit('onSpectators', { matchId: 'match-1', spectators: [viewer] });
+  };
+
+  it('removes a deleted message from the table chat', async () => {
+    await seatOwner();
+    emit('onChat', viewerLine);
+    emit('onChat', { ...viewerLine, id: 'msg-2', text: 'again', sentAt: 2 });
+
+    emit('onChatDeleted', { matchId: 'match-other', messageId: 'msg-1' });
+    expect(useThirteen.getState().matchChat).toHaveLength(2);
+
+    emit('onChatDeleted', { matchId: 'match-1', messageId: 'msg-1' });
+    expect(useThirteen.getState().matchChat.map((msg) => msg.id)).toEqual(['msg-2']);
+  });
+
+  it('lets only the table owner delete a message', async () => {
+    await seatOwner('opp');
+    useThirteen.getState().deleteChat('msg-1');
+    expect(calls('deleteChat')).toEqual([]);
+
+    useThirteen.setState({ roomOwnerId: 'me' });
+    useThirteen.getState().deleteChat('msg-1');
+    expect(calls('deleteChat')).toEqual([['match-1', 'msg-1']]);
+  });
+
+  it('asks before the owner removes a viewer', async () => {
+    await seatOwner();
+
+    useThirteen.getState().requestViewerKick('v1', 'Lan');
+    expect(useThirteen.getState().viewerKick).toEqual({ matchId: 'match-1', userId: 'v1', name: 'Lan' });
+    expect(calls('kickSpectator')).toEqual([]);
+
+    useThirteen.getState().cancelViewerKick();
+    useThirteen.getState().confirmViewerKick();
+    expect(calls('kickSpectator')).toEqual([]);
+
+    useThirteen.getState().requestViewerKick('v1', 'Lan');
+    useThirteen.getState().confirmViewerKick();
+    expect(calls('kickSpectator')).toEqual([['match-1', 'v1']]);
+    expect(useThirteen.getState().viewerKick).toBeNull();
+  });
+
+  it('never lets a guest or a spectator remove a viewer', async () => {
+    await seatOwner('opp');
+    useThirteen.getState().requestViewerKick('v1', 'Lan');
+    expect(useThirteen.getState().viewerKick).toBeNull();
+
+    useThirteen.setState({ roomOwnerId: 'me', spectating: true });
+    useThirteen.getState().requestViewerKick('v1', 'Lan');
+    expect(useThirteen.getState().viewerKick).toBeNull();
+  });
+
+  it('drops the question when the viewer leaves first', async () => {
+    await seatOwner();
+    useThirteen.getState().requestViewerKick('v1', 'Lan');
+
+    emit('onSpectators', { matchId: 'match-1', spectators: [] });
+
+    expect(useThirteen.getState().viewerKick).toBeNull();
+  });
+
+  it('does not remove a viewer of an earlier match', async () => {
+    await seatOwner();
+    useThirteen.getState().requestViewerKick('v1', 'Lan');
+    useThirteen.setState({ matchId: 'match-2' });
+
+    useThirteen.getState().confirmViewerKick();
+
+    expect(calls('kickSpectator')).toEqual([]);
   });
 });

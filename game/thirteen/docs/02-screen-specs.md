@@ -253,6 +253,8 @@ Cùng khung với 3.8, tiêu đề “Bảng xếp hạng”.
 
 Concept tham chiếu đã duyệt cho state tạo bàn: [concept-create-room-style-02-ngay-vui.png](./screenshots/concept-create-room-style-02-ngay-vui.png). Concept giữ nguyên lobby phía sau backdrop, dùng modal kem, mặc định chọn “4 người”, cược mặc định `0 Ken`, placeholder “Không đặt mật khẩu” và hai hành động “Hủy”/“Tạo bàn”. Modal nhập mật khẩu tái sử dụng cùng shell, input và action family nhưng lấy title/nội dung runtime từ source.
 
+Từ 23/12/2026, dưới ô mật khẩu có ô chọn nhỏ một dòng “Người xem được trò chuyện” (mặc định chọn, khoá khi có mật khẩu). Chi tiết ở [08 § 5](./08-room-table-result-implementation.md).
+
 ### 4.1 Backdrop
 
 - `rgba(8,46,74,.38)`;
