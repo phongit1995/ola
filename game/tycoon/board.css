@@ -17,7 +17,7 @@
   overflow: hidden;
   color: var(--ty-navy);
   background-color: #63c8f8;
-  background-image: linear-gradient(180deg, rgba(20, 42, 84, 0.34), rgba(20, 42, 84, 0.2) 45%, rgba(20, 42, 84, 0.42)), var(--ty-board-bg);
+  background-image: linear-gradient(180deg, rgba(20, 42, 84, 0.4), rgba(20, 42, 84, 0.3) 45%, rgba(20, 42, 84, 0.5)), var(--ty-board-bg);
   background-size: cover;
   background-position: center bottom;
 }
@@ -225,64 +225,46 @@
   width: calc(var(--u) * 1.3);
   border-radius: calc(var(--u) * 0.9) 0 0 calc(var(--u) * 0.9);
 }
-.ty-s6-tile.ty-s6-photo .ty-s6-tile-body {
-  justify-content: flex-start;
-  padding: 0;
+.ty-s6-deed .ty-s6-tile-body {
+  justify-content: center;
+  gap: calc(var(--u) * 0.9);
 }
-.ty-s6-photo .ty-s6-art {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  border-radius: calc(var(--u) * 0.5);
-  background-position: var(--focus, 50%) 50%;
+.ty-s6-deed .ty-s6-tile-name {
+  font-size: max(10.5px, calc(var(--u) * 3.1));
+  font-weight: 800;
+  line-height: 1.08;
 }
-.ty-s6-photo .ty-s6-tile-name {
-  position: relative;
-  z-index: 1;
-  display: block;
-  align-self: stretch;
-  max-width: none;
-  padding: calc(var(--u) * 0.9) calc(var(--u) * 0.3) calc(var(--u) * 0.9);
-  border-radius: calc(var(--u) * 0.5) calc(var(--u) * 0.5) 0 0;
-  background: linear-gradient(rgba(255, 250, 240, 0.94) 55%, rgba(255, 250, 240, 0));
-  color: var(--ty-navy);
-  font-weight: 900;
-  overflow: visible;
-  -webkit-text-stroke: 2px var(--ty-paper-light);
-  paint-order: stroke fill;
-}
-.ty-s6-photo.ty-s6-side-l .ty-s6-tile-name,
-.ty-s6-photo.ty-s6-side-r .ty-s6-tile-name {
-  padding-bottom: calc(var(--u) * 1.1);
-  letter-spacing: -0.03em;
+.ty-s6-deed.ty-s6-side-l .ty-s6-tile-name,
+.ty-s6-deed.ty-s6-side-r .ty-s6-tile-name {
+  font-size: max(10px, calc(var(--u) * 2.95));
+  letter-spacing: -0.035em;
   white-space: nowrap;
 }
-.ty-s6-photo.ty-s6-side-b .ty-s6-tile-body {
-  top: calc(var(--u) * 1);
+.ty-s6-deed.ty-s6-side-l .ty-s6-tile-name[data-long],
+.ty-s6-deed.ty-s6-side-r .ty-s6-tile-name[data-long] {
+  font-size: max(9px, calc(var(--u) * 2.7));
+  letter-spacing: -0.05em;
 }
-.ty-s6-photo.ty-s6-side-t .ty-s6-tile-body {
-  bottom: calc(var(--u) * 1);
-}
-.ty-s6-photo.ty-s6-side-l .ty-s6-tile-body {
-  right: calc(var(--u) * 1);
-}
-.ty-s6-photo.ty-s6-side-r .ty-s6-tile-body {
-  left: calc(var(--u) * 1);
-}
-.ty-s6-photo .ty-s6-price {
-  position: absolute;
-  z-index: 3;
-  left: -25%;
-  right: -25%;
-  width: max-content;
-  margin-inline: auto;
-  pointer-events: none;
-  bottom: calc(var(--u) * 0.8);
-  padding: 0 calc(var(--u) * 0.6);
+.ty-s6-deed .ty-s6-price {
+  position: relative;
+  z-index: 4;
+  gap: calc(var(--u) * 0.2);
+  padding: calc(var(--u) * 0.25) calc(var(--u) * 0.35);
   border-radius: 999px;
-  background: var(--owner-pill, var(--ty-paper-light));
+  background: var(--owner-pill, var(--ty-paper));
   color: var(--owner-ink, var(--ty-navy));
+  font-size: max(9.5px, calc(var(--u) * 3.05));
   box-shadow: 0 0 0 1px var(--ty-navy);
+}
+.ty-s6-deed .ty-seat-shape {
+  width: 0.62em;
+  height: 0.62em;
+}
+.ty-s6-deed .ty-s6-price[data-long] {
+  gap: calc(var(--u) * 0.1);
+  padding-inline: calc(var(--u) * 0.2);
+  font-size: max(9px, calc(var(--u) * 2.55));
+  letter-spacing: -0.06em;
 }
 .ty-seat-shape {
   flex: none;
@@ -326,10 +308,11 @@
   z-index: 2;
   border: calc(var(--u) * 0.6) solid var(--owner);
   border-radius: calc(var(--u) * 0.9);
-  box-shadow:
-    0 0 0 1px var(--ty-navy),
-    inset 0 0 0 1px var(--ty-navy);
+  box-shadow: 0 0 0 1px var(--ty-navy);
   pointer-events: none;
+}
+.ty-s6-owned[style*='--grp']::before {
+  z-index: 3;
 }
 .ty-s6-tile[style*='--grp']::before {
   box-shadow: 0 0 0 1px var(--ty-navy);
@@ -389,7 +372,7 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-.ty-s6-tile:not(.ty-s6-side-c):not(.ty-s6-photo) .ty-s6-tile-body {
+.ty-s6-tile:not(.ty-s6-side-c):not(.ty-s6-deed) .ty-s6-tile-body {
   justify-content: space-evenly;
 }
 .ty-s6-side-l .ty-s6-tile-name,
@@ -414,6 +397,10 @@
   background-size: cover;
   background-position: center;
   image-rendering: pixelated;
+}
+.ty-s6-kind-jail .ty-s6-art,
+.ty-s6-kind-festival .ty-s6-art {
+  filter: saturate(0.78);
 }
 .ty-s6-art-contain {
   background-size: contain;
@@ -476,8 +463,8 @@
 }
 .ty-s6-houses img {
   display: block;
-  width: 100%;
-  height: calc(var(--u) * 4.6);
+  width: 82%;
+  height: calc(var(--u) * 3.8);
   object-fit: contain;
 }
 .ty-s6-side-b .ty-s6-houses {
