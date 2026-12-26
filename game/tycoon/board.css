@@ -801,7 +801,7 @@
   padding: 0 12px 0 3px;
   border: var(--ui-line);
   border-radius: 999px;
-  background: var(--ty-paper-light);
+  background: var(--seat-tint, var(--ty-paper-light));
   font-family: var(--ty-font);
   font-size: 13px;
   font-weight: 800;
@@ -1010,7 +1010,8 @@
   padding: 3px 12px;
   border: var(--ui-line);
   border-radius: 999px;
-  background: var(--ty-paper-light);
+  background: var(--seat-tint, var(--ty-paper-light));
+  box-shadow: inset 0 -3px 0 var(--seat, transparent);
   font-family: var(--ty-font);
   font-size: 13px;
   font-weight: 800;
@@ -1029,7 +1030,7 @@
   line-height: 1;
 }
 .ty-s6-dtotal-double {
-  background: var(--ty-gold-light);
+  background: var(--seat-soft, var(--ty-gold-light));
 }
 
 .ty-s6-rule {
@@ -1224,6 +1225,9 @@
 .ty-board-screen[data-layout='compact'] .ty-feed-text {
   font-size: 13px;
   line-height: 1.15;
+}
+.ty-feed-who {
+  color: var(--seat-ink);
 }
 @keyframes ty-feed-in {
   from {
@@ -1720,7 +1724,7 @@
   padding: 0 16px;
   border: var(--ui-line);
   border-radius: 16px;
-  background: var(--ty-paper-light);
+  background: var(--seat-tint, var(--ty-paper-light));
   box-shadow: inset 0 -4px 0 var(--seat, var(--ty-paper-dim));
 }
 .ty-dock-wait-text {

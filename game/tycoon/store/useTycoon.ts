@@ -43,6 +43,7 @@ export interface DiceFx {
   double: boolean;
   showTotal: boolean;
   stuck: boolean;
+  seat: number;
   seq: number;
 }
 
@@ -277,7 +278,7 @@ const STEP_MS = { stuck: 600, land: 180, debt: 320, round: 240 };
 const SILENT_PAY_REASONS = new Set(['buy', 'takeover', 'build', 'sell', 'fine']);
 
 function emptyDice(): DiceFx {
-  return { values: [1, 1], rolling: false, double: false, showTotal: false, stuck: false, seq: 0 };
+  return { values: [1, 1], rolling: false, double: false, showTotal: false, stuck: false, seat: 0, seq: 0 };
 }
 
 function readSound(): boolean {
@@ -638,7 +639,7 @@ export const useTycoon = create<TycoonState>((set, get) => {
         const double = Boolean(step.double);
         const rolled = `${seatName(step.by)} gieo ${values[0]} + ${values[1]}${double ? ' (đôi!)' : ''}`;
         const { matchId } = get();
-        flushSync(() => set({ diceFx: { values, rolling: true, double, showTotal: false, stuck: jailLeft != null, seq: nextSeq() } }));
+        flushSync(() => set({ diceFx: { values, rolling: true, double, showTotal: false, stuck: jailLeft != null, seat: step.by, seq: nextSeq() } }));
         await fx.rollDice(values);
         if (get().matchId !== matchId) return;
         if (jailLeft != null) pushLog(`${rolled}, chưa ra tù · còn ${jailLeft} lượt`, step.by === you ? 'down' : 'neutral', { kind: 'jail', seat: step.by, feed: `${seatName(step.by)} chưa ra tù · còn ${jailLeft} lượt` });

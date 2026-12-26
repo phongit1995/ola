@@ -233,7 +233,7 @@ Toast theo O6: một dòng, tự ẩn 2,5 s. Các lỗi khi bấm `Xem` ở [11 
 > - **Thanh tiến độ thắng** (`WinProgress.tsx`): `Nhóm 1/3 · Cạnh 2/4 · Sân bay 2/4` của mình; khi có người chỉ thiếu một ô thì đổi thành câu cảnh báo đỏ (xanh nếu là mình).
 > - **Ô đất và sân bay** không có ảnh (26/12: người chơi chê ảnh thành phố ép vào ô khoảng 50 × 36 px rối mắt): nền kem trơn, dải màu nhóm ở mép trong, tên 10–11 px (tên từ 9 ký tự ở ô cạnh trái/phải 9,5–10,3 px), giá trong viên tròn khoảng 11–12 px (tiền thuê từ 5 ký tự thu nhỏ, viên luôn cách viền màu chủ ít nhất 1 px). Ảnh thành phố chỉ còn ở hộp Mua và thẻ ô (`DeedParts.tsx`). Ô có chủ: nền nhạt + viền màu chủ + viên tiền thuê có **hình riêng của ghế** (tròn, thoi, tam giác, vuông), cùng hình ở thẻ người chơi để không phải phân biệt chỉ bằng màu.
 > - **Nhà và quân đi hai làn riêng** trong vùng xanh giữa ô và khung giữa (`pawnLayout.ts`), nên quân không che nhà. Ô sát góc dời ra xa góc 2,6u. Ô đông quân thì nhà thu thành dấu ▲. Hai ô hai bên một góc dùng chung chỗ: từ 2 quân trở lên thì xếp vào lưới 2 × 2 ở góc, mỗi quân có mũi tên nhỏ chỉ về ô nó đang đứng; test ở `pawnLayout.test.ts` kiểm mọi cách chia 2–4 quân.
-> - **Khung giữa** chỉ còn chip lượt, xúc xắc, hai chồng thẻ và một dòng thay đổi theo lúc. Nút chính nằm dưới bàn.
+> - **Khung giữa** chỉ còn chip lượt, xúc xắc, hai chồng thẻ và một dòng thay đổi theo lúc. Nút chính nằm dưới bàn. Hộp báo nâng cấp/bán nhà hiện ở mép dưới khung giữa và được rộng thêm sang vùng cỏ mỗi bên 8 đơn vị bàn (không chạm ô đất) để `@tên nâng cấp` không bị cắt; tên quá dài thì cắt tên trước.
 > - **Hộp thoại** mua, mua lại, xây, ở tù, thiếu tiền đều có đồng hồ đếm và dòng `Bạn có … · Mua xong còn …`.
 
 ### 6.1 Sơ đồ dọc

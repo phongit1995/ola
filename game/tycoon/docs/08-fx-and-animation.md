@@ -64,8 +64,8 @@ Cột **Lite** = bậc rút gọn cho máy yếu; **Off** = `prefers-reduced-mot
 |---|---|---|---|---|
 | R1 | Lắc trước khi lăn | L3 | 2 viên rung ±6 px, xoay ±12°, 240 ms (cảm giác lắc tay) | giữ |
 | R2 | Lăn | L3 | đổi mặt mỗi 80 ms, mỗi viên tự xoay 2 vòng (rotate 720°), viên 2 dừng muộn 120 ms | đổi mặt không xoay |
-| R3 | Đáp | L3 | squash 1.15×0.85 → 1 trong 180 ms, bóng dưới co lại | giữ |
-| R4 | Đôi! | L3 + L2 | badge gold pop + 16 tia gold bắn từ 2 viên; viền xúc xắc gold-deep | badge không hạt |
+| R3 | Đáp | L3 | squash 1.15×0.85 → 1 trong 180 ms, bóng dưới co lại; viên `Đi {n} ô` nền nhạt màu ghế người gieo + vạch màu ghế ở đáy | giữ |
+| R4 | Đôi! | L3 + L2 | viên `Đôi · {n}` nền màu ghế đậm hơn (`SEAT_SOFT_COLORS`, không luôn vàng để khỏi nhầm là của mình), badge pop + 16 tia gold bắn từ 2 viên; viền xúc xắc gold-deep | badge không hạt |
 | R5 | Đôi lần 3 | L3 + L2 | mặt đổi coral, 10 tia coral, bàn rung 3 px 2 lần | đổi màu |
 | R6 | Tổng | L3 | số tổng bay lên 12 px + scale 1.2 → 1 | fade |
 
@@ -74,7 +74,7 @@ Cột **Lite** = bậc rút gọn cho máy yếu; **Off** = `prefers-reduced-mot
 |---|---|---|---|---|
 | M1 | Nhảy ô | L1 | mỗi ô: translate theo cung cao 10 px, scale 1.15 ở đỉnh, squash 0.9 khi chạm | translate thẳng |
 | M2 | Bụi khi chạm | L2 | 4 hạt bụi paper-deep toả 8 px, 200 ms, mỗi ô | bỏ |
-| M3 | Vệt đường | L0 | ô vừa qua fill `--ty-path` fade 600 ms, nối tiếp thành vệt | giữ |
+| M3 | Vệt đường | L0 | ô vừa qua loé màu ghế của người đang đi rồi mờ dần 560 ms, nối tiếp thành vệt | giữ |
 | M4 | Ô góc phản ứng | L1 | quân đi qua ô góc: hình giữa ô nảy 1 lần 400 ms (mũi tên Xuất phát, đèn lồng Lễ hội, vali Du lịch); UI v3 không còn bust trên ô góc | giữ |
 | M5 | Teleport (thẻ/vào tù) | L1 + L2 | quân bay cung parabol cao 60 px 420 ms + xoay 360°, vệt 6 hạt gold (thẻ) / coral (tù) | cung không hạt |
 | M6 | Qua Xuất phát | L2 + L3 | 10 xu phun từ ô 0 lên 40 px rồi bay về pod, ô 0 nháy gold, float `+160 tr`, Bé Lộc nhảy | float + nháy |
@@ -144,7 +144,7 @@ Cột **Lite** = bậc rút gọn cho máy yếu; **Off** = `prefers-reduced-mot
 | # | Hiệu ứng | Lớp | Chi tiết | Lite |
 |---|---|---|---|---|
 | T1 | Đến lượt bạn | L3 + L1 | announce scale-in 300 ms giữ 900, viền pod sweep gold 360°, quân mình bounce 2 lần, bust Bác Tỷ point | announce |
-| T2 | Lượt người khác | L1 | pod họ viền sáng 300 ms, chip lượt giữa bàn đổi tên + màu ghế | giữ |
+| T2 | Lượt người khác | L1 | pod họ viền sáng 300 ms, chip lượt giữa bàn và dòng chờ dưới bàn (`{tên} đang đi`) đổi tên + nền nhạt màu ghế; dòng diễn biến tô tên người làm theo màu ghế | giữ |
 | T3 | Đổi vòng | L3 | chip vòng flip dọc 240 ms số mới | đổi số |
 | T4 | Vòng 28–29 | L3 | chip chuyển coral + nhịp 1 lần | đổi màu |
 | T5 | Vòng cuối | L3 + L0 | banner slide, viền bàn pulse gold 3 lần | banner |
