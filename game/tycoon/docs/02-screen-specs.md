@@ -131,6 +131,7 @@ Mở bằng nút `Tạo bàn` ở footer S3. Từ trên xuống:
 | 3 | `Số KEN cược` | ô nhập số có đồng KEN trước số, dấu chấm hàng nghìn; dòng phụ `0 = bàn giao lưu, không mất KEN` hoặc `Bạn có {ken} KEN` ([11 §1.1](./11-room-settings.md#11-chọn-ở-s4-tạo-bàn)) | **0** |
 | 4 | `Khóa bàn` | công tắc; dòng phụ `Người vào chơi phải nhập mật khẩu`. Bật thì hiện ô mật khẩu ngay bên dưới (4a.1) | **tắt** |
 | 5 | `Cho người khác xem` | công tắc; dòng phụ `Người ngoài bàn xem được ván, không thao tác được` ([11 §2.1](./11-room-settings.md#21-chọn-ở-s4-tạo-bàn)) | **tắt** |
+| 5a | `Người xem được trò chuyện` | ô chọn nhỏ một dòng (ô vuông 18 + chữ 13/600), sát dưới mục 5, chỉ hiện khi mục 5 đang bật (mở rộng xuống 150 ms như ô mật khẩu); không có dòng phụ ([11 §2.5](./11-room-settings.md#25-người-xem-trò-chuyện)) | **chọn** |
 | 6 | Hàng nút | `Hủy` paper trái · `Tạo bàn` gold phải, chia đều, cao 52 | — |
 
 Mỗi nhóm có nhãn 14/800 navy phía trên; khoảng cách giữa các nhóm 14. Công tắc nằm bên phải nhãn, trong công tắc có chữ `Tắt` (nền xám, núm trái) hoặc `Bật` (nền `--ty-jade`, núm phải); dòng phụ 13 navy 70% dưới nhãn. Lỗi của nhóm nào hiện ngay dưới nhóm đó: chữ 13/700 `--ty-coral` + `ic-warning` 16, ô viền coral. Modal cao quá màn thì cuộn bên trong, hàng nút luôn nằm cuối modal.
@@ -148,7 +149,7 @@ Mỗi nhóm có nhãn 14/800 navy phía trên; khoảng cách giữa các nhóm 
 
 Sửa ô nào thì xoá lỗi của ô đó. Có lỗi thì focus vào ô lỗi đầu tiên.
 
-**Gửi.** `ROOM_CREATE {bet, password, maxPlayers, allowSpectators}`; `password` rỗng khi tắt Khóa bàn. Đang gửi: nút `Tạo bàn` có spinner, khóa mọi ô và nút `Hủy`; `Escape` và bấm nền không đóng. Thành công (`ROOM_WAITING`) → đóng modal, sang S5. Lỗi từ server theo bảng 4c; modal giữ nguyên các lựa chọn đã nhập.
+**Gửi.** `ROOM_CREATE {bet, password, maxPlayers, allowSpectators, viewerChat}`; `password` rỗng khi tắt Khóa bàn, `viewerChat` là `false` khi tắt Cho người khác xem. Đang gửi: nút `Tạo bàn` có spinner, khóa mọi ô và nút `Hủy`; `Escape` và bấm nền không đóng. Thành công (`ROOM_WAITING`) → đóng modal, sang S5. Lỗi từ server theo bảng 4c; modal giữ nguyên các lựa chọn đã nhập.
 
 **Đóng.** `Hủy`, nút đóng, `Escape`, bấm nền: đóng và bỏ thay đổi. Mở lại thì về mặc định, riêng `Số người` nhớ lần chọn gần nhất.
 
@@ -227,12 +228,12 @@ Toast theo O6: một dòng, tự ẩn 2,5 s. Các lỗi khi bấm `Xem` ở [11 
 >
 > - **Ba mức bố cục** theo chỗ dư = chiều cao − chiều rộng của màn (`useBoardFit`, gắn `data-layout`): `tall` ≥ 430 px, `mid` ≥ 358 px, còn lại `compact`. iPhone 390 × 844 chỉ còn khoảng 763 px cho game nên rơi vào `mid`.
 > - **Thứ tự dọc:** header → thanh tiến độ thắng → bàn → thẻ người chơi → dòng diễn biến → nút chính → `Tài sản` / `Diễn biến`. `tall` xếp thẻ người chơi 2 × 2, `mid` và `compact` xếp 1 hàng. `compact` đưa thanh tiến độ vào khung giữa bàn.
-> - **Màn thấp** (`data-short`, bật khi chiều cao không đủ cho bàn rộng hết cỡ, ví dụ 360 × 560): `Tài sản`, mic và chat thu thành ô vuông nằm cùng hàng với nút chính; ẩn nút `Diễn biến` vì dòng diễn biến ngay phía trên mở cùng bảng đó. Nhờ vậy bàn ở 360 × 560 rộng 326 px thay vì 278 px. Chữ trên ô đất không nhỏ hơn 8,2 px. Màn cao tối thiểu 480 px mới không phải cuộn.
+> - **Màn thấp** (`data-short`, bật khi chiều cao không đủ cho bàn rộng hết cỡ, ví dụ 360 × 560): `Tài sản`, mic và chat thu thành ô vuông nằm cùng hàng với nút chính; ẩn nút `Diễn biến` vì dòng diễn biến ngay phía trên mở cùng bảng đó. Nhờ vậy bàn ở 360 × 560 rộng 326 px thay vì 278 px. Chữ trên ô góc không nhỏ hơn 8,2 px, trên ô đất không nhỏ hơn 9,5 px. Màn cao tối thiểu 480 px mới không phải cuộn.
 > - **Danh sách bàn, phòng chờ, Tạo bàn trên màn thấp:** hàng bàn cao tối thiểu 44 px và cuộn dọc khi thiếu chỗ; ẩn nút lật trang khi chỉ có một trang; ghế phòng chờ chuyển thành thẻ ngang (avatar trái, tên và trạng thái phải) khi màn cao tới 620 px; hộp Tạo bàn cuộn phần nội dung, hai nút luôn nằm ở đáy.
 > - **Thanh tiến độ thắng** (`WinProgress.tsx`): `Nhóm 1/3 · Cạnh 2/4 · Sân bay 2/4` của mình; khi có người chỉ thiếu một ô thì đổi thành câu cảnh báo đỏ (xanh nếu là mình).
-> - **Ô đất và sân bay** dùng ảnh thành phố phủ kín ô, tên nằm trên nền kem mờ dần. Ô có chủ: viền màu chủ + viên tiền thuê có **hình riêng của ghế** (tròn, thoi, tam giác, vuông), cùng hình ở thẻ người chơi để không phải phân biệt chỉ bằng màu. Vị trí cắt ảnh từng thành phố ở `TILE_FOCUS` (`tileArt.ts`).
+> - **Ô đất và sân bay** không có ảnh (26/12: người chơi chê ảnh thành phố ép vào ô khoảng 50 × 36 px rối mắt): nền kem trơn, dải màu nhóm ở mép trong, tên 10–11 px (tên từ 9 ký tự ở ô cạnh trái/phải 9,5–10,3 px), giá trong viên tròn khoảng 11–12 px (tiền thuê từ 5 ký tự thu nhỏ, viên luôn cách viền màu chủ ít nhất 1 px). Ảnh thành phố chỉ còn ở hộp Mua và thẻ ô (`DeedParts.tsx`). Ô có chủ: nền nhạt + viền màu chủ + viên tiền thuê có **hình riêng của ghế** (tròn, thoi, tam giác, vuông), cùng hình ở thẻ người chơi để không phải phân biệt chỉ bằng màu.
 > - **Nhà và quân đi hai làn riêng** trong vùng xanh giữa ô và khung giữa (`pawnLayout.ts`), nên quân không che nhà. Ô sát góc dời ra xa góc 2,6u. Ô đông quân thì nhà thu thành dấu ▲. Hai ô hai bên một góc dùng chung chỗ: từ 2 quân trở lên thì xếp vào lưới 2 × 2 ở góc, mỗi quân có mũi tên nhỏ chỉ về ô nó đang đứng; test ở `pawnLayout.test.ts` kiểm mọi cách chia 2–4 quân.
-> - **Khung giữa** chỉ còn chip lượt, xúc xắc, hai chồng thẻ và một dòng thay đổi theo lúc. Nút chính nằm dưới bàn.
+> - **Khung giữa** chỉ còn chip lượt, xúc xắc, hai chồng thẻ và một dòng thay đổi theo lúc. Nút chính nằm dưới bàn. Hộp báo nâng cấp/bán nhà hiện ở mép dưới khung giữa và được rộng thêm sang vùng cỏ mỗi bên 8 đơn vị bàn (không chạm ô đất) để `@tên nâng cấp` không bị cắt; tên quá dài thì cắt tên trước.
 > - **Hộp thoại** mua, mua lại, xây, ở tù, thiếu tiền đều có đồng hồ đếm và dòng `Bạn có … · Mua xong còn …`.
 
 ### 6.1 Sơ đồ dọc

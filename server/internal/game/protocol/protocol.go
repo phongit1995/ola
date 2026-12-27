@@ -9,6 +9,7 @@ const (
 	C2SQueueLeave    = "QUEUE_LEAVE"
 	C2SMove          = "MOVE"
 	C2SChatSend      = "CHAT_SEND"
+	C2SChatDelete    = "CHAT_DELETE"
 	C2SReactionSend  = "REACTION_SEND"
 	C2SForfeit       = "FORFEIT"
 	C2SRoomCreate    = "ROOM_CREATE"
@@ -24,6 +25,7 @@ const (
 	C2SSpectateList  = "SPECTATE_LIST"
 	C2SSpectateJoin  = "SPECTATE_JOIN"
 	C2SSpectateLeave = "SPECTATE_LEAVE"
+	C2SSpectateKick  = "SPECTATE_KICK"
 	C2SRoomWatch     = "ROOM_WATCH"
 	C2SRoomUnwatch   = "ROOM_UNWATCH"
 	C2SVoiceToken    = "VOICE_TOKEN"
@@ -33,6 +35,7 @@ const (
 	S2CMatchFound           = "MATCH_FOUND"
 	S2CState                = "STATE"
 	S2CChatMessage          = "CHAT_MESSAGE"
+	S2CChatDeleted          = "CHAT_DELETED"
 	S2CReaction             = "REACTION"
 	S2CMatchOver            = "MATCH_OVER"
 	S2CError                = "ERROR"
@@ -58,6 +61,7 @@ const (
 const (
 	SpectateLeftReasonLeft      = "left"
 	SpectateLeftReasonMatchOver = "match_over"
+	SpectateLeftReasonKicked    = "kicked"
 )
 
 const (
@@ -99,6 +103,10 @@ const (
 	ErrorCodeSpectateNotSupported = "SPECTATE_NOT_SUPPORTED"
 	ErrorCodeSpectateOwnMatch     = "SPECTATE_OWN_MATCH"
 	ErrorCodeSpectateNotAllowed   = "SPECTATE_NOT_ALLOWED"
+	ErrorCodeViewerChatOff        = "VIEWER_CHAT_OFF"
+	ErrorCodeSpectateKicked       = "SPECTATE_KICKED"
+	ErrorCodeSpectatorNotFound    = "SPECTATOR_NOT_FOUND"
+	ErrorCodeInvalidChatMessage   = "INVALID_CHAT_MESSAGE"
 	ErrorCodeMatchNotFound        = "MATCH_NOT_FOUND"
 	ErrorCodeStateSaveFailed      = "STATE_SAVE_FAILED"
 	ErrorCodeUnknownGame          = "UNKNOWN_GAME"
@@ -289,6 +297,7 @@ type SpectateJoinedData struct {
 	Bet         int          `json:"bet,omitempty"`
 	RoomOwnerID string       `json:"roomOwnerId,omitempty"`
 	Spectators  int          `json:"spectators"`
+	ViewerChat  bool         `json:"viewerChat"`
 }
 
 type SpectateLeftData struct {
@@ -318,6 +327,7 @@ type ChatSendData struct {
 }
 
 type ChatMessageData struct {
+	ID        string `json:"id,omitempty"`
 	MatchID   string `json:"matchId,omitempty"`
 	RoomID    string `json:"roomId,omitempty"`
 	UserID    string `json:"userId"`
@@ -325,6 +335,21 @@ type ChatMessageData struct {
 	Text      string `json:"text"`
 	SentAt    int64  `json:"sentAt"`
 	Spectator bool   `json:"spectator,omitempty"`
+}
+
+type ChatDeleteData struct {
+	MatchID   string `json:"matchId"`
+	MessageID string `json:"messageId"`
+}
+
+type ChatDeletedData struct {
+	MatchID   string `json:"matchId"`
+	MessageID string `json:"messageId"`
+}
+
+type SpectateKickData struct {
+	MatchID string `json:"matchId"`
+	UserID  string `json:"userId"`
 }
 
 type ReactionSendData struct {
@@ -349,6 +374,7 @@ type RoomCreateData struct {
 	Password        string `json:"password"`
 	MaxPlayers      int    `json:"maxPlayers,omitempty"`
 	AllowSpectators *bool  `json:"allowSpectators,omitempty"`
+	ViewerChat      *bool  `json:"viewerChat,omitempty"`
 	Voice           bool   `json:"voice,omitempty"`
 }
 
@@ -432,6 +458,7 @@ type RoomStateData struct {
 	AfterMatchID    string       `json:"afterMatchId,omitempty"`
 	Watcher         bool         `json:"watcher,omitempty"`
 	AllowSpectators *bool        `json:"allowSpectators,omitempty"`
+	ViewerChat      *bool        `json:"viewerChat,omitempty"`
 	Voice           bool         `json:"voice,omitempty"`
 }
 

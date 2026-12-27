@@ -1,6 +1,10 @@
 import type { ChatMessageData } from '../../src/sdk';
+import type { TyIconName } from '../components/TyIcon';
 
 export const CHAT_MAX_LENGTH = 120;
+export const CHAT_PLACEHOLDER = 'Nhập tin nhắn…';
+export const VIEWER_CHAT_PLACEHOLDER = 'Nhắn với bàn (bạn đang xem)…';
+export const CHAT_TOOL_ICONS = { delete: 'close', kick: 'user-minus' } as const satisfies Record<string, TyIconName>;
 
 export function chatAuthor(msg: ChatMessageData, selfId: string | undefined): string {
   return msg.userId === selfId ? 'Bạn' : `@${msg.name}`;

@@ -37,6 +37,7 @@ import { canBeat } from '../logic/beats';
 import { hintPlays } from '../logic/hints';
 import { RecentMatchIds } from '../logic/recent-match-ids';
 import { decodeServerState, type ServerMove, type ServerPlay, type ServerState, type ServerStep } from '../logic/server-types';
+import { canModerateTable } from '../helpers/chat';
 import { errorText, roomClosedText } from '../helpers/errorText';
 import type { BotSetupItem } from '../helpers/practice';
 import { MIN_ROOM_SEATS, ROOM_SEATS } from '../helpers/room';
@@ -71,6 +72,12 @@ export interface LeaderboardView extends RecordList<LeaderboardEntry> {
   from: number;
 }
 
+export interface ViewerKickRequest {
+  matchId: string;
+  userId: string;
+  name: string;
+}
+
 export interface MatchResult {
   rankings: RankingEntry[];
   expGains?: ExpGainEntry[];
@@ -89,6 +96,8 @@ interface ThirteenStore {
   watchingRoomId: string;
   watchedRoom: RoomStateData | null;
   spectators: SpectatorsData | null;
+  viewerChat: boolean;
+  viewerKick: ViewerKickRequest | null;
   rooms: RoomInfo[];
   room: RoomStateData | null;
   roomChat: ChatMessageData[];
@@ -138,7 +147,7 @@ interface ThirteenStore {
   dispose(): void;
   startPractice(bots: BotSetupItem[]): void;
   refreshRooms(): void;
-  createRoom(password: string, bet: number, voice?: boolean): void;
+  createRoom(password: string, bet: number, voice?: boolean, viewerChat?: boolean): void;
   joinRoom(room: RoomInfo, password?: string): void;
   leaveRoom(): void;
   setReady(ready: boolean): void;
@@ -154,6 +163,10 @@ interface ThirteenStore {
   playSelected(): void;
   passTurn(): void;
   sendChat(text: string): void;
+  deleteChat(messageId: string): void;
+  requestViewerKick(userId: string, name: string): void;
+  cancelViewerKick(): void;
+  confirmViewerKick(): void;
   sendRoomChatText(text: string): void;
   sendReaction(type: string): void;
   setChatOpen(open: boolean): void;
@@ -241,12 +254,14 @@ const RECORD_TIMEOUT_TEXT = 'Máy chủ chưa trả lời, hãy thử lại.';
 const RECORD_SERVER_ERROR_TEXT = 'Máy chủ đang bận, hãy thử lại sau ít phút.';
 const WATCH_ENDED_TEXT = 'Ván đấu bạn đang xem đã kết thúc.';
 const WATCHED_ROOM_GONE_TEXT = 'Bàn bạn đang xem đã giải tán.';
+const WATCH_KICKED_TEXT = 'Chủ bàn đã mời bạn ra khỏi ván này.';
 const WATCH_FAILURE_CODES: ReadonlySet<string> = new Set([
   GAME_ERROR_CODE.MatchNotFound,
   GAME_ERROR_CODE.SpectateFailed,
   GAME_ERROR_CODE.SpectateFull,
   GAME_ERROR_CODE.SpectateNotAllowed,
   GAME_ERROR_CODE.SpectateNotSupported,
+  GAME_ERROR_CODE.SpectateKicked,
 ]);
 
 export const useThirteen = create<ThirteenStore>()((set, get, api) => {
@@ -510,6 +525,7 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
       result: null,
       selfDisconnected: false,
       tableEvent: null,
+      viewerKick: null,
       ...matchEndFxReset,
     });
     if (data.resumed || !fresh) {
@@ -548,6 +564,8 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     set({
       phase: 'table',
       spectating: true,
+      viewerChat: data.viewerChat !== false,
+      viewerKick: null,
       watchPendingId: '',
       matchId: data.matchId,
       room: null,
@@ -572,6 +590,7 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
 
   const watchedTableReset = {
     spectating: false,
+    viewerChat: true,
     watchPendingId: '',
     spectators: null,
     matchId: '',
@@ -610,6 +629,17 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     set({ ...watchedTableReset, phase: 'lobby', roomChat: [], ...(message?.notice ? { notice: message.notice } : {}) });
     if (message?.toast) get().showToast(message.toast);
     refs.session?.listRooms();
+  };
+
+  const watchFailureText = (code: string): string => {
+    if (code === GAME_ERROR_CODE.MatchNotFound) return WATCH_ENDED_TEXT;
+    return code === GAME_ERROR_CODE.SpectateKicked ? WATCH_KICKED_TEXT : errorText(code);
+  };
+
+  const viewerChatRefused = (): void => {
+    const s = get();
+    if (s.spectating) set({ viewerChat: false });
+    if (s.watchedRoom && s.watchedRoom.roomId === s.watchingRoomId) set({ watchedRoom: { ...s.watchedRoom, viewerChat: false } });
   };
 
   const followWatchedRoom = (): void => {
@@ -706,6 +736,7 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
         },
         animating: false,
         movePending: false,
+        viewerKick: null,
       });
       bridge.gameOver({
         matchId: data.matchId,
@@ -747,6 +778,10 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
           set((s) => ({ chatBubbles: s.chatBubbles.filter((bubble) => bubble.key !== key) }));
         }, CHAT_BUBBLE_MS);
         if (data.userId !== get().user?.id && !data.spectator && !get().spectating) bridge.attention({ reason: ARCADE_ATTENTION_REASON.NewChat });
+      }),
+      source.onChatDeleted((data) => {
+        if (!active() || data.matchId !== get().matchId) return;
+        set((s) => ({ matchChat: s.matchChat.filter((msg) => msg.id !== data.messageId) }));
       }),
       source.onReaction((data) => {
         if (!active()) return;
@@ -792,9 +827,10 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
         const pendingWatch = get().watchPendingId !== '';
         if (pendingWatch) set({ watchPendingId: '' });
         if (WATCH_FAILURE_CODES.has(data.code) && (get().spectating || (pendingWatch && get().phase === 'room'))) {
-          leaveSpectating({ notice: data.code === GAME_ERROR_CODE.MatchNotFound ? WATCH_ENDED_TEXT : errorText(data.code) });
+          leaveSpectating({ notice: watchFailureText(data.code) });
           return;
         }
+        if (data.code === GAME_ERROR_CODE.ViewerChatOff) viewerChatRefused();
         if (pendingWatch && get().phase === 'lobby' && (WATCH_FAILURE_CODES.has(data.code) || data.code === GAME_ERROR_CODE.SpectateOwnMatch)) {
           dropRoomWatch();
         }
@@ -923,12 +959,15 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
       }),
       session.onSpectators((data) => {
         const s = get();
-        if (data.matchId === s.matchId || data.matchId === s.watchPendingId) set({ spectators: data });
+        if (data.matchId !== s.matchId && data.matchId !== s.watchPendingId) return;
+        const kick = s.viewerKick;
+        const kickGone = kick != null && kick.matchId === data.matchId && !data.spectators.some((viewer) => viewer.id === kick.userId);
+        set({ spectators: data, ...(kickGone ? { viewerKick: null } : {}) });
       }),
       session.onSpectateLeft((data) => {
         const s = get();
         if (!s.spectating || s.matchId !== data.matchId || data.reason === SPECTATE_LEFT_REASON.MatchOver) return;
-        leaveSpectating();
+        leaveSpectating(data.reason === SPECTATE_LEFT_REASON.Kicked ? { notice: WATCH_KICKED_TEXT } : undefined);
       }),
       ...bindMatch(session),
       session.onConnectionChange((connected) => {
@@ -969,6 +1008,8 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     watchingRoomId: '',
     watchedRoom: null,
     spectators: null,
+    viewerChat: true,
+    viewerKick: null,
     rooms: [],
     room: null,
     roomChat: [],
@@ -1058,8 +1099,8 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
     refreshRooms() {
       refs.session?.listRooms();
     },
-    createRoom(password, bet, voice) {
-      refs.session?.createRoom(bet, password || undefined, ROOM_SEATS, undefined, voice === true);
+    createRoom(password, bet, voice, viewerChat) {
+      refs.session?.createRoom(bet, password || undefined, ROOM_SEATS, undefined, voice === true, viewerChat === false ? false : undefined);
     },
     joinRoom(room, password) {
       refs.session?.joinRoom(room.id, password);
@@ -1162,12 +1203,31 @@ export const useThirteen = create<ThirteenStore>()((set, get, api) => {
 
     sendChat(text) {
       const trimmed = text.trim();
-      if (trimmed && get().matchId) matchSession()?.sendChat(get().matchId, trimmed);
+      const s = get();
+      if (trimmed && s.matchId && (!s.spectating || s.viewerChat)) matchSession()?.sendChat(s.matchId, trimmed);
+    },
+    deleteChat(messageId) {
+      const s = get();
+      if (messageId && canModerateTable(s)) refs.session?.deleteChat(s.matchId, messageId);
+    },
+    requestViewerKick(userId, name) {
+      const s = get();
+      if (userId && canModerateTable(s)) set({ viewerKick: { matchId: s.matchId, userId, name } });
+    },
+    cancelViewerKick() {
+      set({ viewerKick: null });
+    },
+    confirmViewerKick() {
+      const s = get();
+      const kick = s.viewerKick;
+      set({ viewerKick: null });
+      if (kick && kick.matchId === s.matchId && canModerateTable(s)) refs.session?.kickSpectator(kick.matchId, kick.userId);
     },
     sendRoomChatText(text) {
       const trimmed = text.trim();
       const s = get();
-      const roomId = s.room?.roomId ?? (s.watchedRoom ? s.watchingRoomId : null);
+      const watched = s.watchedRoom && s.watchedRoom.viewerChat !== false ? s.watchingRoomId : null;
+      const roomId = s.room?.roomId ?? watched;
       if (trimmed && roomId) refs.session?.sendRoomChat(roomId, trimmed);
     },
     sendReaction(type) {

@@ -58,7 +58,7 @@ Mã màu Cơ hội, Khí vận, Lễ hội đo từ ảnh mẫu. Cơ hội đổ
 ```css
 --ty-seat-0: #F2B807;  --ty-seat-0-soft: #FBE08A;
 --ty-seat-1: #2F9BD6;  --ty-seat-1-soft: #AEDBF5;
---ty-seat-2: #45B82E;  --ty-seat-2-soft: #BDE9AE;
+--ty-seat-2: #4BA653;  --ty-seat-2-soft: #BDE9AE;
 --ty-seat-3: #8E5BD9;  --ty-seat-3-soft: #D3BDF3;
 ```
 

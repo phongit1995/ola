@@ -244,6 +244,7 @@ export function createBotSession(level: BotLevel): GameSession<CaroState, CaroMo
       scheduleBotChat(botReply(message, level, randomLine), 700 + Math.floor(Math.random() * 900));
     },
     sendRoomChat() {},
+    deleteChat() {},
 
     sendReaction(requestMatchID: string, type: GameReactionType) {
       if (!playing || requestMatchID !== matchId) return;
@@ -288,6 +289,7 @@ export function createBotSession(level: BotLevel): GameSession<CaroState, CaroMo
     spectateList() {},
     spectateJoin() {},
     spectateLeave() {},
+    kickSpectator() {},
     roomWatch() {},
     roomUnwatch() {},
     requestVoiceToken() {},
@@ -316,6 +318,7 @@ export function createBotSession(level: BotLevel): GameSession<CaroState, CaroMo
     onSpectateJoined: () => () => {},
     onSpectateLeft: () => () => {},
     onSpectators: () => () => {},
+    onChatDeleted: () => () => {},
     onVoiceToken: () => () => {},
     onConnectionChange: (handler) => {
       (handler as (c: boolean) => void)(true);

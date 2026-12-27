@@ -12,6 +12,7 @@ import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { PlayerName } from '../../components/PlayerName';
 import { MicIcon } from '../../../src/ui/VoiceIcons';
 import { SeatVoice, SpeakerButton } from '../../components/VoiceControls';
+import { VIEWER_CHAT_OFF_TEXT, VIEWER_CHAT_PLACEHOLDER } from '../../helpers/chat';
 import { ROOM_SEATS, canCloseSeat, formatKen, roomSeatSlots } from '../../helpers/room';
 import { useThirteen } from '../../store/useThirteen';
 
@@ -194,7 +195,7 @@ function WatchedRoomScreen() {
 
       <div className="tl-room-chat">
         <RoomChatLog room={room} selfId="" empty="Chưa có ai trò chuyện..." />
-        <RoomChatInput placeholder="Nhắn với bàn (bạn đang xem)..." />
+        {room.viewerChat === false ? <p className="tl-chat-muted">{VIEWER_CHAT_OFF_TEXT}</p> : <RoomChatInput placeholder={VIEWER_CHAT_PLACEHOLDER} />}
       </div>
 
       <div className="tl-room-actions">

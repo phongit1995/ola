@@ -6,7 +6,7 @@ import { readVoiceFlag, writeVoiceFlag } from '../../src/ui/voice';
 import { ROOM_PASSWORD_MAX_LENGTH, ROOM_PLAYER_OPTIONS, VOICE_CREATE_ROOM_KEY, createRoomError, formatBetInput, parseBetInput } from '../helpers/room';
 import { useRoomList } from '../store/useRoomList';
 import { useTycoon } from '../store/useTycoon';
-import { ModalCloseButton, PasswordInput, RoomFieldError, SwitchRow } from './RoomFields';
+import { CheckLine, ModalCloseButton, PasswordInput, RoomFieldError, SwitchRow } from './RoomFields';
 import { useDialogFocus } from './useDialogFocus';
 
 const BET_MAX_DIGITS = 12;
@@ -29,6 +29,7 @@ export function CreateRoomModal() {
   const [locked, setLocked] = useState(false);
   const [password, setPassword] = useState('');
   const [allowSpectators, setAllowSpectators] = useState(false);
+  const [viewerChat, setViewerChat] = useState(true);
   const [voice, setVoice] = useState(() => readVoiceFlag(VOICE_CREATE_ROOM_KEY));
   const betRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -73,7 +74,7 @@ export function CreateRoomModal() {
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
-    const input = { maxPlayers: players, bet, password: locked ? password : '', allowSpectators, voice: canVoice && voice };
+    const input = { maxPlayers: players, bet, password: locked ? password : '', allowSpectators, viewerChat: allowSpectators && viewerChat, voice: canVoice && voice };
     const invalid = createRoomError(input, locked, ken, maxBet);
     if (invalid) {
       setError(invalid);
@@ -179,6 +180,8 @@ export function CreateRoomModal() {
               checked={allowSpectators}
               onChange={setAllowSpectators}
             />
+
+            {allowSpectators ? <CheckLine label="Người xem được trò chuyện" checked={viewerChat} onChange={setViewerChat} /> : null}
 
             <SwitchRow
               label="Nói chuyện bằng giọng nói"

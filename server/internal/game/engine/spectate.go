@@ -23,7 +23,7 @@ func (e *Engine) SpectateList(gameID, userID string) {
 	}
 	entries := make([]protocol.SpectateListEntry, 0, len(snapshots))
 	for _, snapshot := range snapshots {
-		if snapshot.Status != matchStatusPlaying || snapshot.GameID != gameID || !spectatorsAllowed(snapshot.Room) {
+		if snapshot.Status != matchStatusPlaying || snapshot.GameID != gameID || !spectatorsAllowed(tableRoom(snapshot.Room, snapshot.ClosedRoom)) {
 			continue
 		}
 		count, countErr := e.activeStore.SpectatorCount(gameID, snapshot.ID)
@@ -74,6 +74,8 @@ func (e *Engine) SpectateJoin(gameID string, viewer protocol.PlayerInfo, matchID
 		return spectateError(deliver, protocol.ErrorCodeSpectateFailed, "failed to join as spectator")
 	}
 	switch status {
+	case SpectatorBanned:
+		return spectateError(deliver, protocol.ErrorCodeSpectateKicked, "the room owner removed you from this match")
 	case SpectatorMatchNotFound:
 		return spectateError(deliver, protocol.ErrorCodeMatchNotFound, "match not found")
 	case SpectatorFull:
@@ -133,19 +135,85 @@ func (e *Engine) spectatorsEnvelope(gameID, matchID string) protocol.OutEnvelope
 }
 
 func (e *Engine) playingMatchPlayers(gameID, matchID string) ([]protocol.PlayerInfo, bool) {
+	table, playing := e.playingMatchTable(gameID, matchID)
+	return table.players, playing
+}
+
+type playingTable struct {
+	players    []protocol.PlayerInfo
+	ownerID    string
+	viewerChat bool
+	settings   *Room
+}
+
+func tableRoom(room, closedRoom *Room) *Room {
+	if room != nil {
+		return room
+	}
+	return closedRoom
+}
+
+func tableOf(players []protocol.PlayerInfo, room, closedRoom *Room) playingTable {
+	settings := tableRoom(room, closedRoom)
+	table := playingTable{players: players, viewerChat: viewerChatAllowed(settings), settings: cloneRoom(settings)}
+	if room != nil {
+		table.ownerID = room.OwnerID
+	}
+	return table
+}
+
+func (e *Engine) playingMatchTable(gameID, matchID string) (playingTable, bool) {
 	if m := e.matchByID(matchID); m != nil && m.GameID == gameID {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		if m.over {
-			return nil, false
+			return playingTable{}, false
 		}
-		return append([]protocol.PlayerInfo(nil), m.players...), true
+		return tableOf(append([]protocol.PlayerInfo(nil), m.players...), m.room, m.closedRoom), true
 	}
 	snapshot, found, err := e.activeStore.Get(gameID, matchID)
 	if err != nil || !found || snapshot.Status != matchStatusPlaying || snapshot.GameID != gameID {
-		return nil, false
+		return playingTable{}, false
 	}
-	return snapshot.Players, true
+	return tableOf(snapshot.Players, snapshot.Room, snapshot.ClosedRoom), true
+}
+
+func (e *Engine) SpectatorKicked(gameID, matchID, userID string) bool {
+	kicked, err := e.activeStore.SpectatorKicked(gameID, matchID, userID)
+	if err != nil {
+		e.logger.Warnw("Failed to check kicked spectator", "match_id", matchID, "user_id", userID, "error", err)
+		return true
+	}
+	return kicked
+}
+
+func (e *Engine) SpectateKick(gameID, ownerID, matchID, targetID string) bool {
+	table, playing := e.playingMatchTable(gameID, matchID)
+	if !playing {
+		e.sendError(gameID, ownerID, protocol.ErrorCodeMatchNotFound, "match not found")
+		return false
+	}
+	if table.ownerID == "" || table.ownerID != ownerID {
+		e.sendError(gameID, ownerID, protocol.ErrorCodeNotRoomOwner, "only the room owner can remove spectators")
+		return false
+	}
+	if targetID == "" || isPlayer(table.players, targetID) || !isPlayer(e.spectatorList(gameID, matchID), targetID) {
+		e.sendError(gameID, ownerID, protocol.ErrorCodeSpectatorNotFound, "spectator not found")
+		return false
+	}
+	if err := e.activeStore.KickSpectator(gameID, matchID, targetID); err != nil {
+		e.logger.Errorw("Failed to kick spectator", "match_id", matchID, "user_id", targetID, "error", err)
+		e.sendError(gameID, ownerID, protocol.ErrorCodeSpectateFailed, "failed to remove spectator")
+		return false
+	}
+	e.revokeVoice(table.settings, targetID)
+	e.toUser(gameID, targetID, protocol.OutEnvelope{
+		Type: protocol.S2CSpectateLeft,
+		Data: protocol.SpectateLeftData{MatchID: matchID, Reason: protocol.SpectateLeftReasonKicked},
+	})
+	e.broadcastSpectators(gameID, matchID)
+	e.logger.Infow("Spectator kicked", "match_id", matchID, "owner", ownerID, "user_id", targetID)
+	return true
 }
 
 func (e *Engine) broadcastSpectators(gameID, matchID string) {
@@ -168,6 +236,10 @@ func spectatorsAllowed(room *Room) bool {
 		return *room.AllowSpectators
 	}
 	return room.Password == ""
+}
+
+func viewerChatAllowed(room *Room) bool {
+	return room == nil || room.ViewerChat == nil || *room.ViewerChat
 }
 
 func cloneBool(value *bool) *bool {
@@ -199,7 +271,8 @@ func (e *Engine) deliverSpectateSnapshot(gameLogic logic.GameLogic, gameID, user
 		if isPlayer(m.players, userID) {
 			return false, true
 		}
-		if !spectatorsAllowed(m.room) {
+		settings := tableRoom(m.room, m.closedRoom)
+		if !spectatorsAllowed(settings) {
 			spectateError(deliver, protocol.ErrorCodeSpectateNotAllowed, "this room does not allow spectators")
 			return false, false
 		}
@@ -217,6 +290,7 @@ func (e *Engine) deliverSpectateSnapshot(gameLogic logic.GameLogic, gameID, user
 			Bet:         m.bet,
 			RoomOwnerID: roomOwnerID,
 			Spectators:  count,
+			ViewerChat:  viewerChatAllowed(settings),
 		}})
 		return true, true
 	}
@@ -234,7 +308,8 @@ func (e *Engine) deliverSpectateSnapshot(gameLogic logic.GameLogic, gameID, user
 	if isPlayer(snapshot.Players, userID) {
 		return false, true
 	}
-	if !spectatorsAllowed(snapshot.Room) {
+	settings := tableRoom(snapshot.Room, snapshot.ClosedRoom)
+	if !spectatorsAllowed(settings) {
 		spectateError(deliver, protocol.ErrorCodeSpectateNotAllowed, "this room does not allow spectators")
 		return false, false
 	}
@@ -258,6 +333,7 @@ func (e *Engine) deliverSpectateSnapshot(gameLogic logic.GameLogic, gameID, user
 		Bet:         snapshot.Bet,
 		RoomOwnerID: roomOwnerID,
 		Spectators:  count,
+		ViewerChat:  viewerChatAllowed(settings),
 	}})
 	return true, true
 }

@@ -32,22 +32,3 @@ function artForName(name: string): string | undefined {
 }
 
 export const TILE_ART: (string | undefined)[] = BOARD.map((tile) => artForName(tile.name));
-
-const FOCUS_BY_NAME: Record<string, number> = {
-  'Buôn Ma Thuột': 92,
-  'Cần Thơ': 12,
-  'Đà Lạt': 94,
-  'Đà Nẵng': 90,
-  'Hạ Long': 70,
-  'Hà Nội': 32,
-  'Hải Phòng': 88,
-  'Hội An': 8,
-  'Nha Trang': 88,
-  'Phú Quốc': 2,
-  'TP. Hồ Chí Minh': 32,
-  Vinh: 62,
-  'Vũng Tàu': 92,
-  'Sân bay': 45,
-};
-
-export const TILE_FOCUS: number[] = BOARD.map((tile) => FOCUS_BY_NAME[tile.name] ?? 50);

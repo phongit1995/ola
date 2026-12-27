@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { JAIL_MAX_TURNS } from '../logic/constants';
 import { formatMoney } from '../helpers/format';
-import { seatColor } from '../helpers/player';
+import { seatColor, SEAT_TINTS } from '../helpers/player';
 import { turnKey, useTycoon } from '../store/useTycoon';
 import { UiAvatar, UiButton } from './Ui';
 
@@ -41,7 +41,7 @@ export function ActionDock() {
   const canAct = myTurn && !busy && !me?.bankrupt && !turnExpired;
 
   const waiting = (seat: number, text: string) => (
-    <div className="ty-dock ty-dock-wait" style={{ '--seat': seatColor(seat) } as CSSProperties}>
+    <div className="ty-dock ty-dock-wait" style={{ '--seat': seatColor(seat), '--seat-tint': SEAT_TINTS[seat] } as CSSProperties}>
       <UiAvatar src={players[seat]?.avatar} size={30} ring={seatColor(seat)} />
       <span className="ty-dock-wait-text">{text}</span>
       <span className="ty-s6-thinking" aria-hidden="true">

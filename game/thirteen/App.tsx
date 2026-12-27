@@ -6,6 +6,7 @@ import wifiOffIcon from './assets/icons/ic-wifi-off.svg';
 import { preloadCardAssets } from './assets';
 import { BrandMark } from './components/BrandMark';
 import { ConfirmModal } from './components/ConfirmModal';
+import { atName } from './helpers/name';
 import { LobbyScreen } from './screens/lobby/LobbyScreen';
 import { HistoryScreen } from './screens/records/HistoryScreen';
 import { LeaderboardScreen } from './screens/records/LeaderboardScreen';
@@ -22,6 +23,9 @@ export function App() {
   const notice = useThirteen((s) => s.notice);
   const toast = useThirteen((s) => s.toast);
   const confirmExit = useThirteen((s) => s.confirmExit);
+  const viewerKick = useThirteen((s) => (s.viewerKick && s.viewerKick.matchId === s.matchId && s.phase === 'table' && !s.result ? s.viewerKick : null));
+  const cancelViewerKick = useThirteen((s) => s.cancelViewerKick);
+  const confirmViewerKick = useThirteen((s) => s.confirmViewerKick);
   const overlay = useThirteen((s) => (s.phase === 'lobby' ? s.overlay : null));
   const practice = useThirteen((s) => s.practice != null);
   const reconnecting = useThirteen((s) => s.offline && s.practice == null && (s.phase === 'lobby' || s.phase === 'room'));
@@ -94,6 +98,17 @@ export function App() {
           cancelLabel="Ở lại"
           onConfirm={confirmExitNow}
           onCancel={cancelExit}
+          style02
+        />
+      )}
+      {viewerKick && (
+        <ConfirmModal
+          title="Mời người xem ra?"
+          text={`${atName(viewerKick.name)} sẽ không xem tiếp được ván này.`}
+          confirmLabel="Mời ra"
+          cancelLabel="Thôi"
+          onConfirm={confirmViewerKick}
+          onCancel={cancelViewerKick}
           style02
         />
       )}

@@ -838,6 +838,7 @@ function makeMockPvpSession(
     },
     sendChat: () => {},
     sendRoomChat: () => {},
+    deleteChat: () => {},
     sendReaction: () => {},
     forfeit: () => {},
     createRoom: () => {},
@@ -853,6 +854,7 @@ function makeMockPvpSession(
     spectateList: () => {},
     spectateJoin: () => {},
     spectateLeave: () => {},
+    kickSpectator: () => {},
     roomWatch: () => {},
     roomUnwatch: () => {},
     requestVoiceToken: () => {},
@@ -873,6 +875,7 @@ function makeMockPvpSession(
     onSpectateJoined: subscription,
     onSpectateLeft: subscription,
     onSpectators: subscription,
+    onChatDeleted: subscription,
     onVoiceToken: subscription,
     startBotTurn: scheduleBotTurn,
     disconnect: () => {

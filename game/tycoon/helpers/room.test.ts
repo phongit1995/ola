@@ -17,7 +17,7 @@ import {
 } from './room';
 
 const room = (patch: Partial<TycoonRoom>): TycoonRoom => ({ id: 'r', owner: 'a', bet: 0, locked: false, players: 1, maxPlayers: 4, status: 'waiting', ...patch });
-const input = (patch: Partial<CreateRoomInput>): CreateRoomInput => ({ maxPlayers: 4, bet: 0, password: '', allowSpectators: false, voice: false, ...patch });
+const input = (patch: Partial<CreateRoomInput>): CreateRoomInput => ({ maxPlayers: 4, bet: 0, password: '', allowSpectators: false, viewerChat: false, voice: false, ...patch });
 
 describe('roomAction', () => {
   it('maps waiting and playing rooms to the last column', () => {

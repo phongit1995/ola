@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { cardAsset, CARD_BACK, REACTION_ASSETS, type ReactionKey } from '../../assets';
 import backIcon from '../../assets/icons/ic-back.svg';
 import chatIcon from '../../assets/icons/ic-chat.svg';
@@ -12,6 +12,7 @@ import { PlayerAvatar } from '../../components/PlayerAvatar';
 import { PlayerName } from '../../components/PlayerName';
 import { SeatVoice, SpeakerButton } from '../../components/VoiceControls';
 import type { FlightOrigin } from '../../helpers/cardFlight';
+import { CHAT_TOOL_ICONS, VIEWER_CHAT_OFF_TEXT, VIEWER_CHAT_PLACEHOLDER, canModerateTable, chatKeys } from '../../helpers/chat';
 import { HAND_SELECTED_LIFT, handArc, handArcDrop, handLayout, trickLayout } from '../../helpers/cardLayout';
 import { atName } from '../../helpers/name';
 import { TURN_SECONDS } from '../../logic/constants.gen';
@@ -436,6 +437,8 @@ const NO_SPECTATORS: PlayerInfo[] = [];
 function SpectatorDrawer() {
   const spectators = useThirteen((s) => (s.spectators?.matchId === s.matchId ? s.spectators.spectators : NO_SPECTATORS));
   const userId = useThirteen((s) => s.user?.id);
+  const owner = useThirteen(canModerateTable);
+  const requestViewerKick = useThirteen((s) => s.requestViewerKick);
   const [open, setOpen] = useState(false);
   if (spectators.length === 0) {
     if (open) setOpen(false);
@@ -469,6 +472,16 @@ function SpectatorDrawer() {
               <li key={viewer.id} className="tl-viewers-item">
                 <PlayerAvatar name={viewer.name} vipType={viewer.vipType} size="sm" />
                 <PlayerName name={viewer.name} self={viewer.id === userId} />
+                {owner && (
+                  <button
+                    type="button"
+                    className="tl-chat-tool"
+                    aria-label={`Mời ${atName(viewer.name)} ra`}
+                    onClick={() => requestViewerKick(viewer.id, viewer.name)}
+                  >
+                    <img src={CHAT_TOOL_ICONS.kick} alt="" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -625,8 +638,14 @@ function ChatOverlay() {
   const user = useThirteen((s) => s.user);
   const roomOwnerId = useThirteen((s) => s.roomOwnerId || s.room?.ownerId || '');
   const spectating = useThirteen((s) => s.spectating);
+  const muted = useThirteen((s) => s.spectating && !s.viewerChat);
+  const owner = useThirteen(canModerateTable);
+  const viewers = useThirteen((s) => (s.spectators?.matchId === s.matchId ? s.spectators.spectators : NO_SPECTATORS));
+  const deleteChat = useThirteen((s) => s.deleteChat);
+  const requestViewerKick = useThirteen((s) => s.requestViewerKick);
   const [draft, setDraft] = useState('');
   const logRef = useRef<HTMLDivElement>(null);
+  const keys = chatKeys(matchChat);
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
@@ -653,15 +672,39 @@ function ChatOverlay() {
         </div>
         <div ref={logRef} className="tl-room-chat-log">
           {matchChat.length === 0 && <span className="tl-chat-hint">Chưa có tin nhắn nào</span>}
-          {matchChat.map((msg) => (
-            <div key={`${msg.userId}-${msg.sentAt}`} className="tl-chat-line">
-              <b>
-                <PlayerName name={msg.name} self={msg.userId === user?.id} owner={msg.userId === roomOwnerId} />
-                {msg.spectator && <span className="tl-chat-viewer-tag">xem</span>}:
-              </b>{' '}
-              {msg.text}
-            </div>
-          ))}
+          {matchChat.map((msg, index) => {
+            const messageId = owner && msg.spectator ? msg.id : undefined;
+            const line = (
+              <div className="tl-chat-line">
+                <b>
+                  <PlayerName name={msg.name} self={msg.userId === user?.id} owner={msg.userId === roomOwnerId} />
+                  {msg.spectator && <span className="tl-chat-viewer-tag">xem</span>}:
+                </b>{' '}
+                {msg.text}
+              </div>
+            );
+            if (!messageId) return <Fragment key={keys[index]}>{line}</Fragment>;
+            return (
+              <div key={keys[index]} className="tl-chat-row">
+                {line}
+                <span className="tl-chat-tools">
+                  {viewers.some((viewer) => viewer.id === msg.userId) && (
+                    <button
+                      type="button"
+                      className="tl-chat-tool"
+                      aria-label={`Mời ${atName(msg.name)} ra`}
+                      onClick={() => requestViewerKick(msg.userId, msg.name)}
+                    >
+                      <img src={CHAT_TOOL_ICONS.kick} alt="" />
+                    </button>
+                  )}
+                  <button type="button" className="tl-chat-tool" aria-label="Xoá tin" onClick={() => deleteChat(messageId)}>
+                    <img src={CHAT_TOOL_ICONS.delete} alt="" />
+                  </button>
+                </span>
+              </div>
+            );
+          })}
         </div>
         {!spectating && (
           <div className="tl-reaction-row">
@@ -680,27 +723,33 @@ function ChatOverlay() {
             ))}
           </div>
         )}
-        <div className="tl-quick-row">
-          {QUICK_CHATS.map((text) => (
-            <button key={text} type="button" className="tl-quick-chip" onClick={() => sendQuick(text)}>
-              {text}
-            </button>
-          ))}
-        </div>
-        <div className="tl-chat-input-row">
-          <input
-            className="tl-input"
-            value={draft}
-            maxLength={120}
-            placeholder={spectating ? 'Nhắn với bàn (bạn đang xem)...' : 'Nhập tin nhắn...'}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && send()}
-          />
-          <button type="button" className="tl-btn tl-btn-gold tl-send-btn" disabled={!draft.trim()} onClick={send}>
-            <span>Gửi</span>
-            <img src={sendIcon} alt="" />
-          </button>
-        </div>
+        {muted ? (
+          <p className="tl-chat-muted">{VIEWER_CHAT_OFF_TEXT}</p>
+        ) : (
+          <>
+            <div className="tl-quick-row">
+              {QUICK_CHATS.map((text) => (
+                <button key={text} type="button" className="tl-quick-chip" onClick={() => sendQuick(text)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+            <div className="tl-chat-input-row">
+              <input
+                className="tl-input"
+                value={draft}
+                maxLength={120}
+                placeholder={spectating ? VIEWER_CHAT_PLACEHOLDER : 'Nhập tin nhắn...'}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && send()}
+              />
+              <button type="button" className="tl-btn tl-btn-gold tl-send-btn" disabled={!draft.trim()} onClick={send}>
+                <span>Gửi</span>
+                <img src={sendIcon} alt="" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

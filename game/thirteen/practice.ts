@@ -314,6 +314,7 @@ export function createPracticeSession({ user, bots, random = Math.random }: Prac
       });
     },
     sendRoomChat() {},
+    deleteChat() {},
 
     sendReaction(requestMatchId, type) {
       if (!state || requestMatchId !== matchId) return;
@@ -350,6 +351,7 @@ export function createPracticeSession({ user, bots, random = Math.random }: Prac
     spectateList() {},
     spectateJoin() {},
     spectateLeave() {},
+    kickSpectator() {},
     roomWatch() {},
     roomUnwatch() {},
     requestVoiceToken() {},
@@ -378,6 +380,7 @@ export function createPracticeSession({ user, bots, random = Math.random }: Prac
     onSpectateJoined: () => () => {},
     onSpectateLeft: () => () => {},
     onSpectators: () => () => {},
+    onChatDeleted: () => () => {},
     onVoiceToken: () => () => {},
     onConnectionChange: () => () => {},
     onConnectionError: () => () => {},

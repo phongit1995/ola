@@ -12,6 +12,7 @@ export interface CreateRoomInput {
   bet: number;
   password: string;
   allowSpectators: boolean;
+  viewerChat: boolean;
   voice: boolean;
 }
 
@@ -52,6 +53,7 @@ const ROOM_TOAST_TEXT = new Map<string, string>([
   [GAME_ERROR_CODE.SpectateNotAllowed, 'Bàn này không cho người ngoài xem'],
   [GAME_ERROR_CODE.SpectateNotSupported, 'Bàn này chưa xem được'],
   [GAME_ERROR_CODE.SpectateFailed, 'Không vào xem được, vui lòng thử lại'],
+  [GAME_ERROR_CODE.SpectateKicked, 'Chủ bàn đã mời bạn ra khỏi ván này'],
 ]);
 
 export function roomToastText(code: string): string {

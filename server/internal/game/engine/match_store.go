@@ -18,6 +18,7 @@ const (
 	userMatchKey        = "GAME:%s:USERMATCH:%s"
 	activeMatchesKey    = "GAME:%s:ACTIVE_MATCHES"
 	spectatorsKey       = "GAME:%s:MATCH:%s:VIEWERS"
+	spectatorBansKey    = "GAME:%s:MATCH:%s:VIEWER_BANS"
 	matchStatusPlaying  = "playing"
 	matchStatusFinished = "finished"
 	matchStatusAborting = "aborting"
@@ -58,6 +59,8 @@ type ActiveMatchRepository interface {
 	SpectatorCount(gameID, matchID string) (int, error)
 	Spectators(gameID, matchID string) ([]protocol.PlayerInfo, error)
 	ClearSpectators(gameID, matchID string) error
+	KickSpectator(gameID, matchID, userID string) error
+	SpectatorKicked(gameID, matchID, userID string) (bool, error)
 }
 
 type SpectatorAddStatus uint8
@@ -66,6 +69,7 @@ const (
 	SpectatorAdded SpectatorAddStatus = iota
 	SpectatorFull
 	SpectatorMatchNotFound
+	SpectatorBanned
 )
 
 type MatchStore struct {
@@ -186,6 +190,9 @@ local snapshot = cjson.decode(raw)
 if snapshot["status"] ~= ARGV[4] then
   return -2
 end
+if redis.call("SISMEMBER", KEYS[3], ARGV[6]) == 1 then
+  return -3
+end
 if redis.call("HEXISTS", KEYS[1], ARGV[1]) == 1 then
   return redis.call("HLEN", KEYS[1])
 end
@@ -199,14 +206,17 @@ return count + 1`
 	keys := []string{
 		fmt.Sprintf(spectatorsKey, gameID, matchID),
 		fmt.Sprintf(activeMatchKey, gameID, matchID),
+		fmt.Sprintf(spectatorBansKey, gameID, matchID),
 	}
 	count, err := s.cache.GetClient().
-		Eval(ctx, addSpectatorScript, keys, spectatorID, limit, int(activeMatchTTL.Seconds()), matchStatusPlaying, string(entry)).
+		Eval(ctx, addSpectatorScript, keys, spectatorID, limit, int(activeMatchTTL.Seconds()), matchStatusPlaying, string(entry), viewer.ID).
 		Int()
 	if err != nil {
 		return 0, SpectatorFull, fmt.Errorf("add spectator: %w", err)
 	}
 	switch {
+	case count == -3:
+		return 0, SpectatorBanned, nil
 	case count == -2:
 		return 0, SpectatorMatchNotFound, nil
 	case count < 0:
@@ -264,10 +274,44 @@ func uniqueSpectators(entries []spectatorEntry) []protocol.PlayerInfo {
 func (s *MatchStore) ClearSpectators(gameID, matchID string) error {
 	ctx, cancel := gameRedisContext(s.cache)
 	defer cancel()
-	if err := s.cache.GetClient().Del(ctx, fmt.Sprintf(spectatorsKey, gameID, matchID)).Err(); err != nil {
+	if err := s.cache.GetClient().Del(ctx, fmt.Sprintf(spectatorsKey, gameID, matchID), fmt.Sprintf(spectatorBansKey, gameID, matchID)).Err(); err != nil {
 		return fmt.Errorf("clear spectators: %w", err)
 	}
 	return nil
+}
+
+func (s *MatchStore) KickSpectator(gameID, matchID, userID string) error {
+	ctx, cancel := gameRedisContext(s.cache)
+	defer cancel()
+	const kickSpectatorScript = `
+redis.call("SADD", KEYS[2], ARGV[1])
+redis.call("EXPIRE", KEYS[2], ARGV[2])
+local entries = redis.call("HGETALL", KEYS[1])
+for i = 1, #entries, 2 do
+  local ok, entry = pcall(cjson.decode, entries[i + 1])
+  if ok and entry["id"] == ARGV[1] then
+    redis.call("HDEL", KEYS[1], entries[i])
+  end
+end
+return 1`
+	keys := []string{
+		fmt.Sprintf(spectatorsKey, gameID, matchID),
+		fmt.Sprintf(spectatorBansKey, gameID, matchID),
+	}
+	if err := s.cache.GetClient().Eval(ctx, kickSpectatorScript, keys, userID, int(activeMatchTTL.Seconds())).Err(); err != nil {
+		return fmt.Errorf("kick spectator: %w", err)
+	}
+	return nil
+}
+
+func (s *MatchStore) SpectatorKicked(gameID, matchID, userID string) (bool, error) {
+	ctx, cancel := gameRedisContext(s.cache)
+	defer cancel()
+	kicked, err := s.cache.GetClient().SIsMember(ctx, fmt.Sprintf(spectatorBansKey, gameID, matchID), userID).Result()
+	if err != nil {
+		return false, fmt.Errorf("check kicked spectator: %w", err)
+	}
+	return kicked, nil
 }
 
 func (s *MatchStore) Get(gameID, matchID string) (ActiveMatchSnapshot, bool, error) {

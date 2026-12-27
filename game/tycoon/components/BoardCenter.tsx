@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { cardById } from '../logic/board';
 import { animate } from '../fx/runtime';
 import { cubeTransform, DIE_FACES } from '../helpers/dice';
-import { seatColor } from '../helpers/player';
+import { seatColor, SEAT_SOFT_COLORS, SEAT_TINTS } from '../helpers/player';
 import { turnKey, useTycoon } from '../store/useTycoon';
 import { cardArt } from './art';
 import { TurnRing, URGENT_SECONDS } from './TurnRing';
@@ -53,15 +53,16 @@ function Dice() {
 function DiceTotal() {
   const diceFx = useTycoon((s) => s.diceFx);
   const [a, b] = diceFx.values;
+  const style = { '--seat': seatColor(diceFx.seat), '--seat-tint': SEAT_TINTS[diceFx.seat], '--seat-soft': SEAT_SOFT_COLORS[diceFx.seat] } as CSSProperties;
   if (diceFx.stuck) {
     return (
-      <span className="ty-s6-dtotal" id="ty-s6-dice-total" hidden={!diceFx.showTotal}>
+      <span className="ty-s6-dtotal" id="ty-s6-dice-total" hidden={!diceFx.showTotal} style={style}>
         Chưa ra tù
       </span>
     );
   }
   return (
-    <span className={`ty-s6-dtotal ${diceFx.double ? 'ty-s6-dtotal-double' : ''}`} id="ty-s6-dice-total" hidden={!diceFx.showTotal}>
+    <span className={`ty-s6-dtotal ${diceFx.double ? 'ty-s6-dtotal-double' : ''}`} id="ty-s6-dice-total" hidden={!diceFx.showTotal} style={style}>
       {diceFx.double ? 'Đôi · ' : 'Đi '}
       <strong>{a + b}</strong>
       {diceFx.double ? null : ' ô'}
@@ -90,7 +91,7 @@ function TurnChip() {
   const className = ['ty-s6-chip', mine ? 'ty-s6-chip-me' : '', showTimer ? 'ty-s6-chip-timed' : '', urgent ? 'ty-s6-chip-urgent' : ''].join(' ');
   return (
     <div className="ty-s6-chiprow">
-      <span ref={chip} className={className} style={{ '--seat': seatColor(turn) } as CSSProperties}>
+      <span ref={chip} className={className} style={{ '--seat': seatColor(turn), '--seat-tint': SEAT_TINTS[turn] } as CSSProperties}>
         <span className="ty-s6-chip-av">
           <UiAvatar src={players[turn]?.avatar} size={showTimer ? 22 : 24} ring={showTimer ? 'transparent' : seatColor(turn)} />
           {showTimer ? <TurnRing leftMs={timerLeftMs} /> : null}

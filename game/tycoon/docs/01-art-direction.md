@@ -63,7 +63,7 @@ Màu ghế cố định theo seat index, dùng cho viền pod, vòng quân, dấ
 |---|---|---|
 | 0 | `--ty-seat-0` | `#F2B807` (gold) |
 | 1 | `--ty-seat-1` | `#2F9BD6` (blue) |
-| 2 | `--ty-seat-2` | `#45B82E` (xanh lá) |
+| 2 | `--ty-seat-2` | `#4BA653` (xanh lá) |
 | 3 | `--ty-seat-3` | `#8E5BD9` (violet) |
 
 Ghế 2 đổi từ coral sang xanh lá tươi (16/12/2026) vì coral lẫn với nhóm đỏ, nhóm cam, dấu `?` Cơ hội và chữ tiền giảm. Ô có chủ tô `SEAT_SOFT_COLORS`, viền 0,55u, vạch nhóm có đường navy 1 px bao quanh để không hoà vào viền chủ cùng màu. Tiền giảm và `−10%` dùng `--ty-danger`, tiền tăng dùng `--ty-jade-deep` (tương phản ≥ 4,5 trên mọi nền pod).

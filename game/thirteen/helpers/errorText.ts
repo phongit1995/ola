@@ -42,6 +42,9 @@ const ERROR_TEXT: Record<string, string> = {
   SPECTATE_NOT_ALLOWED: 'Bàn có mật khẩu nên không xem được',
   SPECTATE_NOT_SUPPORTED: 'Trò chơi này chưa hỗ trợ xem bàn',
   SPECTATE_OWN_MATCH: 'Bạn đang chơi ván này',
+  SPECTATE_KICKED: 'Chủ bàn đã mời bạn ra khỏi ván này',
+  SPECTATOR_NOT_FOUND: 'Người này không còn xem nữa',
+  VIEWER_CHAT_OFF: 'Bàn này không cho người xem trò chuyện',
 };
 
 export function errorText(code: string): string {

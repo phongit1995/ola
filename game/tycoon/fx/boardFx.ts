@@ -212,10 +212,11 @@ function hopDurations(count: number): number[] {
   });
 }
 
-function fireLanding(tile: number): void {
+function fireLanding(tile: number, seat: number): void {
   const el = tileEl(tile);
   playSound('hop');
-  animate(el?.querySelector('[data-trail]'), [{ opacity: 0.8 }, { opacity: 0 }], { duration: 560, easing: 'ease-out' });
+  const color = seatColor(seat);
+  animate(el?.querySelector('[data-trail]'), [{ opacity: 0.6, backgroundColor: color }, { opacity: 0, backgroundColor: color }], { duration: 560, easing: 'ease-out' });
   if (tile % 8 === 0) {
     animate(el?.querySelector('[data-fig]'), [{ transform: 'scale(1)' }, { transform: 'scale(1.22)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 340, easing: 'cubic-bezier(.3,1.5,.5,1)' });
   }
@@ -281,7 +282,7 @@ export async function walkPawn({ seat, from, count, positions, bankrupt, turn, c
   const watch = () => {
     if (!alive()) return;
     const now = Number(moving.currentTime ?? 0);
-    while (next <= count && now >= times[next] - 8) fireLanding(tileAt(next++));
+    while (next <= count && now >= times[next] - 8) fireLanding(tileAt(next++), seat);
     if (next <= count && moving.playState === 'running') requestAnimationFrame(watch);
   };
   requestAnimationFrame(watch);
@@ -394,11 +395,12 @@ function clearCallouts(host: Element): void {
 }
 
 const CALLOUT_OVERHANG_PX = 10;
+const CALLOUT_SPILL_UNITS = 8;
 
 function placeInCenter(el: HTMLElement, at?: Point): void {
   const panel = document.querySelector('.ty-s6-inner')?.getBoundingClientRect();
   if (!panel) return;
-  el.style.maxWidth = `${panel.width - 8}px`;
+  el.style.maxWidth = `${panel.width - 8 + (at ? 0 : boardUnit() * CALLOUT_SPILL_UNITS * 2)}px`;
   const halfW = el.offsetWidth / 2 + 4;
   const halfH = el.offsetHeight / 2 + 4;
   if (!at) {

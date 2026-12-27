@@ -3,6 +3,7 @@ export const C2S = {
   QueueLeave: 'QUEUE_LEAVE',
   Move: 'MOVE',
   ChatSend: 'CHAT_SEND',
+  ChatDelete: 'CHAT_DELETE',
   ReactionSend: 'REACTION_SEND',
   Forfeit: 'FORFEIT',
   RoomCreate: 'ROOM_CREATE',
@@ -18,6 +19,7 @@ export const C2S = {
   SpectateList: 'SPECTATE_LIST',
   SpectateJoin: 'SPECTATE_JOIN',
   SpectateLeave: 'SPECTATE_LEAVE',
+  SpectateKick: 'SPECTATE_KICK',
   RoomWatch: 'ROOM_WATCH',
   RoomUnwatch: 'ROOM_UNWATCH',
   VoiceToken: 'VOICE_TOKEN',
@@ -29,6 +31,7 @@ export const S2C = {
   MatchFound: 'MATCH_FOUND',
   State: 'STATE',
   ChatMessage: 'CHAT_MESSAGE',
+  ChatDeleted: 'CHAT_DELETED',
   Reaction: 'REACTION',
   MatchOver: 'MATCH_OVER',
   Error: 'ERROR',
@@ -60,6 +63,7 @@ export const VOICE_ERROR = {
 export const SPECTATE_LEFT_REASON = {
   Left: 'left',
   MatchOver: 'match_over',
+  Kicked: 'kicked',
 } as const;
 
 export type SpectateLeftReason = (typeof SPECTATE_LEFT_REASON)[keyof typeof SPECTATE_LEFT_REASON];
@@ -104,6 +108,9 @@ export const GAME_ERROR_CODE = {
   SpectateNotSupported: 'SPECTATE_NOT_SUPPORTED',
   SpectateOwnMatch: 'SPECTATE_OWN_MATCH',
   SpectateNotAllowed: 'SPECTATE_NOT_ALLOWED',
+  ViewerChatOff: 'VIEWER_CHAT_OFF',
+  SpectateKicked: 'SPECTATE_KICKED',
+  SpectatorNotFound: 'SPECTATOR_NOT_FOUND',
   MatchNotFound: 'MATCH_NOT_FOUND',
   StateSaveFailed: 'STATE_SAVE_FAILED',
   UnknownGame: 'UNKNOWN_GAME',
@@ -241,6 +248,7 @@ export interface SpectateJoinedData<TState = unknown> {
   bet?: number;
   roomOwnerId?: string;
   spectators: number;
+  viewerChat?: boolean;
 }
 
 export interface SpectateLeftData {
@@ -264,6 +272,7 @@ export interface StateData<TState = unknown, TMove = unknown> {
 }
 
 export interface ChatMessageData {
+  id?: string;
   matchId?: string;
   roomId?: string;
   userId: string;
@@ -271,6 +280,11 @@ export interface ChatMessageData {
   text: string;
   sentAt: number;
   spectator?: boolean;
+}
+
+export interface ChatDeletedData {
+  matchId: string;
+  messageId: string;
 }
 
 export interface ReactionData {
@@ -366,6 +380,7 @@ export interface RoomStateData {
   /** Sent to people watching the room from outside; youId is empty. */
   watcher?: boolean;
   allowSpectators?: boolean;
+  viewerChat?: boolean;
   voice?: boolean;
 }
 

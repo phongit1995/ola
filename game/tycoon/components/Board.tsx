@@ -12,9 +12,11 @@ import { houseArt, PIXEL_ART } from './art';
 import { groupColor } from './DeedParts';
 import { TileMark, type TileMarkName } from './TileMark';
 import { Token } from './Token';
-import { TILE_ART, TILE_FOCUS } from './tileArt';
+import { TILE_ART } from './tileArt';
 
 const SIDE_CLASS: Record<Side, string> = { left: 'l', top: 't', right: 'r', bottom: 'b', corner: 'c' };
+const LONG_NAME = 9;
+const LONG_PRICE = 5;
 const MARK_BY_KIND: Partial<Record<string, TileMarkName>> = { chance: 'chance', chest: 'chest', tax: 'tax', go: 'go' };
 
 function caption(idx: number): string {
@@ -79,7 +81,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number, byKeyb
           const property = tile.kind === 'street' || tile.kind === 'station';
           const owned = owner >= 0 && property;
           const corner = rect.side === 'corner';
-          const art = TILE_ART[tile.idx];
+          const art = property ? undefined : TILE_ART[tile.idx];
           const mark = MARK_BY_KIND[tile.kind];
           const text = owned ? rentLabel(tiles, tile.idx, festival) : caption(tile.idx);
           const pickable = (choosingFestival && tile.kind === 'street' && owner === you) || (choosingTravel && tile.idx !== view?.players[you]?.pos);
@@ -94,7 +96,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number, byKeyb
             width: `${rect.w}%`,
             height: `${rect.h}%`,
             '--shift': cornerShift(tile.idx),
-            ...(property ? { '--grp': groupColor(tile.idx), '--focus': `${TILE_FOCUS[tile.idx]}%` } : {}),
+            ...(property ? { '--grp': groupColor(tile.idx) } : {}),
             ...(owned ? { '--own': SEAT_TINTS[owner], '--owner': seatColor(owner), '--owner-ink': SEAT_INKS[owner], '--owner-pill': SEAT_PILLS[owner] } : {}),
             ...(winning ? { '--threat': seatColor(winFx?.seat ?? 0) } : threat != null ? { '--threat': seatColor(threat) } : {}),
           } as CSSProperties;
@@ -106,7 +108,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number, byKeyb
                 'ty-s6-tile',
                 `ty-s6-side-${SIDE_CLASS[rect.side]}`,
                 `ty-s6-kind-${tile.kind}`,
-                property ? 'ty-s6-photo' : '',
+                property ? 'ty-s6-deed' : '',
                 owned ? 'ty-s6-owned' : '',
                 houses > 0 && crowded.has(tile.idx) ? 'ty-s6-crowded' : '',
                 dim ? 'ty-s6-dim' : '',
@@ -120,7 +122,9 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number, byKeyb
               aria-label={label}
             >
               <span className="ty-s6-tile-body">
-                <b className="ty-s6-tile-name">{corner ? tile.name : shortName(tile.idx)}</b>
+                <b className="ty-s6-tile-name" data-long={!corner && shortName(tile.idx).length >= LONG_NAME ? '' : undefined}>
+                  {corner ? tile.name : shortName(tile.idx)}
+                </b>
                 {art ? <span className={`ty-s6-art ${tile.kind === 'travel' ? 'ty-s6-art-contain' : ''}`} data-fig style={{ backgroundImage: `url(${art})` }} /> : null}
                 {!art && mark ? (
                   <span className="ty-s6-glyph" data-fig>
@@ -128,7 +132,7 @@ export function Board({ onTileTap, children }: { onTileTap: (idx: number, byKeyb
                   </span>
                 ) : null}
                 {text ? (
-                  <span className="ty-s6-price" data-owner-dot={owned ? '' : undefined}>
+                  <span className="ty-s6-price" data-owner-dot={owned ? '' : undefined} data-long={text.length >= LONG_PRICE ? '' : undefined}>
                     {owned ? <i className={`ty-seat-shape ty-seat-shape-${SEAT_SHAPES[owner]}`} /> : null}
                     {text}
                   </span>

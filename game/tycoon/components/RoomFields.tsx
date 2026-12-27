@@ -68,6 +68,17 @@ export function SwitchRow({ label, hint, checked, onChange, disabled = false }: 
   );
 }
 
+export function CheckLine({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+  return (
+    <button type="button" role="checkbox" className="ty-room-check ty-room-expand" aria-checked={checked} onClick={() => onChange(!checked)}>
+      <span className="ty-room-check-box" aria-hidden="true">
+        {checked ? <TyIcon name="check" size={12} /> : null}
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 interface PasswordInputProps {
   id: string;
   value: string;

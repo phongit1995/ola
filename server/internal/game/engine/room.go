@@ -16,6 +16,7 @@ func (e *Engine) CreateRoom(gameID string, owner protocol.PlayerInfo, bet int, p
 
 type RoomOptions struct {
 	AllowSpectators *bool
+	ViewerChat      *bool
 	Voice           bool
 }
 
@@ -86,6 +87,7 @@ func (e *Engine) CreateRoomWithOptions(gameID string, owner protocol.PlayerInfo,
 		Bet:             bet,
 		Password:        password,
 		AllowSpectators: cloneBool(options.AllowSpectators),
+		ViewerChat:      cloneBool(options.ViewerChat),
 		VoiceEnabled:    options.Voice && owner.VipType != nil,
 		CreatedAt:       time.Now().UnixMilli(),
 	}
