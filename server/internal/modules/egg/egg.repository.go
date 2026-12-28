@@ -340,7 +340,7 @@ func (r *Repository) StatsOverview(f AdminDrawFilter) (StatsOverview, error) {
 }
 
 func (r *Repository) StatsByCategory(f AdminDrawFilter) ([]StatsCategory, error) {
-	var rows []StatsCategory
+	rows := []StatsCategory{}
 	err := r.db.Model(&models.EggDraw{}).Scopes(adminDrawScope(f)).
 		Select("category_type, count(*) as draws").
 		Group("category_type").
@@ -350,7 +350,7 @@ func (r *Repository) StatsByCategory(f AdminDrawFilter) ([]StatsCategory, error)
 }
 
 func (r *Repository) StatsTopRewards(f AdminDrawFilter, limit int) ([]StatsReward, error) {
-	var rows []StatsReward
+	rows := []StatsReward{}
 	err := r.db.Model(&models.EggDraw{}).Scopes(adminDrawScope(f)).
 		Where("reward_label IS NOT NULL").
 		Select("category_type, reward_label, count(*) as count").
@@ -362,7 +362,7 @@ func (r *Repository) StatsTopRewards(f AdminDrawFilter, limit int) ([]StatsRewar
 }
 
 func (r *Repository) StatsByPack(f AdminDrawFilter) ([]StatsPack, error) {
-	var rows []StatsPack
+	rows := []StatsPack{}
 	err := r.db.Model(&models.EggDraw{}).Scopes(adminDrawScope(f)).
 		Select(`pack_id, pack_name, count(*) as draws,
 			coalesce(sum(ken_cost),0) as ken_in,
@@ -378,7 +378,7 @@ func (r *Repository) StatsTimeseries(f AdminDrawFilter, bucket string) ([]StatsT
 	if bucket == "month" {
 		trunc, format = "month", "YYYY-MM"
 	}
-	var rows []StatsTimePoint
+	rows := []StatsTimePoint{}
 	err := r.db.Model(&models.EggDraw{}).Scopes(adminDrawScope(f)).
 		Select(fmt.Sprintf("to_char(date_trunc('%s', created_at), '%s') as date, count(*) as draws, coalesce(sum(ken_cost),0) as ken_in, coalesce(sum(ken_amount),0) as ken_out", trunc, format)).
 		Group(fmt.Sprintf("date_trunc('%s', created_at)", trunc)).
@@ -397,7 +397,7 @@ type StatsPlayerRow struct {
 }
 
 func (r *Repository) StatsTopPlayers(f AdminDrawFilter, limit int) ([]StatsPlayerRow, error) {
-	var rows []StatsPlayerRow
+	rows := []StatsPlayerRow{}
 	err := r.db.Table("egg_draws").
 		Select("egg_draws.user_id, users.username, users.full_name, users.avatar, count(*) as draws, coalesce(sum(egg_draws.ken_cost),0) as ken_spent").
 		Joins("LEFT JOIN users ON users.id = egg_draws.user_id").

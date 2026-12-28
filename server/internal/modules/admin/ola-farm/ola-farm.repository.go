@@ -200,7 +200,7 @@ func (r *Repository) Overview(ctx context.Context, from, to time.Time) (StatsOve
 }
 
 func (r *Repository) Daily(ctx context.Context, from, to time.Time) ([]StatsDay, error) {
-	var rows []StatsDay
+	rows := []StatsDay{}
 	err := r.db.WithContext(ctx).Raw(`WITH days AS (
 			SELECT day::date AS day, day::timestamp AT TIME ZONE ? AS starts
 			FROM generate_series((CAST(? AS timestamptz) AT TIME ZONE ?)::date, ((CAST(? AS timestamptz) - interval '1 microsecond') AT TIME ZONE ?)::date, interval '1 day') AS day
@@ -216,7 +216,7 @@ func (r *Repository) Daily(ctx context.Context, from, to time.Time) ([]StatsDay,
 }
 
 func (r *Repository) Levels(ctx context.Context, thresholds []int64) ([]LevelCount, error) {
-	var rows []LevelCount
+	rows := []LevelCount{}
 	err := r.db.WithContext(ctx).Raw(`SELECT width_bucket((state->>'xp')::bigint, ?::bigint[]) + 1 AS level, COUNT(*) AS farms
 		FROM farms GROUP BY 1 ORDER BY 1`, pq.Array(thresholds)).Scan(&rows).Error
 	return rows, err

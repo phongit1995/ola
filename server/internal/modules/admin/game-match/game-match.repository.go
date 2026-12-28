@@ -170,7 +170,7 @@ func (r *Repository) UniquePlayers(f AdminMatchFilter) (int64, error) {
 }
 
 func (r *Repository) StatsByGame(f AdminMatchFilter) ([]StatsGameRow, error) {
-	var rows []StatsGameRow
+	rows := []StatsGameRow{}
 	err := r.db.Table("game_matches").Scopes(matchScope(f)).
 		Select(`game_id, count(*) as matches,
 			count(*) filter (where status = 'finished') as finished,
@@ -183,7 +183,7 @@ func (r *Repository) StatsByGame(f AdminMatchFilter) ([]StatsGameRow, error) {
 }
 
 func (r *Repository) StatsByReason(f AdminMatchFilter) ([]StatsReasonRow, error) {
-	var rows []StatsReasonRow
+	rows := []StatsReasonRow{}
 	err := r.db.Table("game_matches").Scopes(matchScope(f)).
 		Where("game_matches.status = 'finished'").
 		Select("reason, count(*) as count").
@@ -198,7 +198,7 @@ func (r *Repository) StatsTimeseries(f AdminMatchFilter, bucket string) ([]Stats
 	if bucket == "month" {
 		trunc, format = "month", "YYYY-MM"
 	}
-	var rows []StatsTimePoint
+	rows := []StatsTimePoint{}
 	err := r.db.Table("game_matches").Scopes(matchScope(f)).
 		Select(fmt.Sprintf(`to_char(date_trunc('%s', started_at), '%s') as date,
 			count(*) as matches,
