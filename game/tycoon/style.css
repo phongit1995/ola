@@ -3913,6 +3913,12 @@ button:focus-visible,
   outline: 3px solid var(--ui-sky-blue);
   outline-offset: 1px;
 }
+/* iOS tự phóng to trang khi chạm vào ô nhập có cỡ chữ dưới 16px và không thu lại sau khi gửi. */
+@supports (-webkit-touch-callout: none) {
+  .ty-wait-input input {
+    font-size: 16px;
+  }
+}
 .ty-wait-actions {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);

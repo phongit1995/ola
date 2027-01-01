@@ -109,7 +109,7 @@ func (r *Repository) StatsOverview(f StatsFilter) (StatsOverview, error) {
 }
 
 func (r *Repository) StatsBySource(f StatsFilter) ([]StatsSourceRow, error) {
-	var rows []StatsSourceRow
+	rows := []StatsSourceRow{}
 	err := r.claimQuery(f).
 		Select(`coalesce(ken_chests.source, 'manual') as source,
 			count(distinct ken_chest_claims.chest_id) as chests,
@@ -126,7 +126,7 @@ func (r *Repository) StatsTimeseries(f StatsFilter, bucket string) ([]StatsTimeP
 	if bucket == "month" {
 		trunc, format = "month", "YYYY-MM"
 	}
-	var rows []StatsTimePoint
+	rows := []StatsTimePoint{}
 	err := r.claimQuery(f).
 		Select(fmt.Sprintf(`to_char(date_trunc('%s', ken_chest_claims.created_at), '%s') as date,
 			count(*) as claims,

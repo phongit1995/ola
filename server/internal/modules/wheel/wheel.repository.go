@@ -391,7 +391,7 @@ func (r *Repository) StatsOverview(f AdminSpinFilter) (StatsOverview, error) {
 }
 
 func (r *Repository) StatsByKind(f AdminSpinFilter) ([]StatsKind, error) {
-	var rows []StatsKind
+	rows := []StatsKind{}
 	err := r.db.Model(&models.WheelSpin{}).Scopes(adminSpinScope(f)).
 		Select("segment_kind, count(*) as spins").
 		Group("segment_kind").
@@ -401,7 +401,7 @@ func (r *Repository) StatsByKind(f AdminSpinFilter) ([]StatsKind, error) {
 }
 
 func (r *Repository) StatsTopRewards(f AdminSpinFilter, limit int) ([]StatsReward, error) {
-	var rows []StatsReward
+	rows := []StatsReward{}
 	err := r.db.Model(&models.WheelSpin{}).Scopes(adminSpinScope(f)).
 		Where("reward_label IS NOT NULL").
 		Select("segment_kind, reward_label, count(*) as count").
@@ -413,7 +413,7 @@ func (r *Repository) StatsTopRewards(f AdminSpinFilter, limit int) ([]StatsRewar
 }
 
 func (r *Repository) StatsByWheel(f AdminSpinFilter) ([]StatsWheel, error) {
-	var rows []StatsWheel
+	rows := []StatsWheel{}
 	err := r.db.Model(&models.WheelSpin{}).Scopes(adminSpinScope(f)).
 		Select(`wheel_id, wheel_name, count(*) as spins,
 			coalesce(sum(ken_cost),0) as ken_in,
@@ -429,7 +429,7 @@ func (r *Repository) StatsTimeseries(f AdminSpinFilter, bucket string) ([]StatsT
 	if bucket == "month" {
 		trunc, format = "month", "YYYY-MM"
 	}
-	var rows []StatsTimePoint
+	rows := []StatsTimePoint{}
 	err := r.db.Model(&models.WheelSpin{}).Scopes(adminSpinScope(f)).
 		Select(fmt.Sprintf("to_char(date_trunc('%s', created_at), '%s') as date, count(*) as spins, coalesce(sum(ken_cost),0) as ken_in, coalesce(sum(ken_amount),0) as ken_out", trunc, format)).
 		Group(fmt.Sprintf("date_trunc('%s', created_at)", trunc)).
@@ -448,7 +448,7 @@ type StatsPlayerRow struct {
 }
 
 func (r *Repository) StatsTopPlayers(f AdminSpinFilter, limit int) ([]StatsPlayerRow, error) {
-	var rows []StatsPlayerRow
+	rows := []StatsPlayerRow{}
 	err := r.db.Table("wheel_spins").
 		Select("wheel_spins.user_id, users.username, users.full_name, users.avatar, count(*) as spins, coalesce(sum(wheel_spins.ken_cost),0) as ken_spent").
 		Joins("LEFT JOIN users ON users.id = wheel_spins.user_id").

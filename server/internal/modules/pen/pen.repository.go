@@ -423,7 +423,7 @@ func (r *Repository) StatsOverview(f AdminShotFilter) (StatsOverview, error) {
 }
 
 func (r *Repository) StatsByResult(f AdminShotFilter) ([]StatsResult, error) {
-	var rows []StatsResult
+	rows := []StatsResult{}
 	err := r.db.Model(&models.PenShot{}).Scopes(adminShotScope(f)).
 		Where("result IS NOT NULL").
 		Select("result, count(*) as count").
@@ -434,7 +434,7 @@ func (r *Repository) StatsByResult(f AdminShotFilter) ([]StatsResult, error) {
 }
 
 func (r *Repository) StatsByStatus(f AdminShotFilter) ([]StatsStatus, error) {
-	var rows []StatsStatus
+	rows := []StatsStatus{}
 	err := r.db.Model(&models.PenShot{}).Scopes(adminShotScope(f)).
 		Select("status, count(*) as count").
 		Group("status").
@@ -448,7 +448,7 @@ func (r *Repository) StatsTimeseries(f AdminShotFilter, bucket string) ([]StatsT
 	if bucket == "month" {
 		trunc, format = "month", "YYYY-MM"
 	}
-	var rows []StatsTimePoint
+	rows := []StatsTimePoint{}
 	err := r.db.Model(&models.PenShot{}).Scopes(adminShotScope(f)).
 		Select(fmt.Sprintf(`to_char(date_trunc('%s', created_at), '%s') as date,
 			count(*) as shots,
@@ -512,7 +512,7 @@ func (r *Repository) Leaderboard(from, to time.Time, limit int) ([]LeaderboardRo
 }
 
 func (r *Repository) StatsTopPlayers(f AdminShotFilter, limit int) ([]StatsPlayerRow, error) {
-	var rows []StatsPlayerRow
+	rows := []StatsPlayerRow{}
 	err := r.db.Table("pen_shots").
 		Select(`pen_shots.shooter_id as user_id, users.username, users.full_name, users.avatar,
 			count(*) as shots,
